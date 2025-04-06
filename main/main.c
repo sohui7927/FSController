@@ -1,0 +1,67 @@
+/*
+ * SPDX-FileCopyrightText: 2010-2022 Espressif Systems (Shanghai) CO LTD
+ *
+ * SPDX-License-Identifier: CC0-1.0
+ */
+
+#include <stdio.h>
+#include <inttypes.h>
+#include "sdkconfig.h"
+#include "freertos/FreeRTOS.h"
+#include "freertos/task.h"
+#include "esp_chip_info.h"
+#include "esp_system.h"
+#include "nvs_flash.h"
+#include <esp_log.h>
+
+#include "ble_manager.h"
+
+#define TAG "FSController"
+
+struct gamepad_report_def{
+    uint8_t button_data;
+};
+static struct gamepad_report_def gamepad_report = {0x00};
+
+static void hid_task(struct hid_task_param *param){
+    while(true){
+        gamepad_report.button_data ^= 0x01;
+        esp_err_t ret = param->notify_report(param->conn_handle, (uint8_t*)&gamepad_report, sizeof(gamepad_report));
+        
+        vTaskDelay(1000 / portTICK_PERIOD_MS);
+    }
+}
+
+void app_main(void){
+    printf("Hello world!\n");
+
+    esp_err_t ret = nvs_flash_init();
+    if (ret == ESP_ERR_NVS_NO_FREE_PAGES || ret == ESP_ERR_NVS_NEW_VERSION_FOUND) {
+        ESP_ERROR_CHECK(nvs_flash_erase());
+        ret = nvs_flash_init();
+    }
+    ESP_ERROR_CHECK(ret);
+
+    const uint8_t report_id = 1;// REPORT_ID (1)
+    // デバイスの操作報告のレポートの中身について。
+    // レポートデータは1バイトのみ。MSBはPadding。その次のビットはButton 7、LSBがButton 1
+    static const uint8_t gamepad_report_map[] = {
+            0x05, 0x01,                    // USAGE_PAGE (Generic Desktop)
+            0x09, 0x05,                    // USAGE (Game Pad)
+            0xa1, 0x01,                    // COLLECTION (Application)
+            0x85, report_id,                    //   REPORT_ID
+            0x05, 0x09,                    //   USAGE_PAGE (Button)
+            0x19, 0x01,                    //   USAGE_MINIMUM (Button 1)
+            0x29, 0x07,                    //   USAGE_MAXIMUM (Button 7)
+            0x15, 0x00,                    //   LOGICAL_MINIMUM (0)
+            0x25, 0x01,                    //   LOGICAL_MAXIMUM (1)
+            0x75, 0x01,                    //   REPORT_SIZE (1)
+            0x95, 0x07,                    //   REPORT_COUNT (7)
+            0x81, 0x02,                    //   INPUT (Data,Var,Abs)
+            0x75, 0x01,                    //   REPORT_SIZE (1)
+            0x95, 0x01,                    //   REPORT_COUNT (1)
+            0x81, 0x01,                    //   INPUT (Cnst,Ary,Abs)
+            0xc0                           // END_COLLECTION
+    };
+    start_ble_hid(hid_task, (uint8_t*)&gamepad_report, report_id, sizeof(gamepad_report), gamepad_report_map, sizeof(gamepad_report_map));
+}
