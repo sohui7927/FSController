@@ -129,7 +129,7 @@ static int gap_event(struct ble_gap_event *event, void *arg){
                 event->subscribe.cur_indicate);
         if(is_chr_report_val_handle(event->subscribe.attr_handle) && hid_task_hdl==NULL){
             hid_task_param.conn_handle = event->subscribe.conn_handle;
-            xTaskCreate((void (*)(void*))hid_task_func, "ble_hid_shifter_task", 3 * 1024, &hid_task_param, configMAX_PRIORITIES - 3, &hid_task_hdl);
+            xTaskCreate((void (*)(void*))hid_task_func, "ble_hid_task", 3 * 1024, &hid_task_param, configMAX_PRIORITIES - 3, &hid_task_hdl);
         }
         return 0;
 
@@ -260,14 +260,15 @@ static void ble_host_task(void *param){
     nimble_port_freertos_deinit();
 }
 
-esp_err_t start_ble_hid(void (*hid_task)(struct hid_task_param*), uint8_t *report, uint8_t report_id, uint16_t report_len, uint8_t *report_map, uint16_t report_map_len){
+esp_err_t start_ble_hid(void (*hid_task)(struct hid_task_param*), uint8_t *report, uint8_t report_id, uint16_t report_len, uint8_t *report_map, uint16_t report_map_len, uint8_t *output_report, uint8_t output_report_id, uint16_t output_report_len, void (*rev_output_report_event_cb)(uint8_t *, uint16_t)){
     esp_err_t ret;
     if(hid_task==NULL){
         ESP_LOGE(TAG, "start_ble_hid is called with NULL");
         return ESP_ERR_INVALID_ARG;
     }
     hid_task_func = hid_task;
-    init_hid(report, report_id, report_len, report_map, report_map_len, NULL);
+    struct hid_callback cb = {.rev_output_report_event_cb = rev_output_report_event_cb};
+    init_hid(report, report_id, report_len, report_map, report_map_len, &cb, output_report, output_report_id, output_report_len);
     
     if((ret=nimble_port_init())!=ESP_OK){
         ESP_LOGE(TAG, "nimble_port_init failed: %d", ret);
