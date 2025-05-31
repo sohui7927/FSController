@@ -18,14 +18,14 @@ static struct chr_scan_int_window_val chr_scan_int_window = {
 static uint16_t chr_scan_refresh_val_handle;
 const struct ble_gatt_svc_def scan_param_svc_def = {
     .uuid = BLE_UUID16_DECLARE(SCAN_PARAM_UUID16),
-    .type = BLE_ATT_UUID_PRIMARY_SERVICE,
+    .type = BLE_GATT_SVC_TYPE_PRIMARY,
     .characteristics = (struct ble_gatt_chr_def[]){
         {
             .uuid = BLE_UUID16_DECLARE(CHR_SCAN_INT_WINDOW_UUID16),
             .access_cb = chr_scan_int_window_access_handler,
             .flags = BLE_GATT_CHR_F_WRITE_NO_RSP,
         },{
-            .uuid = BLE_UUID16_DECLARE(CHR_SCAN_INT_WINDOW_UUID16),
+            .uuid = BLE_UUID16_DECLARE(CHR_SCAN_REFRESH_UUID16),
             .val_handle = &chr_scan_refresh_val_handle,
             .flags = BLE_GATT_CHR_F_NOTIFY,
         },{
