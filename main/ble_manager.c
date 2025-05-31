@@ -13,7 +13,6 @@
 #include "ble_hid.h"
 #include "ble_device_info.h"
 #include "ble_battery.h"
-#include "ble_scan_param.h"
 
 #define SVC_SPP_UUID16 0xABF0
 #define SVC_SPP_CHR_UUID16 0xABF1
@@ -50,21 +49,6 @@ static int gatt_svr_init(void){
     svc_gatt_defs[0] = hid_svc_def;
     svc_gatt_defs[1] = device_info_svc_def;
     svc_gatt_defs[2] = battery_svc_def;
-    svc_gatt_defs[3] = scan_param_svc_def;
-    // svc_gatt_defs[] = (struct ble_gatt_svc_def){// Service: SPP
-    //         .type = BLE_GATT_SVC_TYPE_PRIMARY,
-    //         .uuid = BLE_UUID16_DECLARE(SVC_SPP_UUID16),
-    //         .characteristics = (struct ble_gatt_chr_def[]){
-    //             {// Support SPP service
-    //                 .uuid = BLE_UUID16_DECLARE(SVC_SPP_CHR_UUID16),
-    //                 .access_cb = svc_spp_access_handler,
-    //                 .val_handle = &svc_spp_val_handle,
-    //                 .flags = BLE_GATT_CHR_F_READ | BLE_GATT_CHR_F_WRITE | BLE_GATT_CHR_F_NOTIFY,
-    //             }, {
-    //                 0, // No more characteristics
-    //             }
-    //         },
-    //     };
     //Add service here
     int rc;
     ble_svc_gap_init();
