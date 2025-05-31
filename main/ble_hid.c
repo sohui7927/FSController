@@ -11,9 +11,7 @@
 
 static int chr_protocol_mode_access_handler(uint16_t conn_handle, uint16_t attr_handle, struct ble_gatt_access_ctxt *ctxt, void *arg);
 static int chr_report_access_handler(uint16_t conn_handle, uint16_t attr_handle, struct ble_gatt_access_ctxt *ctxt, void *arg);
-static int chr_output_report_access_handler(uint16_t conn_handle, uint16_t attr_handle, struct ble_gatt_access_ctxt *ctxt, void *arg);
 static int dsc_report_ref_access_handler(uint16_t conn_handle, uint16_t attr_handle, struct ble_gatt_access_ctxt *ctxt, void *arg);
-static int dsc_output_report_ref_access_handler(uint16_t conn_handle, uint16_t attr_handle, struct ble_gatt_access_ctxt *ctxt, void *arg);
 static int chr_report_map_access_handler(uint16_t conn_handle, uint16_t attr_handle, struct ble_gatt_access_ctxt *ctxt, void *arg);
 static int dsc_external_report_ref_access_handler(uint16_t conn_handle, uint16_t attr_handle, struct ble_gatt_access_ctxt *ctxt, void *arg);
 static int chr_hid_info_access_handler(uint16_t conn_handle, uint16_t attr_handle, struct ble_gatt_access_ctxt *ctxt, void *arg);
@@ -59,7 +57,6 @@ struct hid_chr_data{
     uint16_t dsc_external_report_ref;//characteristic UUID for externally referenced characteristic
     struct hid_info hid_info;
     uint8_t hid_control_point;//enum hid_control_point
-    struct  hid_report output_report;
 };
 
 static struct hid_chr_data hid_chr_vals = {
@@ -75,7 +72,6 @@ static struct hid_callback callback={0};
 
 static uint16_t chr_protocol_mode_val_handle;
 static uint16_t chr_report_val_handle;
-static uint16_t chr_output_report_val_handle;
 static uint16_t chr_report_map_val_handle;
 static uint16_t chr_hid_info_val_handle;
 static uint16_t chr_hid_control_point_val_handle;
@@ -100,20 +96,6 @@ const struct ble_gatt_svc_def hid_svc_def = (struct ble_gatt_svc_def){
                 }, */{
                     .uuid = BLE_UUID16_DECLARE(DSC_REPORT_REF_UUID16),
                     .access_cb = dsc_report_ref_access_handler,
-                    .att_flags = BLE_ATT_F_READ,
-                }, {
-                    0, // No more descriptor
-                }
-            },
-        }, {//Output Report
-            .uuid = BLE_UUID16_DECLARE(CHR_REPORT_UUID16),
-            .access_cb = chr_output_report_access_handler,
-            .val_handle = &chr_output_report_val_handle,
-            .flags = BLE_GATT_CHR_F_READ | BLE_GATT_CHR_F_WRITE | BLE_GATT_CHR_F_WRITE_NO_RSP,
-            .descriptors = (struct ble_gatt_dsc_def[]){
-                {
-                    .uuid = BLE_UUID16_DECLARE(DSC_REPORT_REF_UUID16),
-                    .access_cb = dsc_output_report_ref_access_handler,
                     .att_flags = BLE_ATT_F_READ,
                 }, {
                     0, // No more descriptor
@@ -149,7 +131,7 @@ const struct ble_gatt_svc_def hid_svc_def = (struct ble_gatt_svc_def){
     },
 };
 
-void init_hid(uint8_t *report, uint8_t report_id, uint16_t report_len, uint8_t *report_map, uint16_t report_map_len, struct hid_callback *hid_callback, uint8_t *output_report, uint8_t output_report_id, uint16_t output_report_len){
+void init_hid(uint8_t *report, uint8_t report_id, uint16_t report_len, uint8_t *report_map, uint16_t report_map_len, struct hid_callback *hid_callback){
     hid_chr_vals.report = (struct hid_report){
         .report = report,
         .report_id = report_id,
@@ -160,9 +142,6 @@ void init_hid(uint8_t *report, uint8_t report_id, uint16_t report_len, uint8_t *
     hid_chr_vals.dsc_report_ref.report_id = report_id;
     if(hid_callback!=NULL)
         callback = *hid_callback;
-    hid_chr_vals.output_report.report = output_report;
-    hid_chr_vals.output_report.report_id = output_report_id;
-    hid_chr_vals.output_report.report_len = output_report_len;
 }
 
 esp_err_t notify_report(uint16_t conn_handle, uint8_t *report, uint16_t report_len){
@@ -224,50 +203,11 @@ static int chr_report_access_handler(uint16_t conn_handle, uint16_t attr_handle,
     }
     return BLE_ATT_ERR_UNLIKELY;
 }
-
-static int chr_output_report_access_handler(uint16_t conn_handle, uint16_t attr_handle, struct ble_gatt_access_ctxt *ctxt, void *arg){
-    int rc;
-    uint8_t buf[BLE_ATT_ATTR_MAX_LEN];
-    uint16_t len;
-    switch (ctxt->op) {
-    case BLE_GATT_ACCESS_OP_READ_CHR:
-        if(os_mbuf_append(ctxt->om, &hid_chr_vals.output_report.report_id, sizeof(hid_chr_vals.output_report.report_id)))
-            return BLE_ATT_ERR_INSUFFICIENT_RES;
-        rc = os_mbuf_append(ctxt->om, hid_chr_vals.output_report.report, hid_chr_vals.output_report.report_len);
-        return rc == 0 ? 0 : BLE_ATT_ERR_INSUFFICIENT_RES;
-    case BLE_GATT_ACCESS_OP_WRITE_CHR:
-        rc = ble_hs_mbuf_to_flat(ctxt->om, buf, sizeof(buf), &len);
-        if(rc)
-            return rc==BLE_HS_EMSGSIZE ? BLE_ATT_ERR_INVALID_ATTR_VALUE_LEN : BLE_ATT_ERR_UNLIKELY;
-        //generate callback event if necessary
-        // ESP_LOGE(TAG, "Unsupported operation: Receive write operation to report");
-        if(len!=hid_chr_vals.output_report.report_len){
-            ESP_LOGE(TAG, "Unexpected length of received output report: %d", len);
-        }else{
-            memcpy(hid_chr_vals.output_report.report, buf, len);
-            callback.rev_output_report_event_cb(hid_chr_vals.output_report.report, len);
-        }
-        return 0;
-    }
-    return BLE_ATT_ERR_UNLIKELY;
-}
 static int dsc_report_ref_access_handler(uint16_t conn_handle, uint16_t attr_handle, struct ble_gatt_access_ctxt *ctxt, void *arg){
     int rc;
     switch (ctxt->op) {
     case BLE_GATT_ACCESS_OP_READ_DSC:
         rc = os_mbuf_append(ctxt->om, &hid_chr_vals.dsc_report_ref, sizeof(hid_chr_vals.dsc_report_ref));
-        return rc == 0 ? 0 : BLE_ATT_ERR_INSUFFICIENT_RES;
-    case BLE_GATT_ACCESS_OP_WRITE_DSC:
-        return BLE_ATT_ERR_WRITE_NOT_PERMITTED;
-    }
-    return BLE_ATT_ERR_UNLIKELY;
-}
-static int dsc_output_report_ref_access_handler(uint16_t conn_handle, uint16_t attr_handle, struct ble_gatt_access_ctxt *ctxt, void *arg){
-    static struct dsc_report_ref output_report_ref = {.report_id=0x02, .report_type=HID_REPORT_TYPE_OUTPUT_REPORT};//TODO: move to init_hid
-    int rc;
-    switch (ctxt->op) {
-    case BLE_GATT_ACCESS_OP_READ_DSC:
-        rc = os_mbuf_append(ctxt->om, &output_report_ref, sizeof(output_report_ref));
         return rc == 0 ? 0 : BLE_ATT_ERR_INSUFFICIENT_RES;
     case BLE_GATT_ACCESS_OP_WRITE_DSC:
         return BLE_ATT_ERR_WRITE_NOT_PERMITTED;

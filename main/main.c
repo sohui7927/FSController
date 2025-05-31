@@ -15,6 +15,7 @@
 #include <esp_log.h>
 
 #include "ble_manager.h"
+#include "display_sim_data.h"
 
 #define TAG "FSController"
 
@@ -24,10 +25,6 @@ struct gamepad_report_def{
     uint8_t button_data;//上位2bitは不使用
 };
 static struct gamepad_report_def gamepad_report = {0};
-struct gamedata_report_def{
-    uint32_t data;
-};
-static struct gamedata_report_def gamedata_report = {0};
 
 static void hid_task(struct hid_task_param *param){
     while(true){
@@ -45,9 +42,13 @@ static void hid_task(struct hid_task_param *param){
     }
 }
 
-void rev_gamedata_cb(uint8_t *rev_data, uint16_t length){
-    printf("rev_gamedata_cb: %08lx\n", gamedata_report.data);
-}
+// void rev_simdata_cb(uint8_t *rev_data, uint16_t length){
+//     printf("rev_simdata_cb:");
+//     for(uint16_t i=0;i<length;++i){
+//         printf(" %02x", rev_data[i]);
+//     }
+//     printf("\n");
+// }
 
 void app_main(void){
     printf("Hello world!\n");
@@ -60,7 +61,6 @@ void app_main(void){
     ESP_ERROR_CHECK(ret);
 
     const uint8_t report_id = 1;// REPORT_ID (1)
-    const uint8_t output_report_id = 2;
     // デバイスの操作報告のレポートの中身について。
     // レポートデータは1バイトのみ。MSBはPadding。その次のビットはButton 7、LSBがButton 1
     // static const uint8_t gamepad_report_map[] = {
@@ -116,15 +116,7 @@ void app_main(void){
                 0x75, 0x02,                    //   REPORT_SIZE (2)
                 0x95, 0x01,                    //   REPORT_COUNT (1)
                 0x81, 0x01,                    //   INPUT (Cnst,Ary,Abs)
-                0x06, 0x00, 0xff,              //   USAGE_PAGE (Vendor Defined Page 1)
-                0x09, 0x01,                    //   USAGE (Vendor Usage 1)
-                0x85, output_report_id,                    //   REPORT_ID (2)
-                0x15, 0x00,                    //   LOGICAL_MINIMUM (0)
-                0x26, 0xff, 0x00,              //   LOGICAL_MAXIMUM (255)
-                0x75, 0x08,                    //   REPORT_SIZE (8)
-                0x95, 0x04,                    //   REPORT_COUNT (4)
-                0x91, 0x02,                    //   OUTPUT (Data,Var,Abs)
                 0xc0                           // END_COLLECTION
             };
-    start_ble_hid(hid_task, (uint8_t*)&gamepad_report, report_id, sizeof(gamepad_report), gamepad_report_map, sizeof(gamepad_report_map), (uint8_t*)&gamedata_report, output_report_id, sizeof(gamedata_report), rev_gamedata_cb);
+    start_ble_hid(hid_task, (uint8_t*)&gamepad_report, report_id, sizeof(gamepad_report), gamepad_report_map, sizeof(gamepad_report_map), interprete_rev_sim_data);
 }

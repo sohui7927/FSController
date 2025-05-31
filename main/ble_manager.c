@@ -13,6 +13,7 @@
 #include "ble_hid.h"
 #include "ble_device_info.h"
 #include "ble_battery.h"
+#include "ble_sim_data.h"
 
 #define SVC_SPP_UUID16 0xABF0
 #define SVC_SPP_CHR_UUID16 0xABF1
@@ -49,6 +50,7 @@ static int gatt_svr_init(void){
     svc_gatt_defs[0] = hid_svc_def;
     svc_gatt_defs[1] = device_info_svc_def;
     svc_gatt_defs[2] = battery_svc_def;
+    svc_gatt_defs[3] = sim_data_svc_def;
     //Add service here
     int rc;
     ble_svc_gap_init();
@@ -168,7 +170,6 @@ static int gap_event(struct ble_gap_event *event, void *arg){
 static esp_err_t start_advertise(void){
     static const ble_uuid16_t svc_uuid16[] = {
             BLE_UUID16_INIT(SVC_HID_UUID16),//HIDのServiceがあることをAdvertise
-            BLE_UUID16_INIT(SVC_SPP_UUID16),//SPPのServiceがあることをAdvertise
             //Serviceを追加する場合はここにUUIDを追加する？
     };
     static struct ble_hs_adv_fields fields={
@@ -244,15 +245,15 @@ static void ble_host_task(void *param){
     nimble_port_freertos_deinit();
 }
 
-esp_err_t start_ble_hid(void (*hid_task)(struct hid_task_param*), uint8_t *report, uint8_t report_id, uint16_t report_len, uint8_t *report_map, uint16_t report_map_len, uint8_t *output_report, uint8_t output_report_id, uint16_t output_report_len, void (*rev_output_report_event_cb)(uint8_t *, uint16_t)){
+esp_err_t start_ble_hid(void (*hid_task)(struct hid_task_param*), uint8_t *report, uint8_t report_id, uint16_t report_len, uint8_t *report_map, uint16_t report_map_len, void (*rev_simdata_cb)(uint8_t*, uint16_t)){
     esp_err_t ret;
     if(hid_task==NULL){
         ESP_LOGE(TAG, "start_ble_hid is called with NULL");
         return ESP_ERR_INVALID_ARG;
     }
     hid_task_func = hid_task;
-    struct hid_callback cb = {.rev_output_report_event_cb = rev_output_report_event_cb};
-    init_hid(report, report_id, report_len, report_map, report_map_len, &cb, output_report, output_report_id, output_report_len);
+    init_hid(report, report_id, report_len, report_map, report_map_len, NULL);
+    sim_data_cb = rev_simdata_cb;
     
     if((ret=nimble_port_init())!=ESP_OK){
         ESP_LOGE(TAG, "nimble_port_init failed: %d", ret);
@@ -307,6 +308,9 @@ esp_err_t start_ble_hid(void (*hid_task)(struct hid_task_param*), uint8_t *repor
     }
 
     ble_store_config_init();
+
+    if(ble_att_set_preferred_mtu(BLE_ATT_MTU_MAX))
+        ESP_LOGE(TAG, "Fail to ble_att_set_preferred_mtu");
 
     nimble_port_freertos_init(ble_host_task);
 
