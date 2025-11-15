@@ -59,6 +59,9 @@ void app_main(void){
         ret = nvs_flash_init();
     }
     ESP_ERROR_CHECK(ret);
+    
+    ret = display_init();
+    ESP_ERROR_CHECK(ret);
 
     const uint8_t report_id = 1;// REPORT_ID (1)
     // デバイスの操作報告のレポートの中身について。
