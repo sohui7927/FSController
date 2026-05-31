@@ -10,10 +10,10 @@
 #define LCD_HOST SPI2_HOST
 
 #define PIN_NUM_SDI 23
-#define PIN_NUM_CLK 19
-#define PIN_NUM_CS 22 //使わない場合は-1
-#define PIN_NUM_RS 21
-#define PIN_NUM_RST 18 //使わない場合はこの行をコメントアウト
+#define PIN_NUM_CLK 22
+#define PIN_NUM_CS 21 //使わない場合は-1
+#define PIN_NUM_RS 2 // PIN24 IO2 Strapping Pin注意(pull-upすると書き込みに失敗する？)
+//#define PIN_NUM_RST 18 //使わない場合はこの行をコメントアウト
 
 #define TRANS_QUEUE_SIZE 12
 

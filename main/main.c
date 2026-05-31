@@ -16,6 +16,7 @@
 
 #include "ble_manager.h"
 #include "display_sim_data.h"
+#include "inputs.h"
 
 #define TAG "FSController"
 
@@ -29,13 +30,16 @@ static struct gamepad_report_def gamepad_report = {0};
 static void hid_task(struct hid_task_param *param){
     while(true){
         // gamepad_report.button_data ^= 0x01;
-        gamepad_report.button_data = 0x3F & (gamepad_report.button_data+1);
-        gamepad_report.dial_data[0] ^= 1;
-        gamepad_report.dial_data[1] ^= -1;
-        gamepad_report.dial_data[2] ^= 2;
-        gamepad_report.dial_data[3] ^= -3;
-        gamepad_report.slide_data[0] += 1;
-        gamepad_report.slide_data[1] += 5;
+        // gamepad_report.button_data = 0x3F & (gamepad_report.button_data+1);
+        // gamepad_report.dial_data[0] ^= 1;
+        // gamepad_report.dial_data[1] ^= -1;
+        // gamepad_report.dial_data[2] ^= 2;
+        // gamepad_report.dial_data[3] ^= -3;
+        // gamepad_report.slide_data[0] += 1;
+        // gamepad_report.slide_data[1] += 5;
+        read_buttons(&gamepad_report.button_data);
+        read_dials_relative(&gamepad_report.dial_data);
+        read_slides(&gamepad_report.slide_data[0], &gamepad_report.slide_data[1]);
         esp_err_t ret = param->notify_report(param->conn_handle, (uint8_t*)&gamepad_report, sizeof(gamepad_report));
         
         vTaskDelay(500 / portTICK_PERIOD_MS);
@@ -62,6 +66,8 @@ void app_main(void){
     
     ret = display_init();
     ESP_ERROR_CHECK(ret);
+
+    ESP_ERROR_CHECK(inputs_init());
 
     const uint8_t report_id = 1;// REPORT_ID (1)
     // デバイスの操作報告のレポートの中身について。
