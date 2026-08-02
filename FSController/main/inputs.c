@@ -37,7 +37,7 @@
 #define BUTTON_GPIO6 GPIO_NUM_14// PIN13 IO14
 // note: GPIO6～GPIO11はモジュール内SPIフラッシュ用に使われているため使用不可
 // note: GPIO0,2,5,12,15はStrapping Pinのため起動時の電圧に注意
-// note: GPIO32(PIN8, ADC1_CH4)はバッテリー電圧測定用に確保済み(未実装)
+// note: GPIO32(PIN8, ADC1_CH4)はバッテリー電圧測定用
 
 #define TAG "Inputs"
 

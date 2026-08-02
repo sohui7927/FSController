@@ -14,9 +14,10 @@ LCD RSTは未使用(lcd_manager.cの PIN_NUM_RST 18 はコメントアウト)。
 PIN4 IO36: スライド1 (ADC1_CH0)
 PIN5 IO39: スライド2 (ADC1_CH3)
 
-## バッテリー電圧測定 (ADC1 oneshot) ※未実装
+## バッテリー電圧測定 (ADC1 oneshot, ADC_ATTEN_DB_12) inputs.c
 PIN8 IO32: バッテリー電圧 (ADC1_CH4)
 電池電圧(約3.6～6.0V)はADCの測定範囲を超えるため分圧が必要。設計は後述の「バッテリー電圧測定」の節を参照。
+ファームウェアは実装済み。分圧回路の実装と1点校正は未実施(TODO.md参照)。
 
 ## ロータリーエンコーダ (PCNT 4ユニット、A/B相の直交デコード) inputs.c
 PIN6  IO34: エンコーダ1 A相
