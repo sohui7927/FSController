@@ -1,0 +1,873 @@
+#include "display_sim_data.h"
+
+#include <esp_log.h>
+#include <stdio.h>
+#include <stdbool.h>
+#include <freertos/FreeRTOS.h>
+
+#include "lcd_manager.h"
+#include "font.h"
+
+#define TAG "DispSimData"
+// #define LOG_LOCAL_LEVEL ESP_LOG_DEBUG
+
+#define NUM_COM_DATA 4
+#define NUM_NAV_DATA 4
+#define NUM_ADF_DATA 2
+#define STACK_SIZE 4096
+
+#define MAIN_AREA_WIDTH 83
+#define AP_TEXT_AREA_X_OFFSET (MAIN_AREA_WIDTH+3)
+
+#pragma pack(1)
+
+enum SendDataID{
+    SEND_DATA_ID_COM_NAV_FREQ,
+    SEND_DATA_ID_PROP_MIX_LEVER_POS,
+    SEND_DATA_ID_WING_CONST,
+    SEND_DATA_ID_WING_VAR,
+    SEND_DATA_ID_AUTO_PILOT_MODE,
+    SEND_DATA_ID_AUTO_PILOT_VAR
+};
+
+struct DataNames {
+    uint8_t tag1;
+    uint8_t tag2;
+    uint8_t tag3;
+    uint8_t tag4;
+};
+enum ComNavFreqTag1{
+    COM_NAV_FREQ_TAG1_COM,
+    COM_NAV_FREQ_TAG1_NAV,
+    COM_NAV_FREQ_TAG1_ADF
+};
+//tag2はindex
+enum ComNavFreqTag3{
+    COM_NAV_FREQ_TAG3_ACTIVE,
+    COM_NAV_FREQ_TAG3_STANBY
+};
+enum ComNavFreqTag4{
+    COM_NAV_FREQ_TAG4_FREQUENCY,
+    COM_NAV_FREQ_TAG4_AVAILABLE
+};
+
+struct ComNavFreq {
+    struct DataNames comNavFreqTag;
+    uint32_t value;
+};
+struct PropMixLeverPos {
+    float propeller;
+    float mixture;
+};
+struct WingConst {
+    uint8_t flaps_num;
+    float aileron_trim_max_deg;
+    float aileron_trim_min_deg;
+    float elevator_trim_max_deg;
+    float elevator_trim_min_deg;
+    float rudder_trim_max_deg;
+    float rudder_trim_min_deg;
+};
+struct WingVar {
+    uint8_t flaps_index;
+    float flaps_trailing_edge_left_angle;
+    float spoilers_pos_ratio;
+    float aileron_trim_deg;
+    float elevator_trim_deg;
+    float rudder_trim_deg;
+};
+struct AutoPilotMode {
+    uint16_t mode_flag;
+};
+enum ModeFlag {
+    MODE_FLAG_MASTER = 0x0001,
+    MODE_FLAG_ALT_MODE = 0x0002,
+    MODE_FLAG_VS_MODE = 0x0004,
+    MODE_FLAG_BANK_MODE = 0x0008,
+    MODE_FLAG_HEADING_MODE = 0x0010,
+    MODE_FLAG_NAV_MODE = 0x0020,
+    MODE_FLAG_FLC_MODE = 0x0040,
+    MODE_FLAG_PITCH_MODE = 0x0080,
+    MODE_FLAG_RPM_MODE = 0x0100,
+    MODE_FLAG_AIRSPEED_MODE = 0x0200,
+    MODE_FLAG_APPROACH_MODE = 0x0400,
+    MODE_FLAG_BACKCOURSE_MODE = 0x0800,
+    MODE_FLAG_GLIDESLOPE_HOLD = 0x1000,
+};
+struct AutoPilotVar{
+    int32_t alt;
+    int32_t vs;
+    float heading;
+    uint8_t nav_selected;
+    uint16_t airspeed;
+};
+
+struct FreqPair{
+    uint32_t active;
+    uint32_t stanby;
+};
+
+enum ScreenLayout{
+    LAYOUT_FREQ,
+    LAYOUT_PROP_MIX,
+    LAYOUT_TRIM,
+    LAYOUT_FLAP,
+    LAYOUT_AP_VAR,
+    LAYOUT_AP_MODE,
+    LAYOUT_NO_CHANGE=0xFF,
+};
+struct LayoutFreqParam{
+    uint8_t tag1;
+    uint8_t index;
+    uint8_t tag3;
+};
+enum LayoutParamTag{
+    LAYOUT_PARAM_PROP,
+    LAYOUT_PARAM_MIX,
+    LAYOUT_PARAM_AILERON,
+    LAYOUT_PARAM_ELEVATOR,
+    LAYOUT_PARAM_RUDDER,
+    LAYOUT_PARAM_SPOILER,
+    LAYOUT_PARAM_AP_ALT,
+    LAYOUT_PARAM_AP_VS,
+    LAYOUT_PARAM_AP_HEADING,
+    LAYOUT_PARAM_AP_AIRSPEED,
+};
+struct LayoutParam{
+    uint8_t screen_layout;//enum ScreenLayout
+    uint8_t param[3];//struct LayoutFreqParam when FREQ, otherwise {enum LayoutParamTag, 0, 0}
+};
+
+struct FreqPair com[NUM_COM_DATA];
+struct FreqPair nav[NUM_NAV_DATA];
+struct FreqPair adf[NUM_ADF_DATA];
+bool adf_active_available;
+bool adf_stanby_available;
+struct PropMixLeverPos prop_mix_lever_pos;
+struct WingConst wing_const;
+struct WingVar wing_var;
+struct AutoPilotMode auto_pilot_mode;
+struct AutoPilotVar auto_pilot_var;
+
+TaskHandle_t draw_task_handle;
+spi_device_handle_t spi;
+
+void interprete_rev_sim_data(uint8_t *buf, uint16_t length){
+    uint8_t id;
+    unsigned int update_flag=0;
+    struct LayoutParam layout_param={.screen_layout=LAYOUT_NO_CHANGE, .param={0xFF, 0, 0}};
+    printf("interprete_rev_sim_data\n");
+    while(length>0){
+        id=*buf;
+        buf++;
+        length--;
+        update_flag |= 1<<id;
+        switch (id){
+        case SEND_DATA_ID_COM_NAV_FREQ:{
+            if(length < sizeof(struct ComNavFreq)){
+                ESP_LOGE(TAG, "Sim data interprete error: id=%u len=%u", id, length);
+                return;
+            }
+            struct ComNavFreq *d = (struct ComNavFreq*)buf;
+            buf += sizeof(struct ComNavFreq);
+            length -= sizeof(struct ComNavFreq);
+            // printf("ComNavFreq tag:%08lx val:%08lx\n", *(uint32_t*)&d->comNavFreqTag, d->value);
+            switch(d->comNavFreqTag.tag1){
+            case COM_NAV_FREQ_TAG1_COM:{
+                if(d->comNavFreqTag.tag2>=NUM_COM_DATA || d->comNavFreqTag.tag4!=COM_NAV_FREQ_TAG4_FREQUENCY){
+                    ESP_LOGE(TAG, "ComNavFreq interprete error: tag=%08lx", *(uint32_t*)&d->comNavFreqTag);
+                    return;
+                }
+                layout_param = (struct LayoutParam){.screen_layout=LAYOUT_FREQ, .param={d->comNavFreqTag.tag1, d->comNavFreqTag.tag2, d->comNavFreqTag.tag3}};
+                switch(d->comNavFreqTag.tag3){
+                case COM_NAV_FREQ_TAG3_ACTIVE:
+                    com[d->comNavFreqTag.tag2].active = d->value;
+                    break;
+                case COM_NAV_FREQ_TAG3_STANBY:
+                    com[d->comNavFreqTag.tag2].stanby = d->value;
+                    break;
+                default:
+                    ESP_LOGE(TAG, "ComNavFreq interprete error: tag=%08lx", *(uint32_t*)&d->comNavFreqTag);
+                    return;
+                }
+                break;
+            }
+            case COM_NAV_FREQ_TAG1_NAV:{
+                if(d->comNavFreqTag.tag2>=NUM_NAV_DATA || d->comNavFreqTag.tag4!=COM_NAV_FREQ_TAG4_FREQUENCY){
+                    ESP_LOGE(TAG, "ComNavFreq interprete error: tag=%08lx", *(uint32_t*)&d->comNavFreqTag);
+                    return;
+                }
+                layout_param = (struct LayoutParam){.screen_layout=LAYOUT_FREQ, .param={d->comNavFreqTag.tag1, d->comNavFreqTag.tag2, d->comNavFreqTag.tag3}};
+                switch(d->comNavFreqTag.tag3){
+                case COM_NAV_FREQ_TAG3_ACTIVE:
+                    nav[d->comNavFreqTag.tag2].active = d->value;
+                    break;
+                case COM_NAV_FREQ_TAG3_STANBY:
+                    nav[d->comNavFreqTag.tag2].stanby = d->value;
+                    break;
+                default:
+                    ESP_LOGE(TAG, "ComNavFreq interprete error: tag=%08lx", *(uint32_t*)&d->comNavFreqTag);
+                    return;
+                }
+                break;
+            }
+            case COM_NAV_FREQ_TAG1_ADF:{
+                if(d->comNavFreqTag.tag2>=NUM_ADF_DATA){
+                    ESP_LOGE(TAG, "ComNavFreq interprete error: tag=%08lx", *(uint32_t*)&d->comNavFreqTag);
+                    return;
+                }
+                switch(d->comNavFreqTag.tag4){
+                case COM_NAV_FREQ_TAG4_AVAILABLE:{
+                    switch(d->comNavFreqTag.tag3){
+                    case COM_NAV_FREQ_TAG3_ACTIVE:
+                        adf_active_available = (bool)d->value;
+                        break;
+                    case COM_NAV_FREQ_TAG3_STANBY:
+                        adf_stanby_available = (bool)d->value;
+                        break;
+                    default:
+                        ESP_LOGE(TAG, "ComNavFreq interprete error: tag=%08lx", *(uint32_t*)&d->comNavFreqTag);
+                        return;
+                    }
+                    break;
+                }
+                case COM_NAV_FREQ_TAG4_FREQUENCY:{
+                    layout_param = (struct LayoutParam){.screen_layout=LAYOUT_FREQ, .param={d->comNavFreqTag.tag1, d->comNavFreqTag.tag2, d->comNavFreqTag.tag3}};
+                    switch(d->comNavFreqTag.tag3){
+                    case COM_NAV_FREQ_TAG3_ACTIVE:
+                        adf[d->comNavFreqTag.tag2].active = d->value;
+                        break;
+                    case COM_NAV_FREQ_TAG3_STANBY:
+                        adf[d->comNavFreqTag.tag2].stanby = d->value;
+                        break;
+                    default:
+                        ESP_LOGE(TAG, "ComNavFreq interprete error: tag=%08lx", *(uint32_t*)&d->comNavFreqTag);
+                        return;
+                    }
+                    break;
+                }
+                default:{
+                    ESP_LOGE(TAG, "ComNavFreq interprete error: tag=%08lx", *(uint32_t*)&d->comNavFreqTag);
+                    return;
+                }
+                }
+                break;
+            }
+            default:{
+                ESP_LOGE(TAG, "ComNavFreq interprete error: tag=%08lx", *(uint32_t*)&d->comNavFreqTag);
+                return;
+            }
+            }
+            break;
+        }
+        case SEND_DATA_ID_PROP_MIX_LEVER_POS:{
+            if(length < sizeof(struct PropMixLeverPos)){
+                ESP_LOGE(TAG, "Sim data interprete error: id=%u len=%u", id, length);
+                return;
+            }
+            if(prop_mix_lever_pos.mixture != ((struct PropMixLeverPos*)buf)->mixture)
+                layout_param = (struct LayoutParam){.screen_layout=LAYOUT_PROP_MIX, .param={LAYOUT_PARAM_MIX,0,0}};
+            else
+                layout_param = (struct LayoutParam){.screen_layout=LAYOUT_PROP_MIX, .param={LAYOUT_PARAM_PROP,0,0}};
+            prop_mix_lever_pos = *(struct PropMixLeverPos*)buf;
+            buf += sizeof(struct PropMixLeverPos);
+            length -= sizeof(struct PropMixLeverPos);
+            // printf("mixture:%.1f propeller:%.1f\n", prop_mix_lever_pos.mixture, prop_mix_lever_pos.propeller);
+            break;
+        }
+        case SEND_DATA_ID_WING_CONST:{
+            if(length < sizeof(struct WingConst)){
+                ESP_LOGE(TAG, "Sim data interprete error: id=%u len=%u", id, length);
+                return;
+            }
+            wing_const = *(struct WingConst*)buf;
+            buf += sizeof(struct WingConst);
+            length -= sizeof(struct WingConst);
+            // printf("FlapNum:%u AileronTrimMax:%.1f AileronTrimMin:%.1f ElevatorTrimMax:%.1f ElevatorTrimMin:%.1f RudderTrimMax:%.1f RudderTrimMin:%.1f\n", wing_const.flaps_num, wing_const.aileron_trim_max_deg, wing_const.aileron_trim_min_deg, wing_const.elevator_trim_max_deg, wing_const.elevator_trim_min_deg, wing_const.rudder_trim_max_deg, wing_const.rudder_trim_min_deg);
+            break;
+        }
+        case SEND_DATA_ID_WING_VAR:{
+            if(length < sizeof(struct WingVar)){
+                ESP_LOGE(TAG, "Sim data interprete error: id=%u len=%u", id, length);
+                return;
+            }
+            if(wing_var.aileron_trim_deg != ((struct WingVar*)buf)->aileron_trim_deg)
+                layout_param = (struct LayoutParam){.screen_layout=LAYOUT_TRIM, .param={LAYOUT_PARAM_AILERON, 0, 0}};
+            else if(wing_var.elevator_trim_deg != ((struct WingVar*)buf)->elevator_trim_deg)
+                layout_param = (struct LayoutParam){.screen_layout=LAYOUT_TRIM, .param={LAYOUT_PARAM_ELEVATOR, 0, 0}};
+            else if(wing_var.rudder_trim_deg != ((struct WingVar*)buf)->rudder_trim_deg)
+                layout_param = (struct LayoutParam){.screen_layout=LAYOUT_TRIM, .param={LAYOUT_PARAM_RUDDER, 0, 0}};
+            else if(wing_var.flaps_trailing_edge_left_angle != ((struct WingVar*)buf)->flaps_trailing_edge_left_angle)
+                layout_param = (struct LayoutParam){.screen_layout=LAYOUT_FLAP, .param={0xFF, 0, 0}};
+            else if(wing_var.spoilers_pos_ratio != ((struct WingVar*)buf)->spoilers_pos_ratio)
+                layout_param = (struct LayoutParam){.screen_layout=LAYOUT_PROP_MIX, .param={LAYOUT_PARAM_SPOILER, 0, 0}};
+            wing_var = *(struct WingVar*)buf;
+            buf += sizeof(struct WingVar);
+            length -= sizeof(struct WingVar);
+            // printf("FlapIndex:%u FlapAngle:%.1f SpoilerPos:%.3f AileronTrim:%.1f ElevatorTrim:%.1f RudderTrim:%.1f\n", wing_var.flaps_index, wing_var.flaps_trailing_edge_left_angle, wing_var.spoilers_pos_ratio, wing_var.aileron_trim_deg, wing_var.elevator_trim_deg, wing_var.rudder_trim_deg);
+            break;
+        }
+        case SEND_DATA_ID_AUTO_PILOT_MODE:{
+            if(length < sizeof(struct AutoPilotMode)){
+                ESP_LOGE(TAG, "Sim data interprete error: id=%u len=%u", id, length);
+                return;
+            }
+            layout_param = (struct LayoutParam){.screen_layout=LAYOUT_AP_MODE, .param={0xFF, 0, 0}};
+            auto_pilot_mode = *(struct AutoPilotMode*)buf;
+            buf += sizeof(struct AutoPilotMode);
+            length -= sizeof(struct AutoPilotMode);
+            printf("AP mode: %04x\n", auto_pilot_mode.mode_flag);
+            break;
+        }
+        case SEND_DATA_ID_AUTO_PILOT_VAR:{
+            if(length < sizeof(struct AutoPilotVar)){
+                ESP_LOGE(TAG, "Sim data interprete error: id=%u len=%u", id, length);
+                return;
+            }
+            if(auto_pilot_var.airspeed != ((struct AutoPilotVar*)buf)->airspeed)
+                layout_param = (struct LayoutParam){.screen_layout=LAYOUT_AP_VAR, .param={LAYOUT_PARAM_AP_AIRSPEED, 0, 0}};
+            else if(auto_pilot_var.alt != ((struct AutoPilotVar*)buf)->alt)
+                layout_param = (struct LayoutParam){.screen_layout=LAYOUT_AP_VAR, .param={LAYOUT_PARAM_AP_ALT, 0, 0}};
+            else if(auto_pilot_var.heading != ((struct AutoPilotVar*)buf)->heading)
+                layout_param = (struct LayoutParam){.screen_layout=LAYOUT_AP_VAR, .param={LAYOUT_PARAM_AP_HEADING, 0, 0}};
+            else if(auto_pilot_var.vs != ((struct AutoPilotVar*)buf)->vs)
+                layout_param = (struct LayoutParam){.screen_layout=LAYOUT_AP_VAR, .param={LAYOUT_PARAM_AP_VS, 0, 0}};
+            auto_pilot_var = *(struct AutoPilotVar*)buf;
+            buf += sizeof(struct AutoPilotVar);
+            length -= sizeof(struct AutoPilotVar);
+            // printf("ALT:%lu VS:%ld HDG:%.1f NAV:%u SPD:%u\n", auto_pilot_var.alt, auto_pilot_var.vs, auto_pilot_var.heading, auto_pilot_var.nav_selected, auto_pilot_var.airspeed);
+            break;
+        }
+        default:
+            ESP_LOGE(TAG, "Unexpected SendDataID: %u", id);
+            return;
+        }
+    }
+    printf("screen layout:%d\n", layout_param.screen_layout);
+    //https://www.freertos.org/Documentation/02-Kernel/02-Kernel-features/03-Direct-to-task-notifications/05-As-mailbox
+    //https://docs.espressif.com/projects/esp-idf/en/v5.0/esp32/api-reference/system/freertos.html#_CPPv422xTaskGenericNotifyWait11UBaseType_t8uint32_t8uint32_tP8uint32_t10TickType_t
+    BaseType_t pxHigherPriorityTaskWoken;
+    xTaskGenericNotifyFromISR(draw_task_handle, 0, *(uint32_t*)&layout_param, eSetValueWithOverwrite, NULL, &pxHigherPriorityTaskWoken);
+    portYIELD_FROM_ISR(pxHigherPriorityTaskWoken);
+}
+
+/**
+ * BCD32の値を読み取り、整数部の文字列、小数部の文字列を取得する
+ * @param bcd32
+ * @param whole_num_str 整数部の文字列を格納するchar配列のポインタ。長さは5以上の必要あり。
+ * @param frac_str 小数部の文字列を格納するchar配列のポインタ。長さは5以上の必要あり。
+*/
+void bcd32_to_strs(uint32_t bcd32, char *whole_num_str, char *frac_str){
+    whole_num_str[0] = '0' + ((bcd32>>28)&0xF);
+    whole_num_str[1] = '0' + ((bcd32>>24)&0xF);
+    whole_num_str[2] = '0' + ((bcd32>>20)&0xF);
+    whole_num_str[3] = '0' + ((bcd32>>16)&0xF);
+    whole_num_str[4] = '\0';
+    frac_str[0] = '0' + ((bcd32>>12)&0xF);
+    frac_str[1] = '0' + ((bcd32>>8)&0xF);
+    frac_str[2] = '0' + ((bcd32>>4)&0xF);
+    frac_str[3] = '0' + (bcd32&0xF);
+    frac_str[4] = '\0';
+}
+
+void clear_frame_buf_all_page(uint8_t *frame_buf, int x_start, int x_end){
+    int n = x_end-(x_end-x_start)%sizeof(uint64_t);
+    for(int page=0;page<PAGE_NUM;++page){
+        int i=x_start;
+        for(;i<n;i+=sizeof(uint64_t)){
+            *(uint64_t*)(frame_buf+(LCD_WIDTH*page+i)) = 0x0000000000000000;
+        }
+        for(;i<x_end;++i){
+            frame_buf[LCD_WIDTH*page+i]=0x00;
+        }
+    }
+}
+void clear_frame_buf(uint8_t *frame_buf, int x_start, int x_end, int page_start, int page_end){
+    int n = x_end-(x_end-x_start)%sizeof(uint64_t);
+    for(int page=page_start;page<page_end;++page){
+        int i=x_start;
+        for(;i<n;i+=sizeof(uint64_t)){
+            *(uint64_t*)(frame_buf+(LCD_WIDTH*page+i)) = 0x0000000000000000;
+        }
+        for(;i<x_end;++i){
+            frame_buf[LCD_WIDTH*page+i]=0x00;
+        }
+    }
+}
+
+esp_err_t enque_trans_ap_text_area(uint8_t *frame_buf){
+    esp_err_t ret;
+    for(int page=0;page<PAGE_NUM;++page){
+        ret=draw_trans_enque(spi, page, AP_TEXT_AREA_X_OFFSET, frame_buf+(LCD_WIDTH*page+AP_TEXT_AREA_X_OFFSET), LCD_WIDTH-AP_TEXT_AREA_X_OFFSET);
+        if(ret){
+            return ret;
+        }
+    }
+    return ESP_OK;
+}
+
+esp_err_t enque_trans_main_area(uint8_t *frame_buf){
+    esp_err_t ret;
+    for(int page=0;page<PAGE_NUM;++page){
+        ret=draw_trans_enque(spi, page, 0, frame_buf+(LCD_WIDTH*page), MAIN_AREA_WIDTH);
+        if(ret){
+            return ret;
+        }
+    }
+    return ESP_OK;
+}
+
+void draw_ap_mode(uint8_t *frame_buf){
+    char str[16]={0};
+    int len=0;
+    uint16_t flag = auto_pilot_mode.mode_flag;
+    // clear AP text area of frame_buf
+    clear_frame_buf_all_page(frame_buf, AP_TEXT_AREA_X_OFFSET, LCD_WIDTH);
+
+    if(flag&MODE_FLAG_ALT_MODE){
+        str[len++]='A';
+        str[len++]='L';
+        str[len++]='T';
+    }
+    if(flag&MODE_FLAG_VS_MODE){
+        str[len++]='V';
+        str[len++]='S';
+    }
+    if(flag&MODE_FLAG_FLC_MODE){
+        str[len++]='F';
+        str[len++]='L';
+        str[len++]='C';
+    }
+    if(flag&MODE_FLAG_PITCH_MODE){
+        str[len++]='P';
+        str[len++]='I';
+        str[len++]='T';
+        str[len++]='C';
+        str[len++]='H';
+    }
+    if(flag&MODE_FLAG_GLIDESLOPE_HOLD){
+        str[len++]='G';
+        str[len++]='S';
+    }
+    str[5] = '\0';
+    // print AP mode controlling altitude
+    print_to_buf_8_16(str, 5, frame_buf+AP_TEXT_AREA_X_OFFSET, frame_buf+(LCD_WIDTH+AP_TEXT_AREA_X_OFFSET));
+    len=0;
+    if(flag&MODE_FLAG_NAV_MODE){
+        str[len++]='N';
+        str[len++]='A';
+        str[len++]='V';
+    }
+    if(flag&MODE_FLAG_HEADING_MODE){
+        str[len++]='H';
+        str[len++]='D';
+        str[len++]='G';
+    }
+    if(flag&MODE_FLAG_BANK_MODE){
+        str[len++]='B';
+        str[len++]='N';
+        str[len++]='K';
+    }
+    if(flag&MODE_FLAG_APPROACH_MODE){
+        str[len++]='A';
+        str[len++]='P';
+        str[len++]='R';
+    }
+    if(flag&MODE_FLAG_BACKCOURSE_MODE){
+        str[len++]='B';
+        str[len++]='C';
+        str[len++]='K';
+    }
+    str[len]='\0';
+    str[5]='\0';
+    // print AP mode controlling heading
+    print_to_buf_8_16(str, 5, frame_buf+(LCD_WIDTH*2+AP_TEXT_AREA_X_OFFSET), frame_buf+(LCD_WIDTH*3+AP_TEXT_AREA_X_OFFSET));
+    len=0;
+    if(flag&MODE_FLAG_AIRSPEED_MODE){
+        str[len++]='S';
+        str[len++]='P';
+        str[len++]='D';
+    }
+    if(flag&MODE_FLAG_RPM_MODE){
+        str[len++]='R';
+        str[len++]='P';
+        str[len++]='M';
+    }
+    str[len]='\0';
+    str[5]='\0';
+    // print AP mode controlling throttle
+    print_to_buf_8_16(str, 5, frame_buf+(LCD_WIDTH*4+AP_TEXT_AREA_X_OFFSET), frame_buf+(LCD_WIDTH*5+AP_TEXT_AREA_X_OFFSET));
+}
+
+esp_err_t draw_freq_active_stanby(uint8_t *frame_buf, uint32_t bcd32_active, uint32_t bcd32_stanby){
+    char str[10];
+    esp_err_t ret = ESP_OK;
+    bcd32_to_strs(bcd32_active, str, str+5);
+    str[8] = '\0';
+    if(str[0]!='0'){
+        ESP_LOGE(TAG, "Cannot display active frequency: %s.%s", str, str+5);
+        ret = ESP_FAIL;
+    }
+    print_to_buf_12_24(str+1, 3, frame_buf+8, frame_buf+(LCD_WIDTH+8), frame_buf+(LCD_WIDTH*2+8));
+    print_to_buf_12_24(str+5, 3, frame_buf+47, frame_buf+(LCD_WIDTH+47), frame_buf+(LCD_WIDTH*2+47));
+    clear_frame_buf(frame_buf, 44, 47, 0, 2);
+    frame_buf[LCD_WIDTH*2+44]=0x00;
+    frame_buf[LCD_WIDTH*2+45]=0x60;// ドット描画
+    frame_buf[LCD_WIDTH*2+46]=0x00;
+    bcd32_to_strs(bcd32_stanby, str, str+5);
+    str[8] = '\0';
+    if(str[0]!='0'){
+        ESP_LOGE(TAG, "Cannot display stanby frequency: %s.%s", str, str+5);
+        ret = ESP_FAIL;
+    }
+    print_to_buf_12_24(str+1, 3, frame_buf+(LCD_WIDTH*3+8), frame_buf+(LCD_WIDTH*4+8), frame_buf+(LCD_WIDTH*5+8));
+    print_to_buf_12_24(str+5, 3, frame_buf+(LCD_WIDTH*3+47), frame_buf+(LCD_WIDTH*4+47), frame_buf+(LCD_WIDTH*5+47));
+    clear_frame_buf(frame_buf, 44, 47, 3, 5);
+    frame_buf[LCD_WIDTH*5+44]=0x00;
+    frame_buf[LCD_WIDTH*5+45]=0x60;// ドット描画
+    frame_buf[LCD_WIDTH*5+46]=0x00;
+    return ret;
+}
+esp_err_t draw_freq(uint8_t *frame_buf, struct LayoutFreqParam layout_freq_param){
+    char index_str[2];
+    index_str[0] = '0' + layout_freq_param.index;
+    index_str[1] = '\0';
+    switch (layout_freq_param.tag1){
+    case COM_NAV_FREQ_TAG1_COM:
+        print_to_buf_8_16("C", 1, frame_buf, frame_buf+LCD_WIDTH);
+        print_to_buf_8_16(index_str, 1, frame_buf+LCD_WIDTH*2, frame_buf+LCD_WIDTH*3);
+        clear_frame_buf(frame_buf, 0, 8, 4, PAGE_NUM);
+        draw_freq_active_stanby(frame_buf, com[layout_freq_param.index].active, com[layout_freq_param.index].stanby);
+        break;
+    case COM_NAV_FREQ_TAG1_NAV:
+        print_to_buf_8_16("N", 1, frame_buf+(LCD_WIDTH*2), frame_buf+(LCD_WIDTH*3));
+        print_to_buf_8_16(index_str, 1, frame_buf+(LCD_WIDTH*4), frame_buf+(LCD_WIDTH*5));
+        clear_frame_buf(frame_buf, 0, 8, 0, 2);
+        draw_freq_active_stanby(frame_buf, nav[layout_freq_param.index].active, nav[layout_freq_param.index].stanby);
+        break;
+    case COM_NAV_FREQ_TAG1_ADF:
+        print_to_buf_8_16("A", 1, frame_buf+(LCD_WIDTH*4), frame_buf+(LCD_WIDTH*5));
+        print_to_buf_8_16(index_str, 1, frame_buf, frame_buf+LCD_WIDTH);
+        clear_frame_buf(frame_buf, 0, 8, 2, 4);
+        draw_freq_active_stanby(frame_buf, adf[layout_freq_param.index].active, adf[layout_freq_param.index].stanby);
+        break;
+    default:
+        ESP_LOGE(TAG, "Unknown ComNavFreqTag1(%d) in draw_freq", layout_freq_param.tag1);
+        return ESP_FAIL;
+    }
+    return ESP_OK;
+}
+
+esp_err_t draw_prop_mix(uint8_t *frame_buf, uint8_t layout_param_tag){
+    char str[8];
+    float percent;
+    switch (layout_param_tag){
+    case LAYOUT_PARAM_PROP:
+        percent = prop_mix_lever_pos.propeller;
+        print_to_buf_8_16("PRP", 3, frame_buf+(LCD_WIDTH*4), frame_buf+(LCD_WIDTH*5));
+        break;
+    case LAYOUT_PARAM_MIX:
+        percent = prop_mix_lever_pos.mixture;
+        print_to_buf_8_16("MIX ", 3, frame_buf+(LCD_WIDTH*4), frame_buf+(LCD_WIDTH*5));
+        break;
+    case LAYOUT_PARAM_SPOILER:
+        percent = wing_var.spoilers_pos_ratio;
+        print_to_buf_8_16("SPO ", 3, frame_buf+(LCD_WIDTH*4), frame_buf+(LCD_WIDTH*5));
+        break;
+    default:
+        ESP_LOGE(TAG, "Unknown LayoutParamTag(%d) in draw_prop_mix", layout_param_tag);
+        return ESP_FAIL;
+    }
+    snprintf(str, sizeof(str), "%5.2f%%", percent);
+    int i=0;
+    for(;i<sizeof(str)-1 && str[i]!='.';++i);
+    if(str[i]!='.'){
+        ESP_LOGE(TAG, "Unexpected value(%s) is returned by snprintf", str);
+        return ESP_FAIL;
+    }
+    if(i==3){// 100.00% -> 100.0%
+        str[5]='%';
+        str[6]='\0';
+    }
+    str[i]='\0';
+    print_to_buf_16_32(str, 3, frame_buf, frame_buf+LCD_WIDTH, frame_buf+(LCD_WIDTH*2), frame_buf+(LCD_WIDTH*3));
+    clear_frame_buf(frame_buf, 16*i, 16*i+3, 0, 3);
+    frame_buf[LCD_WIDTH*3+16*i] = 0x00;
+    frame_buf[LCD_WIDTH*3+16*i+1] = 0xe0;// ドット描画
+    frame_buf[LCD_WIDTH*3+16*i+2] = 0x00;
+    print_to_buf_16_32(str+(i+1), 3, frame_buf+(16*i+3), frame_buf+(LCD_WIDTH+16*i+3), frame_buf+(LCD_WIDTH*2+16*i+3), frame_buf+(LCD_WIDTH*3+16*i+3));
+    
+    // draw progress bar mergin
+    frame_buf[LCD_WIDTH*4+24] = 0x00;
+    frame_buf[LCD_WIDTH*4+25] = 0x00;
+    frame_buf[LCD_WIDTH*4+26] = 0x00;
+    frame_buf[LCD_WIDTH*4+80] = 0x00;
+    frame_buf[LCD_WIDTH*4+81] = 0x00;
+    frame_buf[LCD_WIDTH*4+82] = 0x00;
+    frame_buf[LCD_WIDTH*5+24] = 0x00;
+    frame_buf[LCD_WIDTH*5+25] = 0x00;
+    frame_buf[LCD_WIDTH*5+26] = 0x00;
+    frame_buf[LCD_WIDTH*5+80] = 0x00;
+    frame_buf[LCD_WIDTH*5+81] = 0x00;
+    frame_buf[LCD_WIDTH*5+82] = 0x00;
+    // draw progress bar left side and right side
+    frame_buf[LCD_WIDTH*4+27] = 0xf8;
+    frame_buf[LCD_WIDTH*5+27] = 0x1f;
+    frame_buf[LCD_WIDTH*4+79] = 0xf8;
+    frame_buf[LCD_WIDTH*5+79] = 0x1f;
+    // draw progress bar inside
+    int bar_width = (int)(percent/100.0 * 51.0);
+    for(i=0;i<bar_width;++i){
+        frame_buf[LCD_WIDTH*4+28+i] = 0xf8;
+        frame_buf[LCD_WIDTH*5+28+i] = 0x1f;
+    }
+    for(;i<51;++i){
+        frame_buf[LCD_WIDTH*4+28+i] = 0x08;
+        frame_buf[LCD_WIDTH*5+28+i] = 0x10;
+    }
+    return ESP_OK;
+}
+
+esp_err_t draw_trim(uint8_t *frame_buf, uint8_t layout_param_tag){
+    float degree, deg_min, deg_max;
+    char str[6];
+    printf("draw trim\n");
+    switch (layout_param_tag){
+    case LAYOUT_PARAM_AILERON:
+        print_to_buf_8_16("A", 1, frame_buf, frame_buf+LCD_WIDTH);
+        clear_frame_buf(frame_buf, 0, 8, 2, 6);
+        degree = wing_var.aileron_trim_deg;
+        deg_min = wing_const.aileron_trim_min_deg;
+        deg_max = wing_const.aileron_trim_max_deg;
+        break;
+    case LAYOUT_PARAM_ELEVATOR:
+        print_to_buf_8_16("E", 1, frame_buf+(LCD_WIDTH*2), frame_buf+(LCD_WIDTH*3));
+        clear_frame_buf(frame_buf, 0, 8, 0, 2);
+        clear_frame_buf(frame_buf, 0, 8, 4, 6);
+        degree = wing_var.elevator_trim_deg;
+        deg_min = wing_const.elevator_trim_min_deg;
+        deg_max = wing_const.elevator_trim_max_deg;
+        break;
+    case LAYOUT_PARAM_RUDDER:
+        print_to_buf_8_16("R", 1, frame_buf+(LCD_WIDTH*4), frame_buf+(LCD_WIDTH*5));
+        clear_frame_buf(frame_buf, 0, 8, 0, 4);
+        degree = wing_var.rudder_trim_deg;
+        deg_min = wing_const.rudder_trim_min_deg;
+        deg_max = wing_const.rudder_trim_max_deg;
+        break;
+    default:
+        ESP_LOGE(TAG, "Unknown LayoutParamTag(%d) in draw_trim", layout_param_tag);
+        return ESP_FAIL;
+    }
+    snprintf(str, sizeof(str), "%5.2f", degree);
+    if(str[2]!='.'){
+        ESP_LOGE(TAG, "Unexpected degree str. degree:%f, str:%s", degree, str);
+        return ESP_FAIL;
+    }
+    str[2] = '\0';
+    print_to_buf_16_32(str, 2, frame_buf+8, frame_buf+(LCD_WIDTH+8), frame_buf+(LCD_WIDTH*2+8), frame_buf+(LCD_WIDTH*3+8));
+    clear_frame_buf(frame_buf, 40, 43, 0, 3);
+    frame_buf[LCD_WIDTH*3+40] = 0x00;
+    frame_buf[LCD_WIDTH*3+41] = 0xe0;// ドット描画
+    frame_buf[LCD_WIDTH*3+42] = 0x00;
+    print_to_buf_16_32(str+3, 2, frame_buf+43, frame_buf+(LCD_WIDTH+43), frame_buf+(LCD_WIDTH*2+43), frame_buf+(LCD_WIDTH*3+43));
+    *(uint64_t*)(frame_buf+75) = 0x001c1c6363631c1c;// draw °   little endian
+    clear_frame_buf(frame_buf, 75, 83, 1, 4);
+
+    clear_frame_buf(frame_buf, 8, 13, 4, 6);
+    snprintf(str, sizeof(str), "%4.1f", deg_max);
+    if(str[2]!='.'){
+        ESP_LOGE(TAG, "Unexpected deg_max str. deg_max:%f, str:%s", deg_max, str);
+        return ESP_FAIL;
+    }
+    str[2] = '\0';
+    print_to_buf_8_16(str, 2, frame_buf+(LCD_WIDTH*4+13), frame_buf+(LCD_WIDTH*5+13));
+    frame_buf[LCD_WIDTH*4+29]=0x00;
+    frame_buf[LCD_WIDTH*4+30]=0x00;
+    frame_buf[LCD_WIDTH*4+31]=0x00;
+    frame_buf[LCD_WIDTH*5+29]=0x00;
+    frame_buf[LCD_WIDTH*5+30]=0x18;// ドット描画
+    frame_buf[LCD_WIDTH*5+31]=0x00;
+    print_to_buf_8_16(str+3, 1, frame_buf+(LCD_WIDTH*4+32), frame_buf+(LCD_WIDTH*5+32));
+    clear_frame_buf(frame_buf, 40, 48, 4, 6);
+    snprintf(str, sizeof(str), "%5.1f", deg_min);
+    if(str[3]!='.'){
+        ESP_LOGE(TAG, "Unexpected deg_min str. deg_min:%f, str:%s", deg_min, str);
+        return ESP_FAIL;
+    }
+    str[3] = '\0';
+    print_to_buf_8_16(str, 3, frame_buf+(LCD_WIDTH*4+48), frame_buf+(LCD_WIDTH*5+48));
+    frame_buf[LCD_WIDTH*4+72]=0x00;
+    frame_buf[LCD_WIDTH*4+73]=0x00;
+    frame_buf[LCD_WIDTH*4+74]=0x00;
+    frame_buf[LCD_WIDTH*5+72]=0x00;
+    frame_buf[LCD_WIDTH*5+73]=0x18;// ドット描画
+    frame_buf[LCD_WIDTH*5+74]=0x00;
+    print_to_buf_8_16(str+4, 1, frame_buf+(LCD_WIDTH*4+75), frame_buf+(LCD_WIDTH*5+75));
+    return ESP_OK;
+}
+
+esp_err_t draw_flap(uint8_t *frame_buf){
+    char str[6];
+    clear_frame_buf(frame_buf, 0, 20, 0, 3);
+    snprintf(str, sizeof(str), "%4.1f", wing_var.flaps_trailing_edge_left_angle);
+    if(str[2]!='.'){
+        ESP_LOGE(TAG, "Unexpected flap angle str. angle:%f, str:%s", wing_var.flaps_trailing_edge_left_angle, str);
+        return ESP_FAIL;
+    }
+    str[2] = '\0';
+    print_to_buf_12_24(str, 2, frame_buf+20, frame_buf+(LCD_WIDTH+20), frame_buf+(LCD_WIDTH*2+20));
+    clear_frame_buf(frame_buf, 44, 47, 0, 2);
+    frame_buf[LCD_WIDTH*2+44]=0x00;
+    frame_buf[LCD_WIDTH*2+45]=0x60;// ドット描画
+    frame_buf[LCD_WIDTH*2+46]=0x00;
+    print_to_buf_12_24(str+3, 1, frame_buf+47, frame_buf+(LCD_WIDTH+47), frame_buf+(LCD_WIDTH*2+47));
+    *(uint64_t*)(frame_buf+59) = 0x001c1c6363631c1c;// draw °   little endian
+    *(uint64_t*)(frame_buf+(LCD_WIDTH+59)) = 0x0000000000000000;
+    *(uint64_t*)(frame_buf+(LCD_WIDTH*2+59)) = 0x0000000000000000;
+    clear_frame_buf(frame_buf, 67, 83, 0, 3);
+    clear_frame_buf(frame_buf, 0, 13, 3, 6);
+    if(snprintf(str, sizeof(str), "%2d/%-2d", wing_var.flaps_index, wing_const.flaps_num)!=5){
+        ESP_LOGE(TAG, "Unexpected flap str. index:%d, num:%d, str:%s", wing_var.flaps_index, wing_const.flaps_num, str);
+        return ESP_FAIL;
+    }
+    print_to_buf_12_24(str, 5, frame_buf+(LCD_WIDTH*3+13), frame_buf+(LCD_WIDTH*4+13), frame_buf+(LCD_WIDTH*5+13));
+    clear_frame_buf(frame_buf, 73, 83, 3, 6);
+    return ESP_OK;
+}
+
+esp_err_t draw_ap_var(uint8_t *frame_buf, uint8_t layout_param_tag){
+    char str[13];
+    switch (layout_param_tag){
+    case LAYOUT_PARAM_AP_AIRSPEED:
+        print_to_buf_8_16("AP AIRSPD", 9, frame_buf, frame_buf+LCD_WIDTH);
+        clear_frame_buf(frame_buf, 72, 83, 0, 2);
+        snprintf(str, sizeof(str), "%5d", auto_pilot_var.airspeed);
+        break;
+    case LAYOUT_PARAM_AP_ALT:
+        print_to_buf_8_16("AP ALT", 6, frame_buf, frame_buf+LCD_WIDTH);
+        clear_frame_buf(frame_buf, 48, 83, 0, 2);
+        snprintf(str, sizeof(str), "%5ld", auto_pilot_var.alt);
+        break;
+    case LAYOUT_PARAM_AP_HEADING:
+        print_to_buf_8_16("AP HEADING", 10, frame_buf, frame_buf+LCD_WIDTH);
+        clear_frame_buf(frame_buf, 80, 83, 0, 2);
+        snprintf(str, sizeof(str), "%5.1f", auto_pilot_var.heading);
+        break;
+    case LAYOUT_PARAM_AP_VS:
+        print_to_buf_8_16("AP VS", 5, frame_buf, frame_buf+LCD_WIDTH);
+        clear_frame_buf(frame_buf, 40, 83, 0, 2);
+        if(auto_pilot_var.vs<100000 && auto_pilot_var.vs>-10000){
+            snprintf(str, sizeof(str), "%5ld", auto_pilot_var.vs);
+        }else{
+            snprintf(str, sizeof(str), "%4ldk", auto_pilot_var.vs/1000);
+        }
+        break;
+    default:
+        ESP_LOGE(TAG, "Unknown LayoutParamTag(%d) in draw_ap_var", layout_param_tag);
+        return ESP_FAIL;
+    }
+    clear_frame_buf(frame_buf, 0, 3, 2, 6);
+    print_to_buf_16_32(str, 5, frame_buf+(LCD_WIDTH*2+3), frame_buf+(LCD_WIDTH*3+3), frame_buf+(LCD_WIDTH*4+3), frame_buf+(LCD_WIDTH*5+3));
+    return ESP_OK;
+}
+
+void draw_loop(void *xParam){
+    struct LayoutParam param;
+    TickType_t xLastWakeTime;
+    static uint8_t frame_buf[LCD_WIDTH*PAGE_NUM] = {0};
+    esp_err_t ret;
+    for(int i=0;i<PAGE_NUM;++i)
+        frame_buf[(AP_TEXT_AREA_X_OFFSET-2)+i*LCD_WIDTH] = 0xFF;
+    while(true){
+        if(xTaskGenericNotifyWait(0, 0, 0, (uint32_t*)&param, portMAX_DELAY)==pdFAIL)
+            continue;
+        xLastWakeTime = xTaskGetTickCount();
+        printf("Get notify in draw_loop:%d, %d\n", param.screen_layout, param.param[0]);
+        //Drawing process
+        switch (param.screen_layout){
+        case LAYOUT_AP_MODE:
+            draw_ap_mode(frame_buf);
+            ret=enque_trans_ap_text_area(frame_buf);
+            if(ret){
+                ESP_LOGE(TAG, "Fail to enque trans:%d", ret);
+            }
+            break;
+        case LAYOUT_FREQ:
+            draw_freq(frame_buf, *(struct LayoutFreqParam*)param.param);
+            ret=enque_trans_main_area(frame_buf);
+            if(ret){
+                ESP_LOGE(TAG, "Fail to enque trans:%d", ret);
+            }
+            break;
+        case LAYOUT_PROP_MIX:
+            draw_prop_mix(frame_buf, param.param[0]);
+            ret=enque_trans_main_area(frame_buf);
+            if(ret){
+                ESP_LOGE(TAG, "Fail to enque trans:%d", ret);
+            }
+            break;
+        case LAYOUT_TRIM:
+            draw_trim(frame_buf, param.param[0]);
+            ret=enque_trans_main_area(frame_buf);
+            if(ret){
+                ESP_LOGE(TAG, "Fail to enque trans:%d", ret);
+            }
+            break;
+        case LAYOUT_FLAP:
+            draw_flap(frame_buf);
+            ret=enque_trans_main_area(frame_buf);
+            if(ret){
+                ESP_LOGE(TAG, "Fail to enque trans:%d", ret);
+            }
+            break;
+        case LAYOUT_AP_VAR:
+            draw_ap_var(frame_buf, param.param[0]);
+            ret=enque_trans_main_area(frame_buf);
+            if(ret){
+                ESP_LOGE(TAG, "Fail to enque trans:%d", ret);
+            }
+        case LAYOUT_NO_CHANGE:
+            break;
+        default:
+            ESP_LOGE(TAG, "Unknown screen layout(%d) in draw_loop", param.screen_layout);
+            break;
+        }
+        ret = wait_trans_complete(spi);
+        if(ret){
+            ESP_LOGE(TAG, "Fail to wait trans:%d", ret);
+        }
+        xTaskDelayUntil(&xLastWakeTime, pdMS_TO_TICKS(30));//33.333 FPS
+    }
+}
+
+esp_err_t lcd_init_draw(void){
+    esp_err_t ret;
+    uint8_t buf[LCD_WIDTH] = {0};
+    buf[AP_TEXT_AREA_X_OFFSET-2] = 0xFF;
+    for(int page=0;page<PAGE_NUM;++page){
+        ret = draw_trans_enque(spi, page, 0, buf, sizeof(buf));
+        if(ret!=ESP_OK)
+            return ret;
+    }
+    ret = wait_trans_complete(spi);
+    if(ret!=ESP_OK)
+        return ret;
+    return ESP_OK;
+}
+
+esp_err_t display_init(void){
+    static StaticTask_t xTaskBuffer;
+    static StackType_t xStack[STACK_SIZE];
+    spi = lcd_init();
+    if(spi==NULL)
+        return ESP_FAIL;
+    if(lcd_init_draw()!=ESP_OK)
+        return ESP_FAIL;
+    draw_task_handle = xTaskCreateStatic(draw_loop, "draw_task", STACK_SIZE, NULL, 1, xStack, &xTaskBuffer);
+    if(draw_task_handle==NULL){
+        ESP_LOGE(TAG, "xTaskCreateStatic returned NULL");
+        return ESP_FAIL;
+    }
+    return ESP_OK;
+}

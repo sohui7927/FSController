@@ -1,0 +1,335 @@
+#include "inputs.h"
+
+#include <limits.h>
+#include <esp_log.h>
+#include "esp_adc/adc_oneshot.h"
+#include "driver/pulse_cnt.h"
+#include "driver/gpio.h"
+
+#define SLIDE1_ADC_CHANNEL ADC_CHANNEL_0// PIN4 IO36
+#define SLIDE2_ADC_CHANNEL ADC_CHANNEL_3// PIN5 IO39
+#define RAW_HISTORY_SIZE 4 // 下のマスクのために2のべき乗であること
+#define RAW_HISTORY_INDEX_MASK (RAW_HISTORY_SIZE-1)
+#define DIAL1_GPIO_A 34// PIN6 IO34
+#define DIAL1_GPIO_B 35// PIN7 IO35
+#define DIAL2_GPIO_A 13// PIN16 IO13
+#define DIAL2_GPIO_B 15// PIN23 IO15 Strapping Pin注意
+#define DIAL3_GPIO_A 4// PIN26 IO4
+#define DIAL3_GPIO_B 5// PIN29 IO5 Strapping Pin注意
+#define DIAL4_GPIO_A 18// PIN30 IO18
+#define DIAL4_GPIO_B 19// PIN31 IO19
+#define PCNT_HIGH_LIMIT INT16_MAX
+#define PCNT_LOW_LIMIT INT16_MIN
+#define BUTTON_GPIO1 GPIO_NUM_32// PIN8 IO32
+#define BUTTON_GPIO2 GPIO_NUM_33// PIN9 IO33
+#define BUTTON_GPIO3 GPIO_NUM_25// PIN10 IO25
+#define BUTTON_GPIO4 GPIO_NUM_26// PIN11 IO26
+#define BUTTON_GPIO5 GPIO_NUM_27// PIN12 IO27
+#define BUTTON_GPIO6 GPIO_NUM_14// PIN13 IO14
+// note: GPIO6～GPIO11はモジュール内SPIフラッシュ用に使われているため使用不可
+// note: GPIO0,2,5,12,15はStrapping Pinのため起動時の電圧に注意
+
+#define TAG "Inputs"
+
+static adc_oneshot_unit_handle_t adc1_handle = NULL;
+static pcnt_unit_handle_t pcnt_units[4] = {NULL, NULL, NULL, NULL};
+static pcnt_channel_handle_t pcnt_channels[4][2] = {{NULL, NULL}, {NULL, NULL}, {NULL, NULL}, {NULL, NULL}};
+
+// ADCの生の値をスライドの位置に変換するための最小値と最大値。動作中に更新するため、少し値域の内側にmin,maxを設定
+static int raw_min_ch1 = 315;// 0.3V / 3.9V * 2^12
+static int raw_max_ch1 = 2310;// 2.2V / 3.9V * 2^12
+static int raw_min_ch2 = 315;// 0.3V / 3.9V * 2^12
+static int raw_max_ch2 = 2310;// 2.2V / 3.9V * 2^12
+
+// 移動平均を計算するために、直前4つのraw値を保存する配列
+static int raw_history_ch1[RAW_HISTORY_SIZE];
+static int raw_history_ch2[RAW_HISTORY_SIZE];
+static int history_index_ch1 = 0;
+static int history_index_ch2 = 0;
+
+static int dial_prev_values[4];
+
+esp_err_t init_adc(void){
+    esp_err_t ret;
+    if(adc1_handle!=NULL){
+        ESP_LOGW(TAG, "inputs_init is called but adc1_handle is already initialized");
+        return ESP_OK;
+    }
+    //ADC Init
+    adc_oneshot_unit_init_cfg_t init_config1 = {
+        .unit_id = ADC_UNIT_1,
+    };
+    if((ret = adc_oneshot_new_unit(&init_config1, &adc1_handle)) != ESP_OK){
+        ESP_LOGE(TAG, "Failed to initialize ADC1: %d", ret);
+        return ret;
+    }
+
+    //ADC Config
+    adc_oneshot_chan_cfg_t config = {
+        .atten = ADC_ATTEN_DB_12,
+        .bitwidth = ADC_BITWIDTH_12,
+    };
+    if((ret = adc_oneshot_config_channel(adc1_handle, SLIDE1_ADC_CHANNEL, &config)) != ESP_OK){
+        ESP_LOGE(TAG, "Failed to configure ADC channel for slide 1: %d", ret);
+        return ret;
+    }
+    if((ret = adc_oneshot_config_channel(adc1_handle, SLIDE2_ADC_CHANNEL, &config)) != ESP_OK){
+        ESP_LOGE(TAG, "Failed to configure ADC channel for slide 2: %d", ret);
+        return ret;
+    }
+
+    for(int i=0;i<RAW_HISTORY_SIZE;++i){// 移動平均の配列の初期値はrawの範囲の中間にする
+        raw_history_ch1[i] = (raw_max_ch1 + raw_min_ch1) / 2;
+        raw_history_ch2[i] = (raw_max_ch2 + raw_min_ch2) / 2;
+    }
+
+    return ESP_OK;
+}
+
+esp_err_t deinit_adc(void){
+    esp_err_t ret;
+    if(adc1_handle!=NULL){
+        if((ret = adc_oneshot_del_unit(adc1_handle)) != ESP_OK){
+            ESP_LOGE(TAG, "Failed to delete ADC1 unit: %d", ret);
+            return ret;
+        }
+        adc1_handle = NULL;
+    }
+    return ESP_OK;
+}
+
+esp_err_t deinit_pcnt(void){
+    esp_err_t ret;
+    for(int i=0;i<4;++i){
+        for(int j=0;j<2;++j){
+            if(pcnt_channels[i][j]!=NULL){
+                if((ret = pcnt_del_channel(pcnt_channels[i][j])) != ESP_OK){
+                    ESP_LOGE(TAG, "Failed to delete PCNT channel for dial %d, channel %d: %d", i+1, j, ret);
+                    return ret;
+                }
+                pcnt_channels[i][j] = NULL;
+            }
+        }
+        if(pcnt_units[i]!=NULL){
+            if((ret = pcnt_del_unit(pcnt_units[i])) != ESP_OK){
+                ESP_LOGE(TAG, "Failed to delete PCNT unit for dial %d: %d", i+1, ret);
+                return ret;
+            }
+            pcnt_units[i] = NULL;
+        }
+    }
+    return ESP_OK;
+}
+
+esp_err_t init_pcnt(void){
+    esp_err_t ret;
+    pcnt_unit_config_t unit_config = {
+        .high_limit = PCNT_HIGH_LIMIT,
+        .low_limit = PCNT_LOW_LIMIT,
+    };
+    pcnt_glitch_filter_config_t filter_config = {
+        .max_glitch_ns = 1000,
+    };
+    
+    pcnt_chan_config_t chan_config[4][2] = {{{
+        .edge_gpio_num = DIAL1_GPIO_A,
+        .level_gpio_num = DIAL1_GPIO_B,
+    },{
+        .edge_gpio_num = DIAL1_GPIO_B,
+        .level_gpio_num = DIAL1_GPIO_A,
+    }},{{
+        .edge_gpio_num = DIAL2_GPIO_A,
+        .level_gpio_num = DIAL2_GPIO_B,
+    },{
+        .edge_gpio_num = DIAL2_GPIO_B,
+        .level_gpio_num = DIAL2_GPIO_A,
+    }},{{
+        .edge_gpio_num = DIAL3_GPIO_A,
+        .level_gpio_num = DIAL3_GPIO_B,
+    },{
+        .edge_gpio_num = DIAL3_GPIO_B,
+        .level_gpio_num = DIAL3_GPIO_A,
+    }},{{
+        .edge_gpio_num = DIAL4_GPIO_A,
+        .level_gpio_num = DIAL4_GPIO_B,
+    },{
+        .edge_gpio_num = DIAL4_GPIO_B,
+        .level_gpio_num = DIAL4_GPIO_A,
+    }}};
+
+    for(int i=0;i<4;++i){
+        if((ret = pcnt_new_unit(&unit_config, &pcnt_units[i])) != ESP_OK){
+            ESP_LOGE(TAG, "Failed to create PCNT unit for dial %d: %d", i+1, ret);
+            deinit_pcnt();
+            return ret;
+        }
+        if((ret = pcnt_unit_set_glitch_filter(pcnt_units[i], &filter_config)) != ESP_OK){
+            ESP_LOGE(TAG, "Failed to set glitch filter for PCNT unit of dial %d: %d", i+1, ret);
+            deinit_pcnt();
+            return ret;
+        }
+        for(int j=0;j<2;++j){
+            if((ret = pcnt_new_channel(pcnt_units[i], &chan_config[i][j], &pcnt_channels[i][j])) != ESP_OK){
+                ESP_LOGE(TAG, "Failed to create PCNT channel for dial %d, channel %d: %d", i+1, j, ret);
+                deinit_pcnt();
+                return ret;
+            }
+        }
+
+        if((ret = pcnt_channel_set_edge_action(pcnt_channels[i][0], PCNT_CHANNEL_EDGE_ACTION_HOLD, PCNT_CHANNEL_EDGE_ACTION_INCREASE)) != ESP_OK){
+            ESP_LOGE(TAG, "Failed to set edge action for PCNT channel A of dial %d: %d", i+1, ret);
+            deinit_pcnt();
+            return ret;
+        }
+        if((ret = pcnt_channel_set_level_action(pcnt_channels[i][0], PCNT_CHANNEL_LEVEL_ACTION_KEEP, PCNT_CHANNEL_LEVEL_ACTION_INVERSE)) != ESP_OK){
+            ESP_LOGE(TAG, "Failed to set level action for PCNT channel A of dial %d: %d", i+1, ret);
+            deinit_pcnt();
+            return ret;
+        }
+        if((ret = pcnt_channel_set_edge_action(pcnt_channels[i][1], PCNT_CHANNEL_EDGE_ACTION_HOLD, PCNT_CHANNEL_EDGE_ACTION_HOLD)) != ESP_OK){
+            ESP_LOGE(TAG, "Failed to set edge action for PCNT channel B of dial %d: %d", i+1, ret);
+            deinit_pcnt();
+            return ret;
+        }
+        if((ret = pcnt_channel_set_level_action(pcnt_channels[i][1], PCNT_CHANNEL_LEVEL_ACTION_KEEP, PCNT_CHANNEL_LEVEL_ACTION_HOLD)) != ESP_OK){
+            ESP_LOGE(TAG, "Failed to set level action for PCNT channel B of dial %d: %d", i+1, ret);
+            deinit_pcnt();
+            return ret;
+        }
+
+        if((ret = pcnt_unit_enable(pcnt_units[i])) != ESP_OK){
+            ESP_LOGE(TAG, "Failed to enable PCNT unit for dial %d: %d", i+1, ret);
+            deinit_pcnt();
+            return ret;
+        }
+        if((ret = pcnt_unit_clear_count(pcnt_units[i])) != ESP_OK){
+            ESP_LOGE(TAG, "Failed to clear count for PCNT unit of dial %d: %d", i+1, ret);
+            deinit_pcnt();
+            return ret;
+        }
+        if((ret = pcnt_unit_start(pcnt_units[i])) != ESP_OK){
+            ESP_LOGE(TAG, "Failed to start PCNT unit for dial %d: %d", i+1, ret);
+            deinit_pcnt();
+            return ret;
+        }
+    }
+    for(int i=0;i<4;++i){
+        dial_prev_values[i] = 0;
+    }
+
+    return ESP_OK;
+}
+
+esp_err_t read_dials_relative(int8_t (*dst_dial)[4]){// PCNTの値を読み取って、前回の値との差分を計算する
+    for(int i=0;i<4;++i){
+        int count;
+        esp_err_t ret;
+        if((ret = pcnt_unit_get_count(pcnt_units[i], &count)) != ESP_OK){
+            ESP_LOGE(TAG, "Failed to get count for PCNT unit of dial %d: %d", i+1, ret);
+            return ret;
+        }
+        int diff = count - dial_prev_values[i];
+        if(-(INT_MIN/2) < diff){// pcntカウンタがオーバーフローしている場合は、差分を正しく計算できるように補正する
+            diff += INT_MIN;
+            --diff;
+        }else if(diff < -(INT_MAX/2)){
+            diff += INT_MAX;
+            ++diff;
+        }
+        if(diff < -128){
+            ESP_LOGW(TAG, "Large negative diff for dial %d: %d.", i+1, diff);
+            diff = -128;
+        }else if(diff > 127){
+            ESP_LOGW(TAG, "Large positive diff for dial %d: %d.", i+1, diff);
+            diff = 127;
+        }
+        (*dst_dial)[i] = (int8_t)diff;
+        dial_prev_values[i] = count;
+    }
+    return ESP_OK;
+}
+
+esp_err_t init_buttons(void){
+    gpio_config_t io_conf = {
+        .pin_bit_mask = ((1ULL << BUTTON_GPIO1) | (1ULL << BUTTON_GPIO2) | (1ULL << BUTTON_GPIO3) | (1ULL << BUTTON_GPIO4) | (1ULL << BUTTON_GPIO5) | (1ULL << BUTTON_GPIO6)),
+        .mode = GPIO_MODE_INPUT,
+        .pull_up_en = GPIO_PULLUP_ENABLE,
+        .pull_down_en = GPIO_PULLDOWN_DISABLE,
+        .intr_type = GPIO_INTR_DISABLE,
+    };
+    return gpio_config(&io_conf);
+}
+
+esp_err_t inputs_init(void) {
+    esp_err_t ret;
+    if((ret = init_adc()) != ESP_OK)
+        return ret;
+    if((ret = init_pcnt()) != ESP_OK)
+        return ret;
+    if((ret = init_buttons()) != ESP_OK)
+        return ret;
+    return ESP_OK;
+}
+
+esp_err_t inputs_deinit(void){
+    esp_err_t ret;
+    if((ret = deinit_adc()) != ESP_OK)
+        return ret;
+    if((ret = deinit_pcnt()) != ESP_OK)
+        return ret;
+    return ESP_OK;
+}
+
+esp_err_t read_slides(uint8_t *dst_slide1, uint8_t *dst_slide2){
+    if(adc1_handle==NULL){
+        ESP_LOGE(TAG, "ADC not initialized");
+        return ESP_ERR_INVALID_STATE;
+    }
+    int raw1, raw2;
+    esp_err_t ret;
+    if((ret = adc_oneshot_read(adc1_handle, SLIDE1_ADC_CHANNEL, &raw1)) != ESP_OK){
+        ESP_LOGE(TAG, "Failed to read ADC for slide 1: %d", ret);
+        return ret;
+    }
+    if((ret = adc_oneshot_read(adc1_handle, SLIDE2_ADC_CHANNEL, &raw2)) != ESP_OK){
+        ESP_LOGE(TAG, "Failed to read ADC for slide 2: %d", ret);
+        return ret;
+    }
+    // 生の値を履歴に保存
+    raw_history_ch1[history_index_ch1] = raw1;
+    raw_history_ch2[history_index_ch2] = raw2;
+    history_index_ch1 = (history_index_ch1 + 1) & RAW_HISTORY_INDEX_MASK;
+    history_index_ch2 = (history_index_ch2 + 1) & RAW_HISTORY_INDEX_MASK;
+    // 履歴の平均を計算
+    int raw1_sum = 0;
+    int raw2_sum = 0;
+    for(int i=0;i<RAW_HISTORY_SIZE;++i){
+        raw1_sum += raw_history_ch1[i];
+        raw2_sum += raw_history_ch2[i];
+    }
+    int raw1_ave = raw1_sum / RAW_HISTORY_SIZE;
+    int raw2_ave = raw2_sum / RAW_HISTORY_SIZE;
+    // min,maxを更新
+    if(raw1_ave < raw_min_ch1)
+        raw_min_ch1 = raw1_ave;
+    else if(raw1_ave > raw_max_ch1)
+        raw_max_ch1 = raw1_ave;
+    if(raw2_ave < raw_min_ch2)
+        raw_min_ch2 = raw2_ave;
+    else if(raw2_ave > raw_max_ch2)
+        raw_max_ch2 = raw2_ave;
+    // 生の値を0-255の範囲に線形変換
+    *dst_slide1 = (raw1_ave - raw_min_ch1) * 255 / (raw_max_ch1 - raw_min_ch1);
+    *dst_slide2 = (raw2_ave - raw_min_ch2) * 255 / (raw_max_ch2 - raw_min_ch2);
+    return ESP_OK;
+}
+
+void read_buttons(uint8_t *dst_buttons){
+    *dst_buttons = 0;
+    *dst_buttons |= (gpio_get_level(BUTTON_GPIO1) == 0 ? 1 : 0) << 0;
+    *dst_buttons |= (gpio_get_level(BUTTON_GPIO2) == 0 ? 1 : 0) << 1;
+    *dst_buttons |= (gpio_get_level(BUTTON_GPIO3) == 0 ? 1 : 0) << 2;
+    *dst_buttons |= (gpio_get_level(BUTTON_GPIO4) == 0 ? 1 : 0) << 3;
+    *dst_buttons |= (gpio_get_level(BUTTON_GPIO5) == 0 ? 1 : 0) << 4;
+    *dst_buttons |= (gpio_get_level(BUTTON_GPIO6) == 0 ? 1 : 0) << 5;
+}
