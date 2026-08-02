@@ -4,9 +4,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## プロジェクト概要
 
-MSFS2024(Microsoft Flight Simulator 2024)向けの自作BLEコントローラー。互いに独立した2つのコードベースが、独自定義のBLE GATTプロトコルで通信することで成り立っている。
+MSFS2024(Microsoft Flight Simulator 2024)向けの自作BLEコントローラー。互いに独立した2つのコードベースが、独自定義のBLE GATTプロトコルで通信することで成り立っている。両者は1つのgitリポジトリ(モノレポ、トップレベルが`main`ブランチ)で管理されている。
 
-1. **[FSController/](FSController/)** — ESP32-SOLO1上で動くファームウェア(ESP-IDF, C言語)。それ自体のgitリポジトリを持つ。
+1. **[FSController/](FSController/)** — ESP32-SOLO1上で動くファームウェア(ESP-IDF, C言語)。
 2. **[SimConnect_FSController/](SimConnect_FSController/)** — Windows上で動くSimConnectクライアント(C++, Visual Studio)。MSFS2024からシムデータを取得し、BLE経由でESP32に送る。
 
 それ以外のトップレベルのディレクトリ(`ESP32_Samples/`, `MSDEV/`, `LTspice/`, `Hardware_Datasheets/`, `spleen/`、および `ReportMap*.h/.hid`, `OutReportMap.h`)は参考資料・サードパーティ素材(`spleen`はビットマップフォント)・回路シミュレーション草稿・HIDレポート記述子の検討スクラッチであり、実際のビルド対象ではない。
