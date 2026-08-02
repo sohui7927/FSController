@@ -1,0 +1,6 @@
+*
+!*/
+
+!main/**
+!CMakeLists.txt
+!sdkconfig
