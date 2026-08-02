@@ -1,0 +1,69 @@
+
+# ピン配置
+ESP32-SOLO-1 (38ピンモジュール)。PINはモジュールの物理ピン番号、IOはGPIO番号。
+
+## LCD (SPI2_HOST) lcd_manager.c
+PIN37 IO23: LCD SDI (MOSI)
+PIN36 IO22: LCD CLK (SCLK)
+PIN33 IO21: LCD CS
+PIN24 IO2 : LCD RS (D/C)  Strapping Pin注意(pull-upすると書き込みに失敗する？)
+MISOは未使用(-1)。
+LCD RSTは未使用(lcd_manager.cの PIN_NUM_RST 18 はコメントアウト)。IO18は現在エンコーダ4のA相で使用中のため、RSTを使う場合は別ピンへの割り当てが必要。
+
+## スライドボリューム (ADC1 oneshot, ADC_ATTEN_DB_12) inputs.c
+PIN4 IO36: スライド1 (ADC1_CH0)
+PIN5 IO39: スライド2 (ADC1_CH3)
+
+## ロータリーエンコーダ (PCNT 4ユニット、A/B相の直交デコード) inputs.c
+PIN6  IO34: エンコーダ1 A相
+PIN7  IO35: エンコーダ1 B相
+PIN16 IO13: エンコーダ2 A相
+PIN23 IO15: エンコーダ2 B相  Strapping Pin注意
+PIN26 IO4 : エンコーダ3 A相
+PIN29 IO5 : エンコーダ3 B相  Strapping Pin注意
+PIN30 IO18: エンコーダ4 A相
+PIN31 IO19: エンコーダ4 B相
+
+## ボタン (GPIO入力、内部プルアップ有効、押下でLow) inputs.c
+PIN8  IO32: ボタン1
+PIN9  IO33: ボタン2
+PIN10 IO25: ボタン3
+PIN11 IO26: ボタン4
+PIN12 IO27: ボタン5
+PIN13 IO14: ボタン6
+
+## 使用不可・注意が必要なピン
+IO6～IO11 (PIN17～PIN22): モジュール内蔵SPIフラッシュ用のため使用不可。
+IO37,IO38: モジュール外部に引き出されていないため使用不可(ADC1_CH1,ADC1_CH2に相当)。
+IO1 (TXD0, PIN35), IO3 (RXD0, PIN34): 書き込み・シリアルモニタ用。
+IO0,2,5,12,15: Strapping Pinのため起動時の電圧に注意。
+IO34,35,36,39: 入力専用(出力・内部プルアップ不可)。
+
+## 空きピン
+PIN14 IO12: 空き。ADC2_CH5。Strapping Pin(MTDI: 起動時Lowが必要)。
+PIN25 IO0 : 空き。ADC2_CH1。Strapping Pin(起動モード選択)。
+PIN27 IO16: 空き。ADCなし。
+PIN28 IO17: 空き。ADCなし。
+
+ADC1はCH0,CH3,CH4,CH5,CH6,CH7を使用済みで、残るCH1(IO37)/CH2(IO38)は引き出されていないため、ADC1の空きチャンネルは無い。
+新たにADCが必要な場合は、(a)ADC2の空きチャンネル(IO12かIO0)を使う、(b)ボタンをIO16/IO17へ移してIO32かIO33(ADC1_CH4/CH5)を空ける、のいずれかが必要。
+
+
+# スライドボリュームADC
+ESP32のADCは減衰(attenuation)なしでは、1.1V程度までしか測れない。正確に測れる線形である範囲は100-950mV。
+ADC_ATTEN_DB_12で12dB減衰に設定することで、3.9Vまで測れる。正確に測れるのは150-2450mV。
+したがって、ADC_ATTEN_DB_12に設定した上で、スライドボリュームのGND, Vdd側それぞれに固定の抵抗器を使って、分圧する必要がある。
+スライドボリューム: 100kΩ
+## 案
+スライドボリュームGND側: 150mV
+スライドボリュームVdd側: 2450mV
+↓
+GND側: 6.521739130434782608695652173913kΩ
+Vdd側: 36.956521739130434782608695652174kΩ
+
+GND側: 10kΩ
+Vdd側: 40kΩ
+→2.42~0.22V
+
+測定のブレが思ったより大きい(特にGND側)ため、移動平均などを使ったほうが良いかも。でも全体の大きさに対して1%未満だから問題ないか？
+
