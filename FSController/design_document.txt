@@ -34,19 +34,21 @@ PIN13 IO14: ボタン6
 
 ## 使用不可・注意が必要なピン
 IO6～IO11 (PIN17～PIN22): モジュール内蔵SPIフラッシュ用のため使用不可。
+PIN27(NC1), PIN28(NC2), PIN32(NC): 未接続。したがってIO16,IO17はESP32-SOLO-1では使用不可。
+  ※データシートV1.1の図1(Pin Layout)はPIN27,28をIO16,IO17と誤記しているが、表2(Pin Definitions)のNC1/NC2が正。
+    改訂履歴上、初版V1.0からこの定義であり、バージョンによる差異ではない。
 IO37,IO38: モジュール外部に引き出されていないため使用不可(ADC1_CH1,ADC1_CH2に相当)。
 IO1 (TXD0, PIN35), IO3 (RXD0, PIN34): 書き込み・シリアルモニタ用。
 IO0,2,5,12,15: Strapping Pinのため起動時の電圧に注意。
-IO34,35,36,39: 入力専用(出力・内部プルアップ不可)。
+IO34,35,36,39 (PIN6,7,4,5): 入力専用(出力・内部プルアップ不可)。
 
 ## 空きピン
-PIN14 IO12: 空き。ADC2_CH5。Strapping Pin(MTDI: 起動時Lowが必要)。
-PIN25 IO0 : 空き。ADC2_CH1。Strapping Pin(起動モード選択)。
-PIN27 IO16: 空き。ADCなし。
-PIN28 IO17: 空き。ADCなし。
+PIN14 IO12: 空き。ADC2_CH5。Strapping Pin(MTDI: 起動時Lowが必要。HighだとVDD_SDIO=1.8Vとなり起動不能)。
+PIN25 IO0 : 空き。ADC2_CH1。Strapping Pin(起動モード: 起動時Highが必要。Lowだとダウンロードモード)。
 
 ADC1はCH0,CH3,CH4,CH5,CH6,CH7を使用済みで、残るCH1(IO37)/CH2(IO38)は引き出されていないため、ADC1の空きチャンネルは無い。
-新たにADCが必要な場合は、(a)ADC2の空きチャンネル(IO12かIO0)を使う、(b)ボタンをIO16/IO17へ移してIO32かIO33(ADC1_CH4/CH5)を空ける、のいずれかが必要。
+よって新規のアナログ入力はADC2(IO12かIO0)を使うことになる。
+ADC2はWi-Fiドライバと排他だが、本機はBLEのみでWi-Fiを使わないため利用可能。
 
 
 # スライドボリュームADC
