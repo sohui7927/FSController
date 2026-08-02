@@ -49,7 +49,7 @@ Visual Studio 2022 (PlatformToolset v143) で [SimConnect_FSController.sln](SimC
 
 3. その他の標準GATTサービス: Device Information([ble_device_info.c](FSController/main/ble_device_info.c))、Battery([ble_battery.c](FSController/main/ble_battery.c))。
 
-ピン配置(LCD, スライドボリューム, ロータリーエンコーダ, ボタン)は各Cファイル冒頭の `#define` コメントと [design_document.txt](FSController/design_document.txt)(スライドボリュームのADC減衰・分圧設計の日本語メモ)に記載されている。
+ピン配置(LCD, スライドボリューム, ロータリーエンコーダ, ボタン)は各Cファイル冒頭の `#define` コメントと [design_document.md](FSController/design_document.md)(スライドボリュームのADC減衰・分圧設計の日本語メモ)に記載されている。
 
 ### PC側: SimConnect → BLE ブリッジ
 

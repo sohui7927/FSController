@@ -15,7 +15,7 @@
 // 電池電圧[mV] = ADC電圧[mV] × BATTERY_VOLTAGE_SCALE
 // 公称値は分圧比の逆数 (R1+R2)/R2 = (20k+10k)/10k = 3.0。
 // 抵抗の±5%誤差は固定のゲイン誤差なので、実機での1点校正で補正する。
-// 新しい値 = 現在の値 × (テスターでの実測mV) / (ログに出るmV)。詳細は design_document.txt 参照。
+// 新しい値 = 現在の値 × (テスターでの実測mV) / (ログに出るmV)。詳細は design_document.md 参照。
 #define BATTERY_VOLTAGE_SCALE 3.0f
 #define RAW_HISTORY_SIZE 4 // 下のマスクのために2のべき乗であること
 #define RAW_HISTORY_INDEX_MASK (RAW_HISTORY_SIZE-1)
@@ -29,7 +29,7 @@
 #define DIAL4_GPIO_B 19// PIN31 IO19
 #define PCNT_HIGH_LIMIT INT16_MAX
 #define PCNT_LOW_LIMIT INT16_MIN
-#define BUTTON_GPIO1 GPIO_NUM_16// PIN27 IO16 データシート表2ではNC1だが実測で結線を確認済み(design_document.txt参照)
+#define BUTTON_GPIO1 GPIO_NUM_16// PIN27 IO16 データシート表2ではNC1だが実測で結線を確認済み(design_document.md参照)
 #define BUTTON_GPIO2 GPIO_NUM_33// PIN9 IO33
 #define BUTTON_GPIO3 GPIO_NUM_25// PIN10 IO25
 #define BUTTON_GPIO4 GPIO_NUM_26// PIN11 IO26

@@ -4,4 +4,5 @@
 !main/**
 !CMakeLists.txt
 !sdkconfig
-!design_document.txt
+!design_document.md
+!circuit_design.md
