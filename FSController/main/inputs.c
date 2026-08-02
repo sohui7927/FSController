@@ -20,7 +20,7 @@
 #define DIAL4_GPIO_B 19// PIN31 IO19
 #define PCNT_HIGH_LIMIT INT16_MAX
 #define PCNT_LOW_LIMIT INT16_MIN
-#define BUTTON_GPIO1 GPIO_NUM_32// PIN8 IO32
+#define BUTTON_GPIO1 GPIO_NUM_16// PIN27 IO16 データシート表2ではNC1だが実測で結線を確認済み(design_document.txt参照)
 #define BUTTON_GPIO2 GPIO_NUM_33// PIN9 IO33
 #define BUTTON_GPIO3 GPIO_NUM_25// PIN10 IO25
 #define BUTTON_GPIO4 GPIO_NUM_26// PIN11 IO26
@@ -28,6 +28,7 @@
 #define BUTTON_GPIO6 GPIO_NUM_14// PIN13 IO14
 // note: GPIO6～GPIO11はモジュール内SPIフラッシュ用に使われているため使用不可
 // note: GPIO0,2,5,12,15はStrapping Pinのため起動時の電圧に注意
+// note: GPIO32(PIN8, ADC1_CH4)はバッテリー電圧測定用に確保済み(未実装)
 
 #define TAG "Inputs"
 
