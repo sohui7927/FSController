@@ -1,0 +1,18 @@
+# 参考資料・サードパーティ素材(ビルド対象ではない。詳細はCLAUDE.md参照)
+/ESP32_Samples/
+/MSDEV/
+/LTspice/
+/Hardware_Datasheets/
+/spleen/
+/OutReportMap.h
+/OutReportMap.hid
+/ReportMap.h
+/ReportMap.hid
+/ReportMap.txt
+/ReportMap2.h
+/ReportMap2.hid
+
+# SimConnect_FSController (Visual Studio) のビルド生成物・IDEキャッシュ
+SimConnect_FSController/**/.vs/
+SimConnect_FSController/**/x64/
+SimConnect_FSController/**/*.vcxproj.user
