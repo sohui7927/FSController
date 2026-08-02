@@ -3,4 +3,8 @@
 
 extern const struct ble_gatt_svc_def battery_svc_def;
 
-esp_err_t notify_battery_level(uint16_t conn_handle, uint8_t level);
+/**
+ * バッテリー残量を更新し、購読中のクライアントへNotifyする
+ * @param level 残量[%] (0-100)
+ */
+void set_battery_level(uint8_t level);

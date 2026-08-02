@@ -24,19 +24,11 @@ const struct ble_gatt_svc_def battery_svc_def = {
     },
 };
 
-esp_err_t notify_battery_level(uint16_t conn_handle, uint8_t level){
+void set_battery_level(uint8_t level){
     battery_level = level;
-    struct os_mbuf *om = ble_hs_mbuf_from_flat(&battery_level, sizeof(battery_level));
-    if(om==NULL){
-        ESP_LOGE(TAG, "ble_hs_mbuf_from_flat failed");
-        return ESP_FAIL;
-    }
-    int rc = ble_gatts_notify_custom(conn_handle, chr_battery_level_val_handle, om);
-    if(rc){
-        ESP_LOGE(TAG, "ble_gatts_notify_custom failed: %d", rc);
-        return ESP_FAIL;
-    }
-    return ESP_OK;
+    // ble_gatts_chr_updated はCCCD(購読状態)を内部で確認し、購読中の接続にのみNotifyする。
+    // 未購読・未接続なら何もしないため、呼び出し側で接続状態を管理する必要は無い。
+    ble_gatts_chr_updated(chr_battery_level_val_handle);
 }
 
 static int chr_battery_level_access_handler(uint16_t conn_handle, uint16_t attr_handle, struct ble_gatt_access_ctxt *ctxt, void *arg){

@@ -15,10 +15,14 @@
 #include <esp_log.h>
 
 #include "ble_manager.h"
+#include "ble_battery.h"
 #include "display_sim_data.h"
 #include "inputs.h"
 
 #define TAG "FSController"
+#define HID_TASK_INTERVAL_MS 500
+// バッテリー残量の更新間隔。電池電圧の変化は緩やかなので頻繁に読む必要は無い。
+#define BATTERY_UPDATE_INTERVAL_COUNT (30000/HID_TASK_INTERVAL_MS)// 30秒
 
 struct gamepad_report_def{
     int8_t dial_data[4];
@@ -28,6 +32,8 @@ struct gamepad_report_def{
 static struct gamepad_report_def gamepad_report = {0};
 
 static void hid_task(struct hid_task_param *param){
+    unsigned int battery_count = 0;
+    uint8_t prev_battery_percent = 0xFF;// 初回は必ずNotifyされるように、取り得ない値で初期化
     while(true){
         // gamepad_report.button_data ^= 0x01;
         // gamepad_report.button_data = 0x3F & (gamepad_report.button_data+1);
@@ -41,8 +47,21 @@ static void hid_task(struct hid_task_param *param){
         read_dials_relative(&gamepad_report.dial_data);
         read_slides(&gamepad_report.slide_data[0], &gamepad_report.slide_data[1]);
         esp_err_t ret = param->notify_report(param->conn_handle, (uint8_t*)&gamepad_report, sizeof(gamepad_report));
-        
-        vTaskDelay(500 / portTICK_PERIOD_MS);
+
+        if(battery_count==0){
+            uint8_t percent;
+            int battery_mv;
+            if(read_battery(&percent, &battery_mv)==ESP_OK){
+                ESP_LOGI(TAG, "battery: %d mV (%u%%)", battery_mv, percent);
+                if(percent!=prev_battery_percent){// 変化した時だけNotifyする
+                    set_battery_level(percent);
+                    prev_battery_percent = percent;
+                }
+            }
+        }
+        battery_count = (battery_count+1) % BATTERY_UPDATE_INTERVAL_COUNT;
+
+        vTaskDelay(HID_TASK_INTERVAL_MS / portTICK_PERIOD_MS);
     }
 }
 

@@ -3,11 +3,20 @@
 #include <limits.h>
 #include <esp_log.h>
 #include "esp_adc/adc_oneshot.h"
+#include "esp_adc/adc_cali.h"
+#include "esp_adc/adc_cali_scheme.h"
 #include "driver/pulse_cnt.h"
 #include "driver/gpio.h"
 
 #define SLIDE1_ADC_CHANNEL ADC_CHANNEL_0// PIN4 IO36
 #define SLIDE2_ADC_CHANNEL ADC_CHANNEL_3// PIN5 IO39
+#define BATTERY_ADC_CHANNEL ADC_CHANNEL_4// PIN8 IO32
+#define BATTERY_SAMPLE_NUM 16 // 1回の読み取りで平均するサンプル数
+// 電池電圧[mV] = ADC電圧[mV] × BATTERY_VOLTAGE_SCALE
+// 公称値は分圧比の逆数 (R1+R2)/R2 = (20k+10k)/10k = 3.0。
+// 抵抗の±5%誤差は固定のゲイン誤差なので、実機での1点校正で補正する。
+// 新しい値 = 現在の値 × (テスターでの実測mV) / (ログに出るmV)。詳細は design_document.txt 参照。
+#define BATTERY_VOLTAGE_SCALE 3.0f
 #define RAW_HISTORY_SIZE 4 // 下のマスクのために2のべき乗であること
 #define RAW_HISTORY_INDEX_MASK (RAW_HISTORY_SIZE-1)
 #define DIAL1_GPIO_A 34// PIN6 IO34
@@ -33,6 +42,7 @@
 #define TAG "Inputs"
 
 static adc_oneshot_unit_handle_t adc1_handle = NULL;
+static adc_cali_handle_t battery_cali_handle = NULL;
 static pcnt_unit_handle_t pcnt_units[4] = {NULL, NULL, NULL, NULL};
 static pcnt_channel_handle_t pcnt_channels[4][2] = {{NULL, NULL}, {NULL, NULL}, {NULL, NULL}, {NULL, NULL}};
 
@@ -49,6 +59,24 @@ static int history_index_ch1 = 0;
 static int history_index_ch2 = 0;
 
 static int dial_prev_values[4];
+
+// ニッケル水素単三4本の放電カーブ(暫定値)。電圧の降順に並べること。
+// 実動作時の負荷をかけた状態で電圧の推移を記録し、実測に基づいて調整すること。
+struct battery_curve_point{
+    int mv;
+    uint8_t percent;
+};
+static const struct battery_curve_point battery_curve[] = {
+    {5400, 100},
+    {5200,  90},
+    {5100,  75},
+    {5000,  60},
+    {4900,  45},
+    {4800,  30},
+    {4600,  15},
+    {4300,   5},
+    {4000,   0},
+};
 
 esp_err_t init_adc(void){
     esp_err_t ret;
@@ -78,6 +106,38 @@ esp_err_t init_adc(void){
         ESP_LOGE(TAG, "Failed to configure ADC channel for slide 2: %d", ret);
         return ret;
     }
+    if((ret = adc_oneshot_config_channel(adc1_handle, BATTERY_ADC_CHANNEL, &config)) != ESP_OK){
+        ESP_LOGE(TAG, "Failed to configure ADC channel for battery: %d", ret);
+        return ret;
+    }
+
+    // バッテリー電圧は絶対値が必要なため、eFuseの校正値を使って生値をmVに変換する。
+    // スライドボリュームは相対位置しか使わないので校正は不要。
+    adc_cali_line_fitting_efuse_val_t efuse_val;
+    if(adc_cali_scheme_line_fitting_check_efuse(&efuse_val) == ESP_OK){
+        switch(efuse_val){
+        case ADC_CALI_LINE_FITTING_EFUSE_VAL_EFUSE_TP:
+            ESP_LOGI(TAG, "ADC calibration: eFuse Two Point");
+            break;
+        case ADC_CALI_LINE_FITTING_EFUSE_VAL_EFUSE_VREF:
+            ESP_LOGI(TAG, "ADC calibration: eFuse Vref");
+            break;
+        default:
+            ESP_LOGW(TAG, "ADC calibration: default Vref(1100mV). バッテリー電圧の精度が落ちる");
+            break;
+        }
+    }
+    adc_cali_line_fitting_config_t cali_config = {
+        .unit_id = ADC_UNIT_1,
+        .atten = ADC_ATTEN_DB_12,
+        .bitwidth = ADC_BITWIDTH_12,
+        .default_vref = 1100,// eFuseに校正値が無い場合のみ使われる
+    };
+    if((ret = adc_cali_create_scheme_line_fitting(&cali_config, &battery_cali_handle)) != ESP_OK){
+        ESP_LOGE(TAG, "adc_cali_create_scheme_line_fitting failed: %d", ret);
+        battery_cali_handle = NULL;
+        return ret;
+    }
 
     for(int i=0;i<RAW_HISTORY_SIZE;++i){// 移動平均の配列の初期値はrawの範囲の中間にする
         raw_history_ch1[i] = (raw_max_ch1 + raw_min_ch1) / 2;
@@ -89,6 +149,13 @@ esp_err_t init_adc(void){
 
 esp_err_t deinit_adc(void){
     esp_err_t ret;
+    if(battery_cali_handle!=NULL){
+        if((ret = adc_cali_delete_scheme_line_fitting(battery_cali_handle)) != ESP_OK){
+            ESP_LOGE(TAG, "adc_cali_delete_scheme_line_fitting failed: %d", ret);
+            return ret;
+        }
+        battery_cali_handle = NULL;
+    }
     if(adc1_handle!=NULL){
         if((ret = adc_oneshot_del_unit(adc1_handle)) != ESP_OK){
             ESP_LOGE(TAG, "Failed to delete ADC1 unit: %d", ret);
@@ -322,6 +389,54 @@ esp_err_t read_slides(uint8_t *dst_slide1, uint8_t *dst_slide2){
     // 生の値を0-255の範囲に線形変換
     *dst_slide1 = (raw1_ave - raw_min_ch1) * 255 / (raw_max_ch1 - raw_min_ch1);
     *dst_slide2 = (raw2_ave - raw_min_ch2) * 255 / (raw_max_ch2 - raw_min_ch2);
+    return ESP_OK;
+}
+
+static uint8_t battery_mv_to_percent(int mv){
+    const int n = sizeof(battery_curve)/sizeof(battery_curve[0]);
+    if(mv >= battery_curve[0].mv)
+        return battery_curve[0].percent;
+    if(mv <= battery_curve[n-1].mv)
+        return battery_curve[n-1].percent;
+    for(int i=1;i<n;++i){
+        if(mv >= battery_curve[i].mv){// battery_curve[i].mv <= mv < battery_curve[i-1].mv の区間を線形補間
+            int mv_range = battery_curve[i-1].mv - battery_curve[i].mv;
+            int percent_range = battery_curve[i-1].percent - battery_curve[i].percent;
+            return battery_curve[i].percent + (mv - battery_curve[i].mv) * percent_range / mv_range;
+        }
+    }
+    return 0;// ここには到達しない
+}
+
+esp_err_t read_battery(uint8_t *dst_percent, int *dst_battery_mv){
+    if(adc1_handle==NULL){
+        ESP_LOGE(TAG, "ADC not initialized");
+        return ESP_ERR_INVALID_STATE;
+    }
+    if(battery_cali_handle==NULL){
+        ESP_LOGE(TAG, "ADC calibration not initialized");
+        return ESP_ERR_INVALID_STATE;
+    }
+    esp_err_t ret;
+    int raw_sum = 0;
+    for(int i=0;i<BATTERY_SAMPLE_NUM;++i){
+        int raw;
+        if((ret = adc_oneshot_read(adc1_handle, BATTERY_ADC_CHANNEL, &raw)) != ESP_OK){
+            ESP_LOGE(TAG, "Failed to read ADC for battery: %d", ret);
+            return ret;
+        }
+        raw_sum += raw;
+    }
+    int adc_mv;
+    if((ret = adc_cali_raw_to_voltage(battery_cali_handle, raw_sum/BATTERY_SAMPLE_NUM, &adc_mv)) != ESP_OK){
+        ESP_LOGE(TAG, "adc_cali_raw_to_voltage failed: %d", ret);
+        return ret;
+    }
+    int battery_mv = (int)(adc_mv * BATTERY_VOLTAGE_SCALE);
+    if(dst_battery_mv!=NULL)
+        *dst_battery_mv = battery_mv;
+    if(dst_percent!=NULL)
+        *dst_percent = battery_mv_to_percent(battery_mv);
     return ESP_OK;
 }
 
