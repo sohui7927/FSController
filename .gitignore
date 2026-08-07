@@ -2,7 +2,11 @@
 /ESP32_Samples/
 /MSDEV/
 /LTspice/
-/Hardware_Datasheets/
+# Hardware_Datasheets: PDF等のベンダ資料(計26MB、再取得可能)は追跡しないが、
+# 自分で書いた .md の技術メモは追跡する
+/Hardware_Datasheets/**
+!/Hardware_Datasheets/**/
+!/Hardware_Datasheets/**/*.md
 /spleen/
 /OutReportMap.h
 /OutReportMap.hid
