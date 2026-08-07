@@ -13,10 +13,10 @@
 #define BATTERY_ADC_CHANNEL ADC_CHANNEL_4// PIN8 IO32
 #define BATTERY_SAMPLE_NUM 16 // 1回の読み取りで平均するサンプル数
 // 電池電圧[mV] = ADC電圧[mV] × BATTERY_VOLTAGE_SCALE
-// 公称値は分圧比の逆数 (R1+R2)/R2 = (20k+10k)/10k = 3.0。
+// 公称値は分圧比の逆数 (R1+R2)/R2 = (10k+10k)/10k = 2.0。
 // 抵抗の±5%誤差は固定のゲイン誤差なので、実機での1点校正で補正する。
 // 新しい値 = 現在の値 × (テスターでの実測mV) / (ログに出るmV)。詳細は design_document.md 参照。
-#define BATTERY_VOLTAGE_SCALE 3.0f
+#define BATTERY_VOLTAGE_SCALE 2.0f
 #define RAW_HISTORY_SIZE 4 // 下のマスクのために2のべき乗であること
 #define RAW_HISTORY_INDEX_MASK (RAW_HISTORY_SIZE-1)
 #define DIAL1_GPIO_A 34// PIN6 IO34
@@ -60,22 +60,25 @@ static int history_index_ch2 = 0;
 
 static int dial_prev_values[4];
 
-// ニッケル水素単三4本の放電カーブ(暫定値)。電圧の降順に並べること。
+// リチウムポリマー1セルの放電カーブ(暫定値)。電圧の降順に並べること。
 // 実動作時の負荷をかけた状態で電圧の推移を記録し、実測に基づいて調整すること。
 struct battery_curve_point{
     int mv;
     uint8_t percent;
 };
 static const struct battery_curve_point battery_curve[] = {
-    {5400, 100},
-    {5200,  90},
-    {5100,  75},
-    {5000,  60},
-    {4900,  45},
-    {4800,  30},
-    {4600,  15},
-    {4300,   5},
-    {4000,   0},
+    {4200, 100},
+    {4060,  90},
+    {3980,  80},
+    {3920,  70},
+    {3870,  60},
+    {3820,  50},
+    {3790,  40},
+    {3770,  30},
+    {3740,  20},
+    {3680,  10},
+    {3450,   5},
+    {3000,   0},
 };
 
 esp_err_t init_adc(void){
