@@ -59,6 +59,17 @@ Visual Studio 2022 (PlatformToolset v143) で [SimConnect_FSController.sln](SimC
 
 `SendDataID` enumとその後続の各構造体レイアウト(いずれも `#pragma pack(1)`)は、PC側 `RequestSimVar.cpp` とESP32側 `display_sim_data.c` の**2箇所に独立して手書き**されている。共有スキーマやコード生成の仕組みは無いため、フィールドを追加・変更する際は両ファイルを手動で同期させる必要がある。
 
+## ハードウェア設計ドキュメント
+
+FSController/ 配下のハードウェア設計ドキュメントは、確定事項と検討過程を分離する方針で管理している。
+
+- [design_document.md](FSController/design_document.md) — ピン配置(確定)。バッテリー電圧測定の設計。
+- [circuit_design.md](FSController/circuit_design.md) — 回路仕様。**決定済みの仕様のみ**を記載する(型番・主要スペック・安全上重要な注意事項)。未決定の項目は「未決定」と明記する。
+- [circuit_design_notes/](FSController/circuit_design_notes/) — 検討過程(候補比較・却下案・データシートの読み解き等)をテーマ別ファイルに分離したもの。circuit_design.md の各節から該当ファイルへリンクしている。
+
+新しい検討を始める際は、まず circuit_design_notes/ に検討ログを書き、結論が出たら
+circuit_design.md 側に決定事項のみを転記してリンクを張る、という流れに従うこと。
+
 ## Claude運用ルール
 
 - **ファイル編集とgitコミットは別ステップにする。** 編集した直後に無許可でコミットしない。
