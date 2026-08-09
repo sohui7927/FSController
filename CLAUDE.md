@@ -58,3 +58,9 @@ Visual Studio 2022 (PlatformToolset v143) で [SimConnect_FSController.sln](SimC
 ### ⚠️ ワイヤプロトコルの結合
 
 `SendDataID` enumとその後続の各構造体レイアウト(いずれも `#pragma pack(1)`)は、PC側 `RequestSimVar.cpp` とESP32側 `display_sim_data.c` の**2箇所に独立して手書き**されている。共有スキーマやコード生成の仕組みは無いため、フィールドを追加・変更する際は両ファイルを手動で同期させる必要がある。
+
+## Claude運用ルール
+
+- **ファイル編集とgitコミットは別ステップにする。** 編集した直後に無許可でコミットしない。
+- コミットする前に、変更内容(diffの要点)を説明し、ユーザーの許可を得てから `git commit` を実行する。
+- 複数ファイルにまたがる変更でも、コミット前には必ず変更点の説明 → 許可 → コミット、の順を守る。
