@@ -217,7 +217,9 @@ EN用10kΩプルアップ・0.1µFは既存設計のものをそのまま流用�
 
 ### 未決定事項(電源部)
 
-- [ ] LiPoセルの容量・具体的な型番(筐体サイズ次第)
+- [ ] LiPoセルの容量・具体的な型番(筐体サイズ次第)。調達先の調査は
+  [circuit_design_notes/battery_source.md](circuit_design_notes/battery_source.md) を参照
+  (秋月はセル単体を扱っていないためAmazon.co.jpで調達する方針)
 
 ## 2. ESP32-SOLO-1 周辺
 
@@ -466,5 +468,5 @@ ADC_ATTEN_DB_12の線形範囲150～2450mVに全域が収まる。
 | 部品 | 要件 | 備考 |
 |---|---|---|
 | 電源スイッチ | SPST、300mAピーク対応 | |
-| LiPoセル | 1S、保護回路付き。容量は筐体サイズ次第(2000mAh程度) | |
+| LiPoセル | 1S、保護回路付き。容量は筐体サイズ次第。Amazon.co.jpで調達予定(秋月は取扱い無し。詳細はcircuit_design_notes/battery_source.md参照) | |
 | ロータリーエンコーダ / タクトスイッチ | 型番 | |
