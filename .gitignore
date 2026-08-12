@@ -1,7 +1,8 @@
 # 参考資料・サードパーティ素材(ビルド対象ではない。詳細はCLAUDE.md参照)
 /ESP32_Samples/
 /MSDEV/
-/LTspice/
+# LTspice/ は回路検証の成果物として追跡する(除外設定は LTspice/.gitignore を参照)。
+# 親ディレクトリを除外すると配下のファイルを再追加できないため、ここには書かないこと。
 # Hardware_Datasheets: PDF等のベンダ資料(計26MB、再取得可能)は追跡しないが、
 # 自分で書いた .md の技術メモは追跡する
 /Hardware_Datasheets/**

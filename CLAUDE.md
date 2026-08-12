@@ -9,7 +9,9 @@ MSFS2024(Microsoft Flight Simulator 2024)向けの自作BLEコントローラー
 1. **[FSController/](FSController/)** — ESP32-SOLO1上で動くファームウェア(ESP-IDF, C言語)。
 2. **[SimConnect_FSController/](SimConnect_FSController/)** — Windows上で動くSimConnectクライアント(C++, Visual Studio)。MSFS2024からシムデータを取得し、BLE経由でESP32に送る。
 
-それ以外のトップレベルのディレクトリ(`ESP32_Samples/`, `MSDEV/`, `LTspice/`, `Hardware_Datasheets/`, `spleen/`、および `ReportMap*.h/.hid`, `OutReportMap.h`)は参考資料・サードパーティ素材(`spleen`はビットマップフォント)・回路シミュレーション草稿・HIDレポート記述子の検討スクラッチであり、実際のビルド対象ではない。
+このほかに、ビルド対象ではないがハードウェア設計の成果物として追跡しているディレクトリとして [LTspice/](LTspice/) がある(後述の「ハードウェア設計ドキュメント」参照)。
+
+それ以外のトップレベルのディレクトリ(`ESP32_Samples/`, `MSDEV/`, `Hardware_Datasheets/`, `spleen/`、および `ReportMap*.h/.hid`, `OutReportMap.h`)は参考資料・サードパーティ素材(`spleen`はビットマップフォント)・HIDレポート記述子の検討スクラッチであり、実際のビルド対象ではない。
 
 ## コマンド
 
@@ -66,9 +68,11 @@ FSController/ 配下のハードウェア設計ドキュメントは、確定事
 - [design_document.md](FSController/design_document.md) — ピン配置(確定)。バッテリー電圧測定の設計。
 - [circuit_design.md](FSController/circuit_design.md) — 回路仕様。**決定済みの仕様のみ**を記載する(型番・主要スペック・安全上重要な注意事項)。未決定の項目は「未決定」と明記する。
 - [circuit_design_notes/](FSController/circuit_design_notes/) — 検討過程(候補比較・却下案・データシートの読み解き等)をテーマ別ファイルに分離したもの。circuit_design.md の各節から該当ファイルへリンクしている。
+- [LTspice/](LTspice/) — 回路シミュレーションによる検証。**テーマごとにディレクトリを分ける**(例: `LTspice/auto_program/`)。回路図(`.asc`)ではなく手書きのSPICEネットリスト(`.cir`)を主とし、検証の目的・結果の考察は各ディレクトリの `README.md` に書く。LTspiceの生成物(`.raw`等)は [LTspice/.gitignore](LTspice/.gitignore) で除外している。
 
 新しい検討を始める際は、まず circuit_design_notes/ に検討ログを書き、結論が出たら
 circuit_design.md 側に決定事項のみを転記してリンクを張る、という流れに従うこと。
+LTspiceでの検証結果が回路仕様に影響する場合も、同様に circuit_design.md 側へ反映する。
 
 ## Claude運用ルール
 
