@@ -13,7 +13,8 @@
 *==============================================================
 .param VDD  = 3.3      ; ロジック電源(J1を3.3V側へ変更した後のVIO)
 .param TR   = 1u       ; DTR/RTSの遷移時間(USB-UARTの出力スルーレート相当)
-.param CENV = 0.1u     ; EN-GND間のコンデンサ(circuit_design.mdの決定値)
+.param CENV = 1u       ; EN-GND間のコンデンサ。本シミュレーションの結果0.1uFから増量し、
+                       ; circuit_design.md 側も1uFに更新済み。
 
 * setDTR() と setRTS() の間隔。esptoolはこの2つを別々に呼ぶため、
 * 実機では1回のUSB制御転送ぶんの時間差が空く。ここが本シミュレーションの主題。
@@ -103,7 +104,7 @@ CIO0 nio0 0 10p
 
 * TGAP(setDTRとsetRTSの間隔)を振って、ダウンロードモードに入れる上限を調べる。
 .step param TGAP list 100u 500u 1m 1.3m 1.5m 2m 5m
-* EN側コンデンサを現行の0.1uFと、増量案の1uFで比較する(2重ループになる)。
+* EN側コンデンサを当初案の0.1uFと、採用値の1uFで比較する(2重ループになる)。
 .step param CENV list 0.1u 1u
 
 * 以下 .meas の FROM/TO/TD はすべて固定値。上記「★注意」を参照。
