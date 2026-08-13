@@ -27,18 +27,25 @@
 - NPNは汎用小信号モデル(BF=300)。手持ちの2SC1815-GRのhFEランク(200〜400)の中央付近。
 - IO0のプルアップはESP32の内部プルアップのみ(データシート Table 6 の `RPU` = 45kΩ typ)。
 - DTR/RTSの駆動源に50Ωの出力抵抗を入れ、エミッタ電流による電位変動を見えるようにした。
-- 入力波形はesptoolの `ClassicReset`([reset.py](https://github.com/espressif/esptool/blob/master/esptool/reset.py))
-  を**物理電圧に読み替えたもの**(pySerialのDTR/RTSはActive-Lowで、`setDTR(True)` は
-  ピンが物理LOWになる)。
+- 入力波形はesptoolの `ClassicReset` を**物理電圧に読み替えたもの**。
+  実装の本体は esp-pylib の
+  [`esp_pylib/serial_reset.py`](https://github.com/espressif/esp-pylib/blob/master/esp_pylib/serial_reset.py)
+  にある `classic_bootloader_reset()` で、同ファイルに `PIN_LOW = True` /
+  `PIN_HIGH = False` と極性が明示されている(`setDTR(True)` はピンを物理LOWにする)。
 
 ## ★ 主要な発見: setDTR() と setRTS() の間隔にシビアな上限がある
 
-esptoolのリセットシーケンスは `setDTR()` と `setRTS()` を**別々に**呼ぶ。
+esptoolのリセットシーケンスは `setDTR()` と `setRTS()` を**別々に**呼ぶ
+(`esp_pylib/serial_reset.py` の `classic_bootloader_reset()`)。
 
 ```python
-self._setDTR(True)   # IO0=LOW   ← ここで DTR が物理LOWになる
-self._setRTS(False)  # EN=HIGH   ← ここで RTS が物理HIGHになる
+set_dtr(port, PIN_LOW)   # IO0=LOW   ← ここで DTR が物理LOWになる
+set_rts(port, PIN_HIGH)  # EN=HIGH   ← ここで RTS が物理HIGHになる
 ```
+
+同関数のdocstringにも "``DTR`` and ``RTS`` are written one at a time
+(no atomic transition) ... can briefly glitch through invalid (DTR, RTS) pairs"
+と、この過渡状態の存在が明記されている。
 
 この2行の**間**には、DTR=LOW かつ RTS=LOW という状態が一瞬存在する。真理値表の
 「0 0 → EN=1, IO0=1」の行であり、**両方のトランジスタがOFFになってENが立ち上がり
@@ -88,6 +95,14 @@ USB制御転送のタイミングはOS・ドライバ・そのときのUSBバス
 
 → **この検証結果を受けて、C_EN を 0.1µF から 1µF へ変更した**
 (circuit_design.md「2. ESP32-SOLO-1 周辺」およびBOMに反映済み)。
+
+**追記: Espressif公式ドキュメントも1µF以上を要求していた。**
+esptool公式の[Boot Mode Selection](https://docs.espressif.com/projects/esptool/en/latest/esp32/advanced-topics/boot-mode-selection.html)
+に "adding a capacitor between the EN pin and GND (**in the 1uF-10uF range**) is
+necessary for the reset circuitry to work reliably" とあり、さらにこのコンデンサを
+省略したサードパーティ製ボードでは**特にWindowsでリセットが不安定になる**とも
+書かれている。当初案の0.1µFは公式の推奨範囲の下限を下回っており、
+このシミュレーションで独立に得た結論と一致した。
 
 ## その他の確認結果(いずれも問題無し)
 

@@ -33,40 +33,77 @@ DTR RTS --> EN IO0
 
 ### 誤り2(前回の訂正、実際には誤り): DTR→IO0, RTS→EN に訂正 → この訂正が誤りだった
 
-esptool本体のソースコード[`reset.py`](https://github.com/espressif/esptool/blob/master/esptool/reset.py)
-の`ClassicReset`実装のコメント
-
-```
-self._setDTR(False)  # IO0=HIGH
-self._setRTS(True)   # EN=LOW, chip in reset
-...
-self._setDTR(True)   # IO0=LOW
-self._setRTS(False)  # EN=HIGH, chip out of reset
-```
-
-を見て、`setDTR()`の引数(True/False)がそのままIO0の物理電圧(High/Low)に対応し、
+esptoolのリセット実装にある `# IO0=HIGH` 等のコメントを見て、
+`setDTR()`の引数(True/False)がそのままIO0の物理電圧(High/Low)に対応し、
 `setRTS()`の引数がそのままENの物理電圧に対応する、と早合点した。これが誤りだった。
 **`setDTR(True)`は「DTRをHIGHにする」という意味ではなく「DTRをアサートする」という
 意味であり、アサート時の物理電圧がHIGHとは限らない。** この区別を確認せずに
 「引数True=物理的High」と決めつけたのが根本的な誤りで、結果的にEN/IO0を取り違えた
 回路を設計してしまった。
 
-### 訂正: pySerialのDTR/RTSはActive-Low(True=物理LOW)
+### 訂正: DTR/RTSはActive-Low(引数True = 物理LOW)
 
-[pySerial公式ドキュメント](https://pyserial.readthedocs.io/en/latest/pyserial_api.html)
-および関連の議論により、**RS232のDTR/RTSはActive-Lowで扱われ、`True`(アサート)は
-物理的にはLOW、`False`(ディアサート)は物理的にHIGHに対応する**ことを確認した。
-これはRS232規格上の伝統的な「マーク/スペース」極性に由来し、USB-UART変換チップの
-DTR/RTS出力も同じ極性(論理的にアサート=ピン電圧はLOW)を踏襲するのが一般的
-(以前 [usb_uart_ic.md](usb_uart_ic.md) で確認したCH340の`DTR#`/`RTS#`という
-Active-Low命名とも整合する)。
+**根拠となる一次情報の所在に注意。** esptoolはリファクタリングされており、
+[`esptool/reset.py`](https://github.com/espressif/esptool/blob/master/esptool/reset.py)
+の `ClassicReset` クラスは処理を別パッケージへ委譲しているだけで、DTR/RTSを操作する
+コード自体はここには無い。
 
-この極性を反映してesptoolのコメントを物理電圧で読み直すと:
+```python
+class ClassicReset(ResetStrategy):
+    """Portable bootloader reset (sequential DTR/RTS writes)."""
 
-| ステップ | `setDTR`/`setRTS`引数 | 物理DTR | 物理RTS | コメントのEN/IO0 |
-|---|---|---|---|---|
-| 1 | DTR=False, RTS=True | **HIGH** | **LOW** | IO0=HIGH, EN=LOW(リセット) |
-| 2 | DTR=True, RTS=False | **LOW** | **HIGH** | IO0=LOW, EN=HIGH(リセット解除) |
+    def reset(self) -> None:
+        classic_bootloader_reset(
+            self.port,
+            enter_boot_delay=0.1,
+            reset_delay=self.reset_delay,
+            flow_control=self.flow_control,
+        )
+```
+
+実体は **esp-pylib の
+[`esp_pylib/serial_reset.py`](https://github.com/espressif/esp-pylib/blob/master/esp_pylib/serial_reset.py)**
+にある。
+
+```python
+def classic_bootloader_reset(port, enter_boot_delay=0.1, ...):
+    set_dtr(port, PIN_HIGH)  # IO0=HIGH
+    set_rts(port, PIN_LOW)   # EN=LOW, chip in reset
+    time.sleep(enter_boot_delay)
+    set_dtr(port, PIN_LOW)   # IO0=LOW
+    set_rts(port, PIN_HIGH)  # EN=HIGH, chip out of reset
+    time.sleep(reset_delay)
+    if not flow_control:
+        set_dtr(port, PIN_HIGH)  # IO0=HIGH, done
+```
+
+**そして極性は同ファイル内で定数として明示されている。**
+
+```python
+PIN_LOW = True
+PIN_HIGH = False
+```
+
+モジュールのdocstringにも
+"The chip-side circuit is active-low (DTR/RTS asserted drives the pin LOW),
+so the boolean values used here mirror pyserial's convention rather than the
+physical pin level."(チップ側の回路はActive-Lowで、DTR/RTSのアサートはピンをLOWに
+駆動する。ここで使うbool値は物理的なピンレベルではなくpyserialの慣習に従う)
+と書かれている。カスタムリセットシーケンスの記法(`D0|R1|W0.1|...`)の説明にも
+"The 0/1 digits correspond to the boolean argument passed to pyserial —
+they are *not* physical pin levels." と明記されている。
+
+つまり `set_dtr(port, PIN_HIGH)` は `port.setDTR(False)` を呼び、その結果
+**ピンは物理的にHIGH**になる。コメントの `# IO0=HIGH` / `# EN=LOW` は、
+**その操作の結果ESP32側のピンがどうなるかという「期待される結果」**を書いたもので、
+引数の値そのものではない。ここを取り違えたのが「誤り2」の原因だった。
+
+この極性を反映して物理電圧で読み直すと:
+
+| ステップ | 引数(定数) | 実際のsetDTR/setRTS引数 | 物理DTR | 物理RTS | コメントのEN/IO0 |
+|---|---|---|---|---|---|
+| 1 | DTR=PIN_HIGH, RTS=PIN_LOW | DTR=False, RTS=True | **HIGH** | **LOW** | IO0=HIGH, EN=LOW(リセット) |
+| 2 | DTR=PIN_LOW, RTS=PIN_HIGH | DTR=True, RTS=False | **LOW** | **HIGH** | IO0=LOW, EN=HIGH(リセット解除) |
 
 これを最初の真理値表(DTR, RTS → EN, IO0、物理電圧表記)と照合する。
 
@@ -74,8 +111,31 @@ Active-Low命名とも整合する)。
 - ステップ2: 物理(DTR=0,RTS=1) → 真理値表の行「0 1 → 1 0」と一致(EN=1,IO0=0)。
 
 **両ステップとも完全に一致した。** つまり、真理値表を素直に読んだ「誤り1」(=当初案、
-DTR→EN・RTS→IO0)が実際には正しく、esptoolのコメントを物理電圧と取り違えたことで
-発生した「誤り2」の訂正が誤りだった。
+DTR→EN・RTS→IO0)が実際には正しく、コメントの `# IO0=HIGH` 等を物理電圧の対応と
+取り違えたことで発生した「誤り2」の訂正が誤りだった。
+
+### 補強根拠: Espressif公式ドキュメントの明記
+
+esptool公式ドキュメントの
+[Boot Mode Selection](https://docs.espressif.com/projects/esptool/en/latest/esp32/advanced-topics/boot-mode-selection.html)
+にも、"esptool resets ESP32 automatically by asserting DTR and RTS control lines
+of the USB to serial converter chip, i.e., FTDI, CP210x, or CH340x."
+と**DTR/RTSの両ラインを使うこと**が明記されている。
+
+同ページには**直結の場合**の対応表として **EN ↔ RTS、GPIO0 ↔ DTR** も示されている。
+本機の2トランジスタ回路の説明(「DTRがQ_ENのベースを、RTSがQ_IO0のベースを駆動する」)
+とは対応が逆に見えるが、**矛盾ではない**。両者は見ている層が違う。
+
+| | 直結回路(トランジスタ無し) | 本機の2トランジスタ回路 |
+|---|---|---|
+| EN を Low にする条件 | RTSをアサート(=RTSが物理LOW) | DTRが物理HIGH **かつ** RTSが物理LOW(Q_ENが導通) |
+| IO0 を Low にする条件 | DTRをアサート(=DTRが物理LOW) | RTSが物理HIGH **かつ** DTRが物理LOW(Q_IO0が導通) |
+
+差動回路では出力が**両方のラインの差**で決まるため「どちらがどちらを駆動するか」は
+一意に言えない。ただし**esptoolが実際に使う3つの状態((1,0)/(0,1)/(1,1))では、
+両回路の出力は完全に一致する**。異なるのは (DTR,RTS)=(0,0) の行だけで、直結回路では
+EN・IO0とも Low になってしまうのに対し、2トランジスタ回路では両方 High のままになる
+(=意図しないリセットを防ぐ)。これがトランジスタを入れる目的そのものである。
 
 ### 補強根拠: ESP32_DEVKITS(CP2102版)でも同一の真理値表
 
@@ -183,6 +243,19 @@ esptoolは `setDTR()` と `setRTS()` を**別々に**呼ぶため、その間に
 立ち上がり始める**。各呼び出しは独立したUSB制御転送になるため、実機では
 1フレーム(約1ms)程度の間隔が空く。
 
+**この過渡状態の存在はEspressif自身が認めている。** `classic_bootloader_reset()`
+のdocstringに次の記載がある。
+
+> ``DTR`` and ``RTS`` are written one at a time (no atomic transition) which
+> works on every platform but **can briefly glitch through invalid (DTR, RTS) pairs**.
+> Use `unix_tight_bootloader_reset` instead when atomic transitions matter
+
+(DTRとRTSは1つずつ書かれる(アトミックな遷移ではない)ため、あらゆる環境で動作する
+代わりに、無効な(DTR, RTS)の組み合わせを一瞬通過することがある)
+
+なお、Windowsの `set_rts()` にはドライバ対策として直後にDTRを書き直す処理
+(`port.setDTR(port.dtr)`)が入っており、USB制御転送はさらに1回増える。
+
 この間隔が「ENがVIH(0.75×VDD = 2.475V)に達するまでの時間」を超えると、
 IO0がLowになる前にリセットが解除され、**通常起動してしまいダウンロードモードに
 入れない**。許容時間は τ·ln(VDD/(VDD−VIH)) = τ·ln(4) で決まる。
@@ -200,8 +273,22 @@ LTspiceでの過渡解析により、0.1µFでは間隔1.5ms以上でダウン�
 検証の詳細(波形・測定値・スイープ結果)は
 [../../LTspice/auto_program/README.md](../../LTspice/auto_program/README.md) を参照。
 
-なお参考記事([ESP32の自動書き込み回路の仕組み - Qiita](https://qiita.com/nak435/items/f941d929f24e902447ef))
-が「より確実にするなら1〜10µF」と述べているのも、おそらく同じ理由による。
+### ★ Espressif公式ドキュメントも1µF以上を要求していた
+
+上記のLTspice検証の後、esptool公式ドキュメントの
+[Boot Mode Selection](https://docs.espressif.com/projects/esptool/en/latest/esp32/advanced-topics/boot-mode-selection.html)
+に次の記載があることを確認した。
+
+> adding a capacitor between the EN pin and GND (**in the 1uF-10uF range**) is
+> necessary for the reset circuitry to work reliably
+
+さらに、サードパーティ製ボードがこのコンデンサを省略した結果
+**特にWindowsでリセットが不安定になる**ことがある、とも書かれている。
+
+**公式の推奨範囲は1〜10µFであり、当初案の0.1µFはそもそも範囲外だった。**
+LTspiceで独立に導いた結論(0.1µFでは不足、1µFで十分)と完全に一致する。
+参考記事([ESP32の自動書き込み回路の仕組み - Qiita](https://qiita.com/nak435/items/f941d929f24e902447ef))
+が「より確実にするなら1〜10µF」と述べているのも、この公式記述に沿ったもの。
 
 ## IO0の外部プルアップを省略する根拠
 

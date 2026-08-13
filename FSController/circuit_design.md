@@ -186,9 +186,10 @@ DTR/RTSからEN/IO0を駆動する回路には、Espressif公式リファレン�
 **差動クロス結線**を採用する(単純にDTRでEN、RTSでIO0を独立にプルダウンする回路
 ではない)。NPNトランジスタ2個(Q_EN, Q_IO0)を使い、各トランジスタの**ベースと
 エミッタに別々の制御線を割り当てる**ことで、DTR/RTSが同時にアサートされても
-誤ってリセットされない設計になっている。DTRはENを、RTSはIO0を駆動する
-(pySerialのDTR/RTSがActive-Low(`True`=物理LOW)である点に注意して導出。
-詳細はcircuit_design_notes/auto_program.md参照)。
+誤ってリセットされない設計になっている。**DTRはQ_ENのベースを、RTSはQ_IO0のベースを
+駆動する**(DTR/RTSはActive-Lowで、esptoolの`setDTR(True)`はピンを物理LOWにする。
+この点を踏まえて真理値表と突き合わせて導出した。詳細と一次情報の出典は
+circuit_design_notes/auto_program.md参照)。
 
 | 部品 | 型番・値 |
 |---|---|
