@@ -174,6 +174,18 @@ static StaticSemaphore_t msg_done_sem_buf;
 // AP表示領域の3行目(本来はSPD/RPM)に重ねる常時表示の警告文字列。空文字なら非表示。
 static char alert_text[ALERT_TEXT_MAX+1] = {0};
 
+// draw_taskへ再描画を要求する。
+// 通知をメールボックスとして使っており(eSetValueWithOverwrite)、保留中の要求は
+// 後から来た要求に上書きされる。バーストは最新の1回にまとめられる。
+// https://www.freertos.org/Documentation/02-Kernel/02-Kernel-features/03-Direct-to-task-notifications/05-As-mailbox
+//
+// 呼び出し元はいずれもタスクコンテキストなので、ISR版(xTaskGenericNotifyFromISR)は使わない。
+// この関数の呼び出し元の1つ interprete_rev_sim_data はNimBLEホストタスクから
+// 同期的に呼ばれる(ble_sim_data.cのGATTアクセスハンドラ経由)。
+static void notify_draw_task(struct LayoutParam param){
+    xTaskGenericNotify(draw_task_handle, 0, *(uint32_t*)&param, eSetValueWithOverwrite, NULL);
+}
+
 void interprete_rev_sim_data(uint8_t *buf, uint16_t length){
     uint8_t id;
     unsigned int update_flag=0;
@@ -366,11 +378,7 @@ void interprete_rev_sim_data(uint8_t *buf, uint16_t length){
         }
     }
     printf("screen layout:%d\n", layout_param.screen_layout);
-    //https://www.freertos.org/Documentation/02-Kernel/02-Kernel-features/03-Direct-to-task-notifications/05-As-mailbox
-    //https://docs.espressif.com/projects/esp-idf/en/v5.0/esp32/api-reference/system/freertos.html#_CPPv422xTaskGenericNotifyWait11UBaseType_t8uint32_t8uint32_tP8uint32_t10TickType_t
-    BaseType_t pxHigherPriorityTaskWoken;
-    xTaskGenericNotifyFromISR(draw_task_handle, 0, *(uint32_t*)&layout_param, eSetValueWithOverwrite, NULL, &pxHigherPriorityTaskWoken);
-    portYIELD_FROM_ISR(pxHigherPriorityTaskWoken);
+    notify_draw_task(layout_param);
 }
 
 /**
@@ -937,13 +945,6 @@ void draw_loop(void *xParam){
     }
 }
 
-// draw_taskへ再描画を要求する。通知値はシムデータの更新に上書きされうるが、
-// メッセージ要求本体はmsg_requestで渡しているので取りこぼさない。
-static void notify_draw_task(uint8_t screen_layout){
-    struct LayoutParam p = {.screen_layout=screen_layout, .param={0, 0, 0}};
-    xTaskGenericNotify(draw_task_handle, 0, *(uint32_t*)&p, eSetValueWithOverwrite, NULL);
-}
-
 // draw_taskへ要求を出し、SPI転送が完了するまで待つ。
 // 完了を待つのは、シャットダウン時に「メッセージが実際にLCDへ書き込まれたこと」を
 // 確認してから次(BLE停止→ディープスリープ)へ進む必要があるため。
@@ -957,7 +958,8 @@ static esp_err_t request_and_wait(uint8_t request, uint32_t timeout_ms){
     }
     xSemaphoreTake(msg_done_sem, 0);// 前回タイムアウトした際の取り残しを捨てる
     msg_request = request;
-    notify_draw_task(LAYOUT_NO_CHANGE);
+    struct LayoutParam p = {.screen_layout=LAYOUT_NO_CHANGE, .param={0, 0, 0}};
+    notify_draw_task(p);
     if(xSemaphoreTake(msg_done_sem, pdMS_TO_TICKS(timeout_ms))!=pdTRUE){
         ESP_LOGE(TAG, "display request(%u) timeout", request);
         return ESP_ERR_TIMEOUT;
@@ -987,7 +989,8 @@ esp_err_t display_set_battery_alert(const char *text){
     snprintf(alert_text, sizeof(alert_text), "%s", text!=NULL ? text : "");
     // AP領域を描き直させる。draw_ap_modeは保持しているauto_pilot_modeから再構成するので、
     // NULLで解除した場合は本来のSPD/RPM表示に戻る。
-    notify_draw_task(LAYOUT_AP_MODE);
+    struct LayoutParam p = {.screen_layout=LAYOUT_AP_MODE, .param={0, 0, 0}};
+    notify_draw_task(p);
     return ESP_OK;
 }
 
