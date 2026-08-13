@@ -915,6 +915,7 @@ void draw_loop(void *xParam){
                 if(ret){
                     ESP_LOGE(TAG, "Fail to enque trans:%d", ret);
                 }
+                break;
             case LAYOUT_NO_CHANGE:
                 break;
             default:
