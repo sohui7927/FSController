@@ -46,7 +46,7 @@ static void hid_task(struct hid_task_param *param){
         read_buttons(&gamepad_report.button_data);
         read_dials_relative(&gamepad_report.dial_data);
         read_slides(&gamepad_report.slide_data[0], &gamepad_report.slide_data[1]);
-        esp_err_t ret = param->notify_report(param->conn_handle, (uint8_t*)&gamepad_report, sizeof(gamepad_report));
+        param->notify_report(param->conn_handle, (uint8_t*)&gamepad_report, sizeof(gamepad_report));
         // バッテリーの読み取りはbattery_monitorへ移動した。
         // このタスクはBLE購読中しか存在しないため、放置時の過放電を検出できなかった。
 
