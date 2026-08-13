@@ -1,0 +1,127 @@
+* FSController: 自動書き込み回路 (DTR/RTS -> EN/IO0) の過渡解析
+*
+* 回路の仕様は ../../FSController/circuit_design.md 「自動書き込み回路」、
+* 設計の根拠は ../../FSController/circuit_design_notes/auto_program.md を参照。
+* シミュレーションの目的と結果の考察は同ディレクトリの README.md に書いてある。
+*
+* バッチ実行:
+*   "D:\ProgramFiles\ADI\LTspice\LTspice.exe" -b auto_program.cir
+* .meas の結果は auto_program.log に出力される。
+
+*==============================================================
+* パラメータ
+*==============================================================
+.param VDD  = 3.3      ; ロジック電源(J1を3.3V側へ変更した後のVIO)
+.param TR   = 1u       ; DTR/RTSの遷移時間(USB-UARTの出力スルーレート相当)
+.param CENV = 1u       ; EN-GND間のコンデンサ。本シミュレーションの結果0.1uFから増量し、
+                       ; circuit_design.md 側も1uFに更新済み。
+
+* setDTR() と setRTS() の間隔。esptoolはこの2つを別々に呼ぶため、
+* 実機では1回のUSB制御転送ぶんの時間差が空く。ここが本シミュレーションの主題。
+* 下の .step でスイープするので、この .param は .step を無効にしたときの既定値。
+.param TGAP = 1m
+
+* --------------------------------------------------------------
+* esptool ClassicReset のタイムスタンプ
+*
+* ★注意: イベント時刻は TGAP に依存しない固定値にしてある。
+*   LTspice は .meas の FROM/TO/TD に書いた式を .step ごとに再評価せず、
+*   1回だけ評価する。時刻が TGAP に依存すると測定窓が全ステップで
+*   同じ値に固定されてしまい、測定結果が無意味になる。
+*   そのため TGAP は T3(RTSがHIGHに戻る時刻)だけに効かせている。
+* --------------------------------------------------------------
+.param T1 = 10m                ; setRTS(True)  -> RTS 物理LOW  : EN=LOW (リセット開始)
+.param T2 = 110m               ; setDTR(True)  -> DTR 物理LOW  : ここから一瞬「両方LOW」
+.param T3 = {T2 + TGAP}        ; setRTS(False) -> RTS 物理HIGH : IO0=LOW
+.param T4 = 170m               ; setDTR(False) -> DTR 物理HIGH : 完了(通常動作の状態へ)
+
+* ESP32のしきい値(esp32-solo-1_datasheet_en.pdf Table 6)
+.param VIH      = {0.75*VDD}   ; High レベル入力電圧 最小 = 2.475V
+.param VIL      = {0.25*VDD}   ; Low  レベル入力電圧 最大 = 0.825V
+.param VIL_NRST = 0.6          ; ENをリセットと判定する電圧の上限
+
+*==============================================================
+* USB-UARTモジュール (AE-CH9102F-TYPEC-BO) の DTR / RTS 出力
+*==============================================================
+* pySerialのsetDTR()/setRTS()はActive-Low:
+*   引数 True (アサート) -> ピンは物理LOW
+*   引数 False           -> ピンは物理HIGH
+* 以下はesptoolのClassicResetを「物理電圧」に読み替えた波形。
+* 起動時は両方HIGH(=通常動作、EN/IO0ともHigh)から始める。
+* シーケンス最初の setDTR(False) は DTR をHIGHにする操作だが、初期状態が
+* すでにHIGHのため波形上の変化は無い(安全側の状態なので省略して差し支えない)。
+VDTR ndtr_o 0 PWL(0 {VDD}  {T2} {VDD}  {T2+TR} 0  {T4} 0  {T4+TR} {VDD})
+VRTS nrts_o 0 PWL(0 {VDD}  {T1} {VDD}  {T1+TR} 0  {T3} 0  {T3+TR} {VDD})
+
+* 出力段の内部抵抗。エミッタ電流(数百uA)でDTR/RTSの電位が動かないことの確認用。
+RDTRO ndtr_o ndtr 50
+RRTSO nrts_o nrts 50
+
+*==============================================================
+* 自動書き込み回路(差動クロス結線)
+*==============================================================
+* ★ ベースのみ抵抗を介して自分側の信号線へ、エミッタは相手側の信号線へ直結する。
+*    (抵抗をベースとエミッタで共用するとENが十分に下がらない。auto_program.md参照)
+RDTR ndtr nb_en  10k
+RRTS nrts nb_io0 10k
+
+* Q<name> <collector> <base> <emitter> <model>
+QEN  nen  nb_en  nrts  QNPN
+QIO0 nio0 nb_io0 ndtr  QNPN
+
+*==============================================================
+* ESP32-SOLO-1 側
+*==============================================================
+V3V3 n3v3 0 {VDD}
+
+* EN: 外部10kプルアップ + CENV。
+* このコンデンサはパワーオンリセット遅延だけでなく、書き込み時に
+* 「ENの立ち上がりをIO0の確定より後にする」役割も兼ねる。
+REN  n3v3 nen 10k
+CEN  nen  0   {CENV}
+
+* IO0: 内部プルアップのみ(Table 6 の RPU = 45k typ)。外部プルアップは付けない。
+RIO0 n3v3 nio0 45k
+* 入力容量 CIN = 2pF (Table 6) に配線の寄生分を上乗せした概算値
+CIO0 nio0 0 10p
+
+*==============================================================
+* 汎用小信号NPNモデル
+*==============================================================
+* 手持ちの2SC1815-GR(UTC製)の代用。BF=300はGRランクのhFE 200~400の中央付近。
+* しきい値とタイミングの妥当性確認が目的なので実部品のモデルでなくてよい
+* (TODO.md「2. 回路をLTspiceで検証」の方針)。
+.model QNPN NPN(IS=6.734f BF=300 NF=1 VAF=74.03 IKF=66.78m ISE=6.734f
++ NE=1.259 BR=0.7371 NR=1 VAR=100 IKR=0 ISC=0 NC=2 RB=10 RC=1
++ CJE=4.493p VJE=0.75 MJE=0.2593 CJC=3.638p VJC=0.75 MJC=0.3085
++ TF=301.2p TR=239.5n XTB=1.5)
+
+*==============================================================
+* 解析
+*==============================================================
+.ic V(nen)={VDD} V(nio0)={VDD}
+.tran 0 200m 0 20u
+
+* TGAP(setDTRとsetRTSの間隔)を振って、ダウンロードモードに入れる上限を調べる。
+.step param TGAP list 100u 500u 1m 1.3m 1.5m 2m 5m
+* EN側コンデンサを当初案の0.1uFと、採用値の1uFで比較する(2重ループになる)。
+.step param CENV list 0.1u 1u
+
+* 以下 .meas の FROM/TO/TD はすべて固定値。上記「★注意」を参照。
+
+* (1) リセット中のENの電圧。VIL_NRST(0.6V)を下回っていないとリセットがかからない。
+.meas TRAN v_en_reset MIN V(nen) FROM=20m TO=105m
+
+* (2) ★本題★ ENがVIHを上抜ける(=リセット解除と判定される)瞬間のIO0の電圧。
+*     この値がVIL(0.825V)以下ならダウンロードモードで起動する。
+.meas TRAN t_en_vih      WHEN V(nen)={VIH} RISE=1 TD=110m
+.meas TRAN v_io0_at_boot FIND V(nio0) WHEN V(nen)={VIH} RISE=1 TD=110m
+
+* (3) IO0のLowレベル。VIL(0.825V)以下であること。
+*     窓の開始はTGAP最大値(5m)より後、T4より前に取る。
+.meas TRAN v_io0_low MIN V(nio0) FROM=120m TO=165m
+
+* (4) 参考: DTR/RTSがエミッタ電流でどれだけ持ち上がるか(出力段の負担の確認)
+.meas TRAN v_rts_reset MAX V(nrts) FROM=20m TO=105m
+
+.end
