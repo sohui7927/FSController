@@ -13,8 +13,12 @@
 .param VUSBV  = 5.0    ; USBバスパワー
 .param VBATV  = 3.2    ; 電池電圧。下の .step で振る(3.2Vはファームの低電圧シャットダウン閾値)
 .param RBATESR= 0.15   ; LiPo(保護回路付き)の内部抵抗の概算
-.param RPULLV = 100k   ; Q1ゲートのプルダウン(AN1149推奨値)
-.param CVUSB  = 10u    ; VUSBノードの容量(MCP73831の入力コンデンサ + モジュール側の容量)
+.param RPULLV = 10k    ; Q1ゲートのプルダウン。AN1149推奨は100kだが本シミュレーションの結果10kへ変更
+* VUSBノードに載る容量の内訳(いずれも回路図・データシートで確認済み):
+*   AE-CH9102F-TYPEC-BO の C1  = 10uF   (F1の後段、CN3の+5Vと同一ネット。回路図で確認)
+*   同モジュールの C2, C3       = 0.1uF x2 (同じ+5Vネット)
+*   MCP73831 の VDD バイパス    = 4.7uF  (データシートp.11 "Bypass to VSS with a minimum of 4.7uF")
+.param CVUSB  = 15u
 .param CSYS   = 10u    ; SYSノードの容量(XC9306モジュールの入力コンデンサ相当)
 .param ILOAD  = 80m    ; システムの平均負荷電流
 .param VDCDCMIN = 2.5  ; XC9306の入力電圧の下限(これを割ると3.3Vを生成できない)
@@ -46,8 +50,9 @@ D1 nusb nsys DSBM245L
 
 * Q1: PchMOSFET。★ソース=SYS側、ドレイン=電池側★(逆にするとボディダイオードが
 *     順方向になり充電ICを迂回して電池に流れ込む。load_sharing.md参照)
-* M<name> <drain> <gate> <source> <bulk> <model>
-M1 nbat nusb nsys nsys PSSM3J332R
+* 東芝提供の実モデルを使う。端子順は 1=ドレイン, 2=ゲート, 3=ソース。
+* X<name> <drain> <gate> <source> PMOS_SSM3J332R
+XQ1 nbat nusb nsys PMOS_SSM3J332R
 
 * RPULL: Q1ゲートのプルダウン。USBを抜いた後にゲートを0Vへ引き下げてQ1をONさせる。
 RPULL nusb 0 {RPULLV}
@@ -69,10 +74,13 @@ ILOADI nsys 0 {ILOAD}
 *     (この係数だと80mAで約0.26V。load_sharing.mdの手計算 約0.27V と整合する)
 .model DSBM245L D(Is=3.35u N=1 Rs=0.0427 Cjo=150p M=0.5 Vj=0.4 BV=45 IBV=10u)
 
-* Q1: SSM3J332R の代用。データシート値に合わせた汎用VDMOSモデル。
-*     Vth=-0.5~-1.2V(typ -0.85V), RDS(on)=72mΩ max @Vgs=-2.5V, VDSS=-30V, ID=-6A
-.model PSSM3J332R VDMOS(pchan Vto=-0.85 Kp=20 Lambda=0.01 Rd=0.04 Rs=0.005 Rg=3
-+ Cgs=600p Cgdmax=100p Cgdmin=20p Cjo=200p Is=2e-13 Rb=0.05 BV=30)
+* Q1: 東芝提供のSSM3J332R実モデル(LTspice用、暗号化)。
+* 元ファイル: Hardware_Datasheets/トランジスタ/SSM3J332R_LTspice_20190212.mod
+* LTspiceは .include のパスに日本語を含むと開けないため、このディレクトリに
+* ASCII名でコピーして参照している。
+* データシート値を再現することを model_check.cir で確認済み:
+*   Vth = -0.761V (規格 -0.5~-1.2V の範囲内)、RDS(on) = 54.0mΩ @Vgs=-2.5V (規格 72mΩ max 以内)
+.include SSM3J332R.mod
 
 *==============================================================
 * 解析
@@ -89,7 +97,7 @@ ILOADI nsys 0 {ILOAD}
 .meas TRAN v_sys_usb AVG V(nsys) FROM=100m TO=190m
 * (2) Q1を流れる電流。USB接続中はOFFのはずなので、ほぼ0であること。
 *     (ここが流れていると充電ICを迂回して電池に電流が入ってしまう)
-.meas TRAN i_q1_usb AVG ABS(Id(M1)) FROM=100m TO=190m
+.meas TRAN i_q1_usb AVG ABS(I(VBAT)) FROM=100m TO=190m
 
 * --- ★本題★ USBを抜いた後の挙動 ---
 * (3) 抜いた直後からQ1が完全にONになるまでの間、SYSがどこまで落ちるか。

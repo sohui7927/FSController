@@ -1,0 +1,46 @@
+* Q1 (SSM3J332R) モデルの妥当性確認
+*
+* 東芝提供のモデルを読ませて、データシートの規格値を再現するか確かめる。
+* ベンダ提供モデルであっても、端子順やモデルの解釈を取り違えたまま使うと
+* 結果を無条件に信じてしまうため、使う前に必ずこの確認を通すこと。
+*
+* データシートの規格値(SSM3J332R_datasheet_ja_20181015.pdf):
+*   ゲートしきい値 Vth = -0.5 ~ -1.2V
+*   RDS(on) = 72mohm max @ Vgs=-2.5V
+*
+* 確認結果(2形式で一致):
+*   LTspice版 SSM3J332R_LTspice_20190212.mod (暗号化) … Vth=-0.761V, RDS(on)=54.0mohm
+*   PSpice版  SSM3J332R_PSpice_20140521.lib  (平文)   … 同上(完全に同値)
+*   -> どちらも規格値の範囲内。PSpice版のBSIM3は LEVEL=7 表記(LTspiceのBSIM3は
+*      LEVEL=8)だが、LTspiceは正しく解釈できていることがこの一致から確認できた。
+*      端子順が 1=ドレイン, 2=ゲート, 3=ソース であることも裏付けられた。
+*
+* 実行: "D:\ProgramFiles\ADI\LTspice\LTspice.exe" -b model_check.cir
+
+.include SSM3J332R.mod
+
+* X<name> <drain> <gate> <source> PMOS_SSM3J332R
+* (端子順 1=ドレイン, 2=ゲート, 3=ソース。平文のPSpice版で
+*  ".SUBCKT PMOS_SSM3J332R 1 2 3" と "D0 1 3"(ボディダイオードのアノード=ドレイン)
+*  を確認できる。ドレイン→ソース方向に導通する = load_sharing.md の記述と一致する)
+XQ1 nd ng 0 PMOS_SSM3J332R
+
+VG ng 0 0
+VD nd 0 {VDS}
+
+.param VDS = -0.1
+
+*--------------------------------------------------------------
+* (1) RDS(on) の確認: Vds=-0.1V(三極管領域)でVgsを振る
+*--------------------------------------------------------------
+.dc VG -4.5 0 0.005
+.meas DC rdson_2v5 FIND ABS(V(nd)/I(VD)) WHEN V(ng)=-2.5
+.meas DC rdson_3v0 FIND ABS(V(nd)/I(VD)) WHEN V(ng)=-3.0
+.meas DC rdson_4v2 FIND ABS(V(nd)/I(VD)) WHEN V(ng)=-4.2
+
+*--------------------------------------------------------------
+* (2) しきい値の確認: |Id| = 1mA となる Vgs を読む
+*--------------------------------------------------------------
+.meas DC vth_at_1ma FIND V(ng) WHEN ABS(I(VD))=1m
+
+.end
