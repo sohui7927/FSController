@@ -25,6 +25,8 @@ static uint8_t own_addr_type;
 static void (*hid_task_func)(struct hid_task_param*);
 static TaskHandle_t hid_task_hdl;
 static struct hid_task_param hid_task_param = {.notify_report=notify_report};
+// ble_shutdown()の実行中はtrue。GAPイベントからの再広告を抑止するために見る。
+static volatile bool ble_shutting_down = false;
 
 static esp_err_t start_advertise(void);
 void ble_store_config_init(void);
@@ -84,12 +86,14 @@ static int gap_event(struct ble_gap_event *event, void *arg){
         break;
     case BLE_GAP_EVENT_DISCONNECT:
         ESP_LOGI(TAG, "disconnect; reason=%d", event->disconnect.reason);
-        if(hid_task_hdl!=NULL){
+        if(hid_task_hdl!=NULL && !ble_shutting_down){
+            // シャットダウン中はble_shutdown()側が協調的に停止させるので、ここでは消さない
             vTaskDelete(hid_task_hdl);
             hid_task_hdl = NULL;
             hid_task_param.conn_handle = 0;
         }
-        start_advertise();
+        if(!ble_shutting_down)// シャットダウン中に再広告してしまわないようにする
+            start_advertise();
         return 0;
     case BLE_GAP_EVENT_CONN_UPDATE:
         /* The central has updated the connection parameters. */
@@ -100,7 +104,8 @@ static int gap_event(struct ble_gap_event *event, void *arg){
     case BLE_GAP_EVENT_ADV_COMPLETE:
         ESP_LOGI(TAG, "advertise complete; reason=%d",
                 event->adv_complete.reason);
-        start_advertise();
+        if(!ble_shutting_down)// シャットダウン中に再広告してしまわないようにする
+            start_advertise();
         return 0;
 
     case BLE_GAP_EVENT_SUBSCRIBE:
@@ -243,6 +248,43 @@ static void ble_host_task(void *param){
     nimble_port_run();
 
     nimble_port_freertos_deinit();
+}
+
+#define HID_TASK_STOP_TIMEOUT_MS 1000
+
+esp_err_t ble_shutdown(void){
+    ble_shutting_down = true;// これ以降GAPイベントからの再広告を止める
+
+    // hid_taskを協調的に停止させる。
+    // notify_report()の中ではNimBLEホストのミューテックスを保持しうるので、
+    // そこで外部からvTaskDeleteするとnimble_port_stop()が永久にブロックしうる。
+    if(hid_task_hdl!=NULL){
+        hid_task_param.stop_requested = true;
+        int waited_ms = 0;
+        while(!hid_task_param.stopped && waited_ms<HID_TASK_STOP_TIMEOUT_MS){
+            vTaskDelay(pdMS_TO_TICKS(20));
+            waited_ms += 20;
+        }
+        if(!hid_task_param.stopped){// 期限内に止まらなければ已むを得ず強制削除する
+            ESP_LOGW(TAG, "hid_task did not stop in %dms, deleting it", HID_TASK_STOP_TIMEOUT_MS);
+            vTaskDelete(hid_task_hdl);
+        }
+        hid_task_hdl = NULL;
+        hid_task_param.conn_handle = 0;
+    }
+
+    // ble_hs_stop()が全接続の切断と広告停止を内部で行うため、
+    // ble_gap_terminate()やble_gap_adv_stop()を個別に呼ぶ必要は無い。
+    // (conn_handleは未接続時も0で実handle 0と区別できないので、接続状態の判定に使わない)
+    int rc = nimble_port_stop();
+    if(rc!=0){
+        ESP_LOGE(TAG, "nimble_port_stop failed: %d", rc);
+        return ESP_FAIL;
+    }
+    ESP_LOGI(TAG, "BLE stopped");
+    // nimble_port_deinit()は呼ばない。この後ディープスリープで電源ごと落ちるので不要であり、
+    // ブロックしうる経路を増やすだけになる。
+    return ESP_OK;
 }
 
 esp_err_t start_ble_hid(void (*hid_task)(struct hid_task_param*), uint8_t *report, uint8_t report_id, uint16_t report_len, uint8_t *report_map, uint16_t report_map_len, void (*rev_simdata_cb)(uint8_t*, uint16_t)){

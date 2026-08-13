@@ -2,6 +2,8 @@
 
 #include <limits.h>
 #include <esp_log.h>
+#include "freertos/FreeRTOS.h"
+#include "freertos/semphr.h"
 #include "esp_adc/adc_oneshot.h"
 #include "esp_adc/adc_cali.h"
 #include "esp_adc/adc_cali_scheme.h"
@@ -40,6 +42,31 @@
 // note: GPIO32(PIN8, ADC1_CH4)はバッテリー電圧測定用
 
 #define TAG "Inputs"
+
+// ADC1はスライドボリューム(hid_task、500ms周期)とバッテリー(battery_monitor、10秒周期)の
+// 2つのタスクから読まれる。ESP-IDFの adc_oneshot_read() は競合時にブロックせず
+// ESP_ERR_TIMEOUT を返す実装(adc_oneshot.c の adc_lock_try_acquire)なので、
+// 排他しないと読み取りが失敗する。
+// タイムアウト付きで取得すること: hid_taskは切断時にvTaskDeleteされるため、
+// 万一保持中に消されてもportMAX_DELAYのように永久に待たないようにする。
+#define ADC_LOCK_TIMEOUT_MS 100
+static SemaphoreHandle_t adc_mutex = NULL;
+static StaticSemaphore_t adc_mutex_buf;
+
+static esp_err_t adc_lock_take(void){
+    if(adc_mutex==NULL)// 初期化前は排他不要(init_adcより前に読む呼び出し元は無い)
+        return ESP_OK;
+    if(xSemaphoreTake(adc_mutex, pdMS_TO_TICKS(ADC_LOCK_TIMEOUT_MS))!=pdTRUE){
+        ESP_LOGW(TAG, "ADC lock timeout");
+        return ESP_ERR_TIMEOUT;
+    }
+    return ESP_OK;
+}
+
+static void adc_lock_give(void){
+    if(adc_mutex!=NULL)
+        xSemaphoreGive(adc_mutex);
+}
 
 static adc_oneshot_unit_handle_t adc1_handle = NULL;
 static adc_cali_handle_t battery_cali_handle = NULL;
@@ -86,6 +113,13 @@ esp_err_t init_adc(void){
     if(adc1_handle!=NULL){
         ESP_LOGW(TAG, "inputs_init is called but adc1_handle is already initialized");
         return ESP_OK;
+    }
+    if(adc_mutex==NULL){
+        adc_mutex = xSemaphoreCreateMutexStatic(&adc_mutex_buf);
+        if(adc_mutex==NULL){
+            ESP_LOGE(TAG, "Failed to create ADC mutex");
+            return ESP_ERR_NO_MEM;
+        }
     }
     //ADC Init
     adc_oneshot_unit_init_cfg_t init_config1 = {
@@ -358,14 +392,19 @@ esp_err_t read_slides(uint8_t *dst_slide1, uint8_t *dst_slide2){
     }
     int raw1, raw2;
     esp_err_t ret;
+    if((ret = adc_lock_take()) != ESP_OK)
+        return ret;
     if((ret = adc_oneshot_read(adc1_handle, SLIDE1_ADC_CHANNEL, &raw1)) != ESP_OK){
+        adc_lock_give();
         ESP_LOGE(TAG, "Failed to read ADC for slide 1: %d", ret);
         return ret;
     }
     if((ret = adc_oneshot_read(adc1_handle, SLIDE2_ADC_CHANNEL, &raw2)) != ESP_OK){
+        adc_lock_give();
         ESP_LOGE(TAG, "Failed to read ADC for slide 2: %d", ret);
         return ret;
     }
+    adc_lock_give();
     // 生の値を履歴に保存
     raw_history_ch1[history_index_ch1] = raw1;
     raw_history_ch2[history_index_ch2] = raw2;
@@ -422,14 +461,18 @@ esp_err_t read_battery(uint8_t *dst_percent, int *dst_battery_mv){
     }
     esp_err_t ret;
     int raw_sum = 0;
+    if((ret = adc_lock_take()) != ESP_OK)
+        return ret;
     for(int i=0;i<BATTERY_SAMPLE_NUM;++i){
         int raw;
         if((ret = adc_oneshot_read(adc1_handle, BATTERY_ADC_CHANNEL, &raw)) != ESP_OK){
+            adc_lock_give();
             ESP_LOGE(TAG, "Failed to read ADC for battery: %d", ret);
             return ret;
         }
         raw_sum += raw;
     }
+    adc_lock_give();
     int adc_mv;
     if((ret = adc_cali_raw_to_voltage(battery_cali_handle, raw_sum/BATTERY_SAMPLE_NUM, &adc_mv)) != ESP_OK){
         ESP_LOGE(TAG, "adc_cali_raw_to_voltage failed: %d", ret);
