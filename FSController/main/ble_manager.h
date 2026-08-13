@@ -14,7 +14,7 @@ struct hid_task_param{
     volatile bool stopped;
 };
 
-esp_err_t start_ble_hid(void (*hid_task)(struct hid_task_param*), uint8_t *report, uint8_t report_id, uint16_t report_len, uint8_t *report_map, uint16_t report_map_len, void (*rev_simdata_cb)(uint8_t*, uint16_t));
+esp_err_t start_ble_hid(void (*hid_task)(struct hid_task_param*), uint8_t *report, uint8_t report_id, uint16_t report_len, const uint8_t *report_map, uint16_t report_map_len, void (*rev_simdata_cb)(uint8_t*, uint16_t));
 
 /**
  * BLEを停止する。過放電時のシャットダウン手順から呼ぶ。

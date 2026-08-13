@@ -287,7 +287,7 @@ esp_err_t ble_shutdown(void){
     return ESP_OK;
 }
 
-esp_err_t start_ble_hid(void (*hid_task)(struct hid_task_param*), uint8_t *report, uint8_t report_id, uint16_t report_len, uint8_t *report_map, uint16_t report_map_len, void (*rev_simdata_cb)(uint8_t*, uint16_t)){
+esp_err_t start_ble_hid(void (*hid_task)(struct hid_task_param*), uint8_t *report, uint8_t report_id, uint16_t report_len, const uint8_t *report_map, uint16_t report_map_len, void (*rev_simdata_cb)(uint8_t*, uint16_t)){
     esp_err_t ret;
     if(hid_task==NULL){
         ESP_LOGE(TAG, "start_ble_hid is called with NULL");
