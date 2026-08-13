@@ -27,7 +27,8 @@
 
 // 動作確認用。1にすると実際のADC値を捨てて疑似的に電圧を下げていき、
 // 通常→警告→シャットダウンの遷移を数分で一巡させられる。
-// (ADCの読み取り自体は行うので、排他やログの経路はそのまま確認できる)
+// ADCの読み取り自体は行うので排他やログの経路はそのまま確認できるが、
+// **測定ピンに何も繋がっていなくてもテストできるよう、読み取りの失敗は無視する**。
 #define BATTERY_SIM_ENABLE 0
 #define BATTERY_SIM_START_MV 4200
 #define BATTERY_SIM_STEP_MV 50
@@ -162,22 +163,27 @@ static void battery_task(void *arg){
     int sim_mv = BATTERY_SIM_START_MV;
 #endif
 
+    // 警告表示で5秒待つサイクルがあっても測定周期を保てるよう、xTaskDelayUntilを使う
+    TickType_t last_wake_time = xTaskGetTickCount();
     while(true){
-        vTaskDelay(pdMS_TO_TICKS(MEASURE_INTERVAL_MS));
+        xTaskDelayUntil(&last_wake_time, pdMS_TO_TICKS(MEASURE_INTERVAL_MS));
 
-        int mv;
-        uint8_t percent;
-        if(!measure_battery(&mv, &percent)){
+        int mv = 0;
+        uint8_t percent = 0;
+        bool measured = measure_battery(&mv, &percent);
+#if BATTERY_SIM_ENABLE
+        // 測定ピンが未接続でもテストできるよう、読み取りの成否によらず疑似値で上書きする。
+        // percentは実測が成功していればその値を使う(BLE通知の経路確認のため)。
+        mv = sim_mv;
+        sim_mv -= BATTERY_SIM_STEP_MV;
+        measured = true;
+        ESP_LOGW(TAG, "BATTERY_SIM_ENABLE: 疑似電圧 %d mV を使用", mv);
+#endif
+        if(!measured){
             ESP_LOGW(TAG, "battery measurement failed, skipping this cycle");
             warn_count = clear_count = shutdown_count = 0;// 失敗はどのカウンタも進めない
             continue;
         }
-#if BATTERY_SIM_ENABLE
-        mv = sim_mv;
-        sim_mv -= BATTERY_SIM_STEP_MV;
-        percent = 0;
-        ESP_LOGW(TAG, "BATTERY_SIM_ENABLE: 疑似電圧 %d mV を使用", mv);
-#endif
 
         // 校正手順(design_document.md)がこのログに依存しているので、文言と30秒周期を変えないこと
         if(log_count==0)

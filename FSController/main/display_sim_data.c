@@ -474,8 +474,7 @@ static void render_message(uint8_t *msg_buf){
             continue;
         if(len>MSG_LINE_MAX)
             len = MSG_LINE_MAX;
-        // print_to_buf_8_16は1文字あたり8バイトを幅の広いストアで書くため、
-        // x + 8*len が128を超えないようにすること
+        // 8x16フォントは1文字8px幅なので、x + 8*len が128(画面幅)を超えないようにすること
         int x = ((MSG_LINE_MAX - (int)len)/2)*8;
         print_to_buf_8_16(msg_lines[i], len,
                           msg_buf+(LCD_WIDTH*(2*i)+x),
@@ -853,94 +852,85 @@ void draw_loop(void *xParam){
             continue;
         xLastWakeTime = xTaskGetTickCount();
 
-        // メッセージ要求はswitchより前に処理する。
+        // メッセージ要求はシムデータの描画より優先して処理する。
         // 通知値がシムデータに上書きされていても、起こされさえすればここで拾えるので取りこぼさない。
+        // 逆に、メッセージ要求の通知でシムデータの通知が消える場合はその1回分の更新が
+        // 描画されないが、次の更新で描き直されるので対策していない。
         if(msg_request==MSG_REQ_SHOW){
             render_message(msg_buf);
             ret=enque_trans_full(msg_buf);
             if(ret){
                 ESP_LOGE(TAG, "Fail to enque trans(message):%d", ret);
             }
-            ret = wait_trans_complete(spi);
-            if(ret){
-                ESP_LOGE(TAG, "Fail to wait trans(message):%d", ret);
-            }
-            msg_request = MSG_REQ_NONE;
-            xSemaphoreGive(msg_done_sem);
-            xTaskDelayUntil(&xLastWakeTime, pdMS_TO_TICKS(30));
-            continue;
-        }
-        if(msg_request==MSG_REQ_RESTORE){
+        }else if(msg_request==MSG_REQ_RESTORE){
             ret=enque_trans_full(frame_buf);
             if(ret){
                 ESP_LOGE(TAG, "Fail to enque trans(restore):%d", ret);
             }
-            ret = wait_trans_complete(spi);
-            if(ret){
-                ESP_LOGE(TAG, "Fail to wait trans(restore):%d", ret);
+        }else if(msg_sticky){
+            // シャットダウン時の最終表示を保持するため、シムデータの描画要求は捨てる
+        }else{
+            printf("Get notify in draw_loop:%d, %d\n", param.screen_layout, param.param[0]);
+            //Drawing process
+            switch (param.screen_layout){
+            case LAYOUT_AP_MODE:
+                draw_ap_mode(frame_buf);
+                overwrite_ap_row3_with_alert(frame_buf);// draw_ap_modeの全消去の後に重ねる
+                ret=enque_trans_ap_text_area(frame_buf);
+                if(ret){
+                    ESP_LOGE(TAG, "Fail to enque trans:%d", ret);
+                }
+                break;
+            case LAYOUT_FREQ:
+                draw_freq(frame_buf, *(struct LayoutFreqParam*)param.param);
+                ret=enque_trans_main_area(frame_buf);
+                if(ret){
+                    ESP_LOGE(TAG, "Fail to enque trans:%d", ret);
+                }
+                break;
+            case LAYOUT_PROP_MIX:
+                draw_prop_mix(frame_buf, param.param[0]);
+                ret=enque_trans_main_area(frame_buf);
+                if(ret){
+                    ESP_LOGE(TAG, "Fail to enque trans:%d", ret);
+                }
+                break;
+            case LAYOUT_TRIM:
+                draw_trim(frame_buf, param.param[0]);
+                ret=enque_trans_main_area(frame_buf);
+                if(ret){
+                    ESP_LOGE(TAG, "Fail to enque trans:%d", ret);
+                }
+                break;
+            case LAYOUT_FLAP:
+                draw_flap(frame_buf);
+                ret=enque_trans_main_area(frame_buf);
+                if(ret){
+                    ESP_LOGE(TAG, "Fail to enque trans:%d", ret);
+                }
+                break;
+            case LAYOUT_AP_VAR:
+                draw_ap_var(frame_buf, param.param[0]);
+                ret=enque_trans_main_area(frame_buf);
+                if(ret){
+                    ESP_LOGE(TAG, "Fail to enque trans:%d", ret);
+                }
+            case LAYOUT_NO_CHANGE:
+                break;
+            default:
+                ESP_LOGE(TAG, "Unknown screen layout(%d) in draw_loop", param.screen_layout);
+                break;
             }
-            msg_request = MSG_REQ_NONE;
-            xSemaphoreGive(msg_done_sem);
-            xTaskDelayUntil(&xLastWakeTime, pdMS_TO_TICKS(30));
-            continue;
         }
-        if(msg_sticky)// シャットダウン時の最終表示を保持する
-            continue;
-
-        printf("Get notify in draw_loop:%d, %d\n", param.screen_layout, param.param[0]);
-        //Drawing process
-        switch (param.screen_layout){
-        case LAYOUT_AP_MODE:
-            draw_ap_mode(frame_buf);
-            overwrite_ap_row3_with_alert(frame_buf);// draw_ap_modeの全消去の後に重ねる
-            ret=enque_trans_ap_text_area(frame_buf);
-            if(ret){
-                ESP_LOGE(TAG, "Fail to enque trans:%d", ret);
-            }
-            break;
-        case LAYOUT_FREQ:
-            draw_freq(frame_buf, *(struct LayoutFreqParam*)param.param);
-            ret=enque_trans_main_area(frame_buf);
-            if(ret){
-                ESP_LOGE(TAG, "Fail to enque trans:%d", ret);
-            }
-            break;
-        case LAYOUT_PROP_MIX:
-            draw_prop_mix(frame_buf, param.param[0]);
-            ret=enque_trans_main_area(frame_buf);
-            if(ret){
-                ESP_LOGE(TAG, "Fail to enque trans:%d", ret);
-            }
-            break;
-        case LAYOUT_TRIM:
-            draw_trim(frame_buf, param.param[0]);
-            ret=enque_trans_main_area(frame_buf);
-            if(ret){
-                ESP_LOGE(TAG, "Fail to enque trans:%d", ret);
-            }
-            break;
-        case LAYOUT_FLAP:
-            draw_flap(frame_buf);
-            ret=enque_trans_main_area(frame_buf);
-            if(ret){
-                ESP_LOGE(TAG, "Fail to enque trans:%d", ret);
-            }
-            break;
-        case LAYOUT_AP_VAR:
-            draw_ap_var(frame_buf, param.param[0]);
-            ret=enque_trans_main_area(frame_buf);
-            if(ret){
-                ESP_LOGE(TAG, "Fail to enque trans:%d", ret);
-            }
-        case LAYOUT_NO_CHANGE:
-            break;
-        default:
-            ESP_LOGE(TAG, "Unknown screen layout(%d) in draw_loop", param.screen_layout);
-            break;
-        }
+        // 転送完了待ちと待機は共通。キューが空なら wait_trans_complete は何もしないので、
+        // 何も描かなかった場合(msg_sticky時など)もそのまま通してよい。
         ret = wait_trans_complete(spi);
         if(ret){
             ESP_LOGE(TAG, "Fail to wait trans:%d", ret);
+        }
+        if(msg_request!=MSG_REQ_NONE){// 転送が完了してから呼び出し元を起こす
+            msg_request = MSG_REQ_NONE;
+            xSemaphoreGive(msg_done_sem);
         }
         xTaskDelayUntil(&xLastWakeTime, pdMS_TO_TICKS(30));//33.333 FPS
     }
@@ -953,6 +943,12 @@ static void notify_draw_task(uint8_t screen_layout){
     xTaskGenericNotify(draw_task_handle, 0, *(uint32_t*)&p, eSetValueWithOverwrite, NULL);
 }
 
+// draw_taskへ要求を出し、SPI転送が完了するまで待つ。
+// 完了を待つのは、シャットダウン時に「メッセージが実際にLCDへ書き込まれたこと」を
+// 確認してから次(BLE停止→ディープスリープ)へ進む必要があるため。
+// 待たずに眠ると転送がキューに残ったままになり、画面が途中までしか描かれない、
+// あるいは何も出ないまま眠ることになり、この機能の目的を果たせない。
+// 警告表示でも、5秒の表示時間を実際に表示された時点から数えられる利点がある。
 static esp_err_t request_and_wait(uint8_t request, uint32_t timeout_ms){
     if(draw_task_handle==NULL || msg_done_sem==NULL){
         ESP_LOGE(TAG, "display is not initialized");
