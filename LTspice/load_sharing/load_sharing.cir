@@ -1,0 +1,117 @@
+* FSController: ロードシェアリング回路 (Q1 + D1 + RPULL) の過渡解析
+*
+* 回路の仕様は ../../FSController/circuit_design.md 「ロードシェアリング回路」、
+* 設計の根拠は ../../FSController/circuit_design_notes/load_sharing.md を参照。
+* シミュレーションの目的と結果の考察は同ディレクトリの README.md に書いてある。
+*
+* バッチ実行:
+*   "D:\ProgramFiles\ADI\LTspice\LTspice.exe" -b load_sharing.cir
+
+*==============================================================
+* パラメータ
+*==============================================================
+.param VUSBV  = 5.0    ; USBバスパワー
+.param VBATV  = 3.2    ; 電池電圧。下の .step で振る(3.2Vはファームの低電圧シャットダウン閾値)
+.param RBATESR= 0.15   ; LiPo(保護回路付き)の内部抵抗の概算
+.param RPULLV = 10k    ; Q1ゲートのプルダウン。AN1149推奨は100kだが本シミュレーションの結果10kへ変更
+* VUSBノードに載る容量の内訳(いずれも回路図・データシートで確認済み):
+*   AE-CH9102F-TYPEC-BO の C1  = 10uF   (F1の後段、CN3の+5Vと同一ネット。回路図で確認)
+*   同モジュールの C2, C3       = 0.1uF x2 (同じ+5Vネット)
+*   MCP73831 の VDD バイパス    = 4.7uF  (データシートp.11 "Bypass to VSS with a minimum of 4.7uF")
+.param CVUSB  = 15u
+.param CSYS   = 10u    ; SYSノードの容量(XC9306モジュールの入力コンデンサ相当)
+.param ILOAD  = 80m    ; システムの平均負荷電流
+.param VDCDCMIN = 2.5  ; XC9306の入力電圧の下限(これを割ると3.3Vを生成できない)
+
+* イベント時刻(.step する変数に依存させないこと。auto_program の教訓)
+.param TOFF = 200m     ; USBケーブルを抜く
+.param TON  = 1200m    ; USBケーブルを挿し直す
+
+*==============================================================
+* USB側(AE-CH9102F-TYPEC-BO の +5V 出力)
+*==============================================================
+VUSBSRC nusb_src 0 {VUSBV}
+
+* USBケーブルの抜き差しをスイッチで模擬する。
+* 抜いた後のVUSBノードは「電圧源で0Vに固定される」のではなく浮くので、
+* RPULLで放電されるまで電位が残る。この挙動がこのシミュレーションの主題。
+VSW nsw 0 PWL(0 {VUSBV}  {TOFF} {VUSBV}  {TOFF+1u} 0  {TON} 0  {TON+1u} {VUSBV})
+S1 nusb_src nusb nsw 0 SWMOD
+.model SWMOD SW(Ron=0.05 Roff=1G Vt=2.5 Vh=0)
+
+* VUSBノードの容量(充電ICの入力コンデンサなど)
+CVUSBC nusb 0 {CVUSB}
+
+*==============================================================
+* ロードシェアリング回路(AN1149)
+*==============================================================
+* D1: ショットキー。USB接続時にVUSBからSYSへ給電する。
+D1 nusb nsys DSBM245L
+
+* Q1: PchMOSFET。★ソース=SYS側、ドレイン=電池側★(逆にするとボディダイオードが
+*     順方向になり充電ICを迂回して電池に流れ込む。load_sharing.md参照)
+* 東芝提供の実モデルを使う。端子順は 1=ドレイン, 2=ゲート, 3=ソース。
+* X<name> <drain> <gate> <source> PMOS_SSM3J332R
+XQ1 nbat nusb nsys PMOS_SSM3J332R
+
+* RPULL: Q1ゲートのプルダウン。USBを抜いた後にゲートを0Vへ引き下げてQ1をONさせる。
+RPULL nusb 0 {RPULLV}
+
+*==============================================================
+* 電池 / 負荷
+*==============================================================
+VBAT nbat_src 0 {VBATV}
+RBAT nbat_src nbat {RBATESR}
+
+CSYSC nsys 0 {CSYS}
+ILOADI nsys 0 {ILOAD}
+
+*==============================================================
+* デバイスモデル
+*==============================================================
+* D1: SBM245L (2A/45V, Ultra Low VF)。データシートのVf実測点に合わせて係数を決めた。
+*     Vf = 0.33V typ @0.5A, 0.43V typ @2A -> N=1, Rs=42.7mΩ, Is=3.35uA
+*     (この係数だと80mAで約0.26V。load_sharing.mdの手計算 約0.27V と整合する)
+.model DSBM245L D(Is=3.35u N=1 Rs=0.0427 Cjo=150p M=0.5 Vj=0.4 BV=45 IBV=10u)
+
+* Q1: 東芝提供のSSM3J332R実モデル(LTspice用、暗号化)。
+* 元ファイル: Hardware_Datasheets/トランジスタ/SSM3J332R_LTspice_20190212.mod
+* LTspiceは .include のパスに日本語を含むと開けないため、このディレクトリに
+* ASCII名でコピーして参照している。
+* データシート値を再現することを model_check.cir で確認済み:
+*   Vth = -0.761V (規格 -0.5~-1.2V の範囲内)、RDS(on) = 54.0mΩ @Vgs=-2.5V (規格 72mΩ max 以内)
+.include SSM3J332R.mod
+
+*==============================================================
+* 解析
+*==============================================================
+.tran 0 1500m 0 200u
+
+* RPULL: 現行値(100k)と、Q1のON遅延を短くする案(10k / 1k)を比較する。
+.step param RPULLV list 100k 10k 1k
+* 電池電圧: 満充電から放電終止付近まで。低電圧側で問題が出るかを見る。
+.step param VBATV  list 4.2 3.7 3.2 3.0
+
+* --- USB接続中の確認 ---
+* (1) SYS電圧。XC9306の入力範囲(2.5~5.5V)に収まること。
+.meas TRAN v_sys_usb AVG V(nsys) FROM=100m TO=190m
+* (2) Q1を流れる電流。USB接続中はOFFのはずなので、ほぼ0であること。
+*     (ここが流れていると充電ICを迂回して電池に電流が入ってしまう)
+.meas TRAN i_q1_usb AVG ABS(I(VBAT)) FROM=100m TO=190m
+
+* --- ★本題★ USBを抜いた後の挙動 ---
+* (3) 抜いた直後からQ1が完全にONになるまでの間、SYSがどこまで落ちるか。
+*     この間はQ1のボディダイオード(約0.7V降下)経由で給電される。
+.meas TRAN v_sys_min MIN V(nsys) FROM={TOFF} TO=1150m
+* (4) SYSがXC9306の入力下限(2.5V)を上回る時刻。
+*     しきい値は .step する変数に依存しない固定値にしてある(auto_programの教訓)。
+*     SYSが一度も2.5Vを割らない場合は測定失敗(0)になる ＝ 問題無しの意味。
+.meas TRAN t_sys_above_min WHEN V(nsys)={VDCDCMIN} RISE=1 TD={TOFF}
+* (5) 電池のみで安定したときのSYS電圧(Q1のRDS(on)による降下の確認)。
+.meas TRAN v_sys_bat AVG V(nsys) FROM=1100m TO=1150m
+
+* --- USBを挿し直した後 ---
+* (6) SYSがUSB側の電圧に戻ること。
+.meas TRAN v_sys_reon AVG V(nsys) FROM=1400m TO=1490m
+
+.end
