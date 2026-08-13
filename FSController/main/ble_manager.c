@@ -15,12 +15,9 @@
 #include "ble_battery.h"
 #include "ble_sim_data.h"
 
-#define SVC_SPP_UUID16 0xABF0
-#define SVC_SPP_CHR_UUID16 0xABF1
 #define DEVICE_NAME "esp-fsc" //ペアリング時に表示される名前
 const char *TAG = "ble_manager";
 
-static uint16_t svc_spp_val_handle;
 static uint8_t own_addr_type;
 static void (*hid_task_func)(struct hid_task_param*);
 static TaskHandle_t hid_task_hdl;
@@ -31,22 +28,6 @@ static volatile bool ble_shutting_down = false;
 static esp_err_t start_advertise(void);
 void ble_store_config_init(void);
 
-static int svc_spp_access_handler(uint16_t conn_handle, uint16_t attr_handle, struct ble_gatt_access_ctxt *ctxt, void *arg){
-    switch (ctxt->op) {
-    case BLE_GATT_ACCESS_OP_READ_CHR:
-        MODLOG_DFLT(INFO, "Callback for read");
-        break;
-
-    case BLE_GATT_ACCESS_OP_WRITE_CHR:
-        MODLOG_DFLT(INFO, "Data received in write event,conn_handle = %x,attr_handle = %x", conn_handle, attr_handle);
-        break;
-
-    default:
-        MODLOG_DFLT(INFO, "\nDefault Callback");
-        break;
-    }
-    return 0;
-}
 static int gatt_svr_init(void){
     static struct ble_gatt_svc_def svc_gatt_defs[5] = {0};
     svc_gatt_defs[0] = hid_svc_def;
