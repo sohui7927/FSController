@@ -15,14 +15,12 @@
 #include <esp_log.h>
 
 #include "ble_manager.h"
-#include "ble_battery.h"
+#include "battery_monitor.h"
 #include "display_sim_data.h"
 #include "inputs.h"
 
 #define TAG "FSController"
 #define HID_TASK_INTERVAL_MS 500
-// バッテリー残量の更新間隔。電池電圧の変化は緩やかなので頻繁に読む必要は無い。
-#define BATTERY_UPDATE_INTERVAL_COUNT (30000/HID_TASK_INTERVAL_MS)// 30秒
 
 struct gamepad_report_def{
     int8_t dial_data[4];
@@ -32,9 +30,11 @@ struct gamepad_report_def{
 static struct gamepad_report_def gamepad_report = {0};
 
 static void hid_task(struct hid_task_param *param){
-    unsigned int battery_count = 0;
-    uint8_t prev_battery_percent = 0xFF;// 初回は必ずNotifyされるように、取り得ない値で初期化
     while(true){
+        if(param->stop_requested){// ble_shutdown()からの協調的な停止要求
+            param->stopped = true;
+            vTaskDelete(NULL);
+        }
         // gamepad_report.button_data ^= 0x01;
         // gamepad_report.button_data = 0x3F & (gamepad_report.button_data+1);
         // gamepad_report.dial_data[0] ^= 1;
@@ -46,20 +46,9 @@ static void hid_task(struct hid_task_param *param){
         read_buttons(&gamepad_report.button_data);
         read_dials_relative(&gamepad_report.dial_data);
         read_slides(&gamepad_report.slide_data[0], &gamepad_report.slide_data[1]);
-        esp_err_t ret = param->notify_report(param->conn_handle, (uint8_t*)&gamepad_report, sizeof(gamepad_report));
-
-        if(battery_count==0){
-            uint8_t percent;
-            int battery_mv;
-            if(read_battery(&percent, &battery_mv)==ESP_OK){
-                ESP_LOGI(TAG, "battery: %d mV (%u%%)", battery_mv, percent);
-                if(percent!=prev_battery_percent){// 変化した時だけNotifyする
-                    set_battery_level(percent);
-                    prev_battery_percent = percent;
-                }
-            }
-        }
-        battery_count = (battery_count+1) % BATTERY_UPDATE_INTERVAL_COUNT;
+        param->notify_report(param->conn_handle, (uint8_t*)&gamepad_report, sizeof(gamepad_report));
+        // バッテリーの読み取りはbattery_monitorへ移動した。
+        // このタスクはBLE購読中しか存在しないため、放置時の過放電を検出できなかった。
 
         vTaskDelay(HID_TASK_INTERVAL_MS / portTICK_PERIOD_MS);
     }
@@ -146,5 +135,10 @@ void app_main(void){
                 0x81, 0x01,                    //   INPUT (Cnst,Ary,Abs)
                 0xc0                           // END_COLLECTION
             };
-    start_ble_hid(hid_task, (uint8_t*)&gamepad_report, report_id, sizeof(gamepad_report), gamepad_report_map, sizeof(gamepad_report_map), interprete_rev_sim_data);
+    ret = start_ble_hid(hid_task, (uint8_t*)&gamepad_report, report_id, sizeof(gamepad_report), gamepad_report_map, sizeof(gamepad_report_map), interprete_rev_sim_data);
+    if(ret!=ESP_OK)
+        ESP_LOGE(TAG, "start_ble_hid failed: %d", ret);
+
+    // BLEの初期化に失敗しても、過放電の保護は動かしておきたいので続行する
+    ESP_ERROR_CHECK(battery_monitor_start());
 }

@@ -52,7 +52,7 @@ struct hid_chr_data{
     uint8_t protocol_mode;
     struct hid_report report;
     struct dsc_report_ref dsc_report_ref;
-    uint8_t *report_map;//pointer of array
+    const uint8_t *report_map;//pointer of array. 読み出し専用(HIDレポート記述子)
     uint16_t report_map_len;
     uint16_t dsc_external_report_ref;//characteristic UUID for externally referenced characteristic
     struct hid_info hid_info;
@@ -131,7 +131,7 @@ const struct ble_gatt_svc_def hid_svc_def = (struct ble_gatt_svc_def){
     },
 };
 
-void init_hid(uint8_t *report, uint8_t report_id, uint16_t report_len, uint8_t *report_map, uint16_t report_map_len, struct hid_callback *hid_callback){
+void init_hid(uint8_t *report, uint8_t report_id, uint16_t report_len, const uint8_t *report_map, uint16_t report_map_len, struct hid_callback *hid_callback){
     hid_chr_vals.report = (struct hid_report){
         .report = report,
         .report_id = report_id,

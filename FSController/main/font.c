@@ -2,10 +2,34 @@
 
 #include <esp_log.h>
 
-#define FONT_START_CHAR ' '
-#define NUM_FONT_OFFSET ('0'-FONT_START_CHAR)
+#define TAG "Font"
 
-uint8_t font_8_16[94][2][8] = {
+#define FONT_START_CHAR ' '
+// 収録している文字数。' '(0x20)～'~'(0x7E)の95文字。
+#define FONT_CHAR_NUM (('~'-FONT_START_CHAR)+1)
+#define NUM_FONT_OFFSET ('0'-FONT_START_CHAR)
+// 範囲外の文字を描画しようとしたときの代替文字
+#define FONT_SUBSTITUTE_INDEX ('?'-FONT_START_CHAR)
+
+/**
+ * 文字コードをフォント配列の添字へ変換する。収録範囲外なら '?' に置き換える。
+ *
+ * cはuint8_tなので、FONT_START_CHAR未満の文字は減算がラップアラウンドして
+ * 大きな値になる。そのため上限との比較1回で範囲の上下両方を弾ける。
+ *
+ * 呼び出し元が範囲内を保証する前提だったが、利用箇所が増えたため関数側で担保する。
+ * 範囲外のまま添字にすると配列の外を読み、そのデータを画面バッファへ書き込んでしまう。
+ */
+static inline uint8_t font_index(uint8_t c){
+    uint8_t index = c - FONT_START_CHAR;
+    if(index >= FONT_CHAR_NUM){
+        ESP_LOGW(TAG, "Unsupported character: 0x%02x", c);
+        return FONT_SUBSTITUTE_INDEX;
+    }
+    return index;
+}
+
+uint8_t font_8_16[FONT_CHAR_NUM][2][8] = {
     {// 
         {0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00},
         {0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00},
@@ -294,7 +318,7 @@ uint8_t font_8_16[94][2][8] = {
     },
 };
 
-uint8_t font_12_24[94][3][12] = {
+uint8_t font_12_24[FONT_CHAR_NUM][3][12] = {
     {// 
         {0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00},
         {0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00},
@@ -678,7 +702,7 @@ uint8_t font_12_24[94][3][12] = {
     },
 };
 
-uint8_t font_16_32[94][4][16] = {
+uint8_t font_16_32[FONT_CHAR_NUM][4][16] = {
     {// 
         {0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00},
         {0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00},
@@ -1168,7 +1192,7 @@ void print_to_buf_8_16(char *str, unsigned int max_length, uint8_t *buf1, uint8_
     uint8_t c;
     char *end = str+max_length;
     while(str<end && (c=*str++)!='\0'){
-        c -= FONT_START_CHAR;//フォント配列のインデックスに変換
+        c = font_index(c);
         // for(int x=0;x<8;++x){
         //     *buf1++ = font_8_16[c][0][x];
         //     *buf2++ = font_8_16[c][1][x];
@@ -1193,7 +1217,7 @@ void print_to_buf_12_24(char *str, unsigned int max_length, uint8_t *buf1, uint8
     uint8_t c;
     char *end = str+max_length;
     while(str<end && (c=*str++)!='\0'){
-        c -= FONT_START_CHAR;//フォント配列のインデックスに変換
+        c = font_index(c);
         // for(int x=0;x<12;++x){
         //     *buf1++ = font_12_24[c][0][x];
         //     *buf2++ = font_12_24[c][1][x];
@@ -1228,7 +1252,7 @@ void print_to_buf_16_32(char *str, unsigned int max_length, uint8_t *buf1, uint8
     uint8_t c;
     char *end = str+max_length;
     while(str<end && (c=*str++)!='\0'){
-        c -= FONT_START_CHAR;//フォント配列のインデックスに変換
+        c = font_index(c);
         // for(int x=0;x<16;++x){
         //     *buf1++ = font_16_32[c][0][x];
         //     *buf2++ = font_16_32[c][1][x];

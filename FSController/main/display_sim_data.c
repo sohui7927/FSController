@@ -3,7 +3,9 @@
 #include <esp_log.h>
 #include <stdio.h>
 #include <stdbool.h>
+#include <string.h>
 #include <freertos/FreeRTOS.h>
+#include <freertos/semphr.h>
 
 #include "lcd_manager.h"
 #include "font.h"
@@ -151,6 +153,38 @@ struct AutoPilotVar auto_pilot_var;
 
 TaskHandle_t draw_task_handle;
 spi_device_handle_t spi;
+
+// ---- 全画面メッセージ / バッテリー警告表示 ----------------------------------
+// 既存の再描画通知は eSetValueWithOverwrite なのでシムデータの更新に上書きされうる。
+// そのため表示要求は通知値ではなく下のフラグで渡し、draw_loopがswitchより前に見る。
+#define MSG_LINE_MAX 16// 8x16フォントで128px = 16文字
+#define ALERT_TEXT_MAX 5// AP表示領域の幅(128-86=42px)に収まる文字数
+enum MsgRequest{
+    MSG_REQ_NONE = 0,
+    MSG_REQ_SHOW,   // msg_linesを全画面表示する
+    MSG_REQ_RESTORE,// 直前のシムデータ画面(frame_buf)へ戻す
+};
+static volatile uint8_t msg_request = MSG_REQ_NONE;
+// trueのあいだシムデータによる再描画要求を捨てて表示を保持する(シャットダウン時に使う)
+static volatile bool msg_sticky = false;
+static char msg_lines[3][MSG_LINE_MAX+1];
+static SemaphoreHandle_t msg_done_sem = NULL;// 描画完了を呼び出し元へ通知する
+static StaticSemaphore_t msg_done_sem_buf;
+
+// AP表示領域の3行目(本来はSPD/RPM)に重ねる常時表示の警告文字列。空文字なら非表示。
+static char alert_text[ALERT_TEXT_MAX+1] = {0};
+
+// draw_taskへ再描画を要求する。
+// 通知をメールボックスとして使っており(eSetValueWithOverwrite)、保留中の要求は
+// 後から来た要求に上書きされる。バーストは最新の1回にまとめられる。
+// https://www.freertos.org/Documentation/02-Kernel/02-Kernel-features/03-Direct-to-task-notifications/05-As-mailbox
+//
+// 呼び出し元はいずれもタスクコンテキストなので、ISR版(xTaskGenericNotifyFromISR)は使わない。
+// この関数の呼び出し元の1つ interprete_rev_sim_data はNimBLEホストタスクから
+// 同期的に呼ばれる(ble_sim_data.cのGATTアクセスハンドラ経由)。
+static void notify_draw_task(struct LayoutParam param){
+    xTaskGenericNotify(draw_task_handle, 0, *(uint32_t*)&param, eSetValueWithOverwrite, NULL);
+}
 
 void interprete_rev_sim_data(uint8_t *buf, uint16_t length){
     uint8_t id;
@@ -344,11 +378,7 @@ void interprete_rev_sim_data(uint8_t *buf, uint16_t length){
         }
     }
     printf("screen layout:%d\n", layout_param.screen_layout);
-    //https://www.freertos.org/Documentation/02-Kernel/02-Kernel-features/03-Direct-to-task-notifications/05-As-mailbox
-    //https://docs.espressif.com/projects/esp-idf/en/v5.0/esp32/api-reference/system/freertos.html#_CPPv422xTaskGenericNotifyWait11UBaseType_t8uint32_t8uint32_tP8uint32_t10TickType_t
-    BaseType_t pxHigherPriorityTaskWoken;
-    xTaskGenericNotifyFromISR(draw_task_handle, 0, *(uint32_t*)&layout_param, eSetValueWithOverwrite, NULL, &pxHigherPriorityTaskWoken);
-    portYIELD_FROM_ISR(pxHigherPriorityTaskWoken);
+    notify_draw_task(layout_param);
 }
 
 /**
@@ -415,6 +445,49 @@ esp_err_t enque_trans_main_area(uint8_t *frame_buf){
         }
     }
     return ESP_OK;
+}
+
+// 全幅(0～127)を転送する。
+// enque_trans_main_area(0～82)とenque_trans_ap_text_area(86～127)の2つでは
+// 83列と85列が転送されないため、全画面メッセージの表示と復帰の両方でこちらを使う。
+// (復帰に領域転送を使うと83/85列にメッセージの残骸が残り続ける)
+esp_err_t enque_trans_full(uint8_t *buf){
+    esp_err_t ret;
+    for(int page=0;page<PAGE_NUM;++page){
+        ret=draw_trans_enque(spi, page, 0, buf+(LCD_WIDTH*page), LCD_WIDTH);
+        if(ret){
+            return ret;
+        }
+    }
+    return ESP_OK;
+}
+
+// AP表示領域の3行目(page4,5)をバッテリー警告文字列で上書きする。
+// draw_ap_mode()はAP領域を毎回全消去してから描き直すので、必ずその後・転送の前に呼ぶこと。
+static void overwrite_ap_row3_with_alert(uint8_t *frame_buf){
+    if(alert_text[0]=='\0')
+        return;
+    clear_frame_buf(frame_buf, AP_TEXT_AREA_X_OFFSET, LCD_WIDTH, 4, PAGE_NUM);
+    print_to_buf_8_16(alert_text, ALERT_TEXT_MAX,
+                      frame_buf+(LCD_WIDTH*4+AP_TEXT_AREA_X_OFFSET),
+                      frame_buf+(LCD_WIDTH*5+AP_TEXT_AREA_X_OFFSET));
+}
+
+// msg_linesをmsg_bufへ描画する。各行は8x16フォントで中央寄せする。
+static void render_message(uint8_t *msg_buf){
+    clear_frame_buf_all_page(msg_buf, 0, LCD_WIDTH);
+    for(int i=0;i<3;++i){
+        size_t len = strlen(msg_lines[i]);
+        if(len==0)
+            continue;
+        if(len>MSG_LINE_MAX)
+            len = MSG_LINE_MAX;
+        // 8x16フォントは1文字8px幅なので、x + 8*len が128(画面幅)を超えないようにすること
+        int x = ((MSG_LINE_MAX - (int)len)/2)*8;
+        print_to_buf_8_16(msg_lines[i], len,
+                          msg_buf+(LCD_WIDTH*(2*i)+x),
+                          msg_buf+(LCD_WIDTH*(2*i+1)+x));
+    }
 }
 
 void draw_ap_mode(uint8_t *frame_buf){
@@ -776,6 +849,9 @@ void draw_loop(void *xParam){
     struct LayoutParam param;
     TickType_t xLastWakeTime;
     static uint8_t frame_buf[LCD_WIDTH*PAGE_NUM] = {0};
+    // 全画面メッセージ用。frame_buf(シムデータ画面)を壊さないため別バッファに描く。
+    // これにより復帰はenque_trans_full(frame_buf)だけで済み、レイアウトの再計算が要らない。
+    static uint8_t msg_buf[LCD_WIDTH*PAGE_NUM] = {0};
     esp_err_t ret;
     for(int i=0;i<PAGE_NUM;++i)
         frame_buf[(AP_TEXT_AREA_X_OFFSET-2)+i*LCD_WIDTH] = 0xFF;
@@ -783,62 +859,139 @@ void draw_loop(void *xParam){
         if(xTaskGenericNotifyWait(0, 0, 0, (uint32_t*)&param, portMAX_DELAY)==pdFAIL)
             continue;
         xLastWakeTime = xTaskGetTickCount();
-        printf("Get notify in draw_loop:%d, %d\n", param.screen_layout, param.param[0]);
-        //Drawing process
-        switch (param.screen_layout){
-        case LAYOUT_AP_MODE:
-            draw_ap_mode(frame_buf);
-            ret=enque_trans_ap_text_area(frame_buf);
+
+        // メッセージ要求はシムデータの描画より優先して処理する。
+        // 通知値がシムデータに上書きされていても、起こされさえすればここで拾えるので取りこぼさない。
+        // 逆に、メッセージ要求の通知でシムデータの通知が消える場合はその1回分の更新が
+        // 描画されないが、次の更新で描き直されるので対策していない。
+        if(msg_request==MSG_REQ_SHOW){
+            render_message(msg_buf);
+            ret=enque_trans_full(msg_buf);
             if(ret){
-                ESP_LOGE(TAG, "Fail to enque trans:%d", ret);
+                ESP_LOGE(TAG, "Fail to enque trans(message):%d", ret);
             }
-            break;
-        case LAYOUT_FREQ:
-            draw_freq(frame_buf, *(struct LayoutFreqParam*)param.param);
-            ret=enque_trans_main_area(frame_buf);
+        }else if(msg_request==MSG_REQ_RESTORE){
+            ret=enque_trans_full(frame_buf);
             if(ret){
-                ESP_LOGE(TAG, "Fail to enque trans:%d", ret);
+                ESP_LOGE(TAG, "Fail to enque trans(restore):%d", ret);
             }
-            break;
-        case LAYOUT_PROP_MIX:
-            draw_prop_mix(frame_buf, param.param[0]);
-            ret=enque_trans_main_area(frame_buf);
-            if(ret){
-                ESP_LOGE(TAG, "Fail to enque trans:%d", ret);
+        }else if(msg_sticky){
+            // シャットダウン時の最終表示を保持するため、シムデータの描画要求は捨てる
+        }else{
+            printf("Get notify in draw_loop:%d, %d\n", param.screen_layout, param.param[0]);
+            //Drawing process
+            switch (param.screen_layout){
+            case LAYOUT_AP_MODE:
+                draw_ap_mode(frame_buf);
+                overwrite_ap_row3_with_alert(frame_buf);// draw_ap_modeの全消去の後に重ねる
+                ret=enque_trans_ap_text_area(frame_buf);
+                if(ret){
+                    ESP_LOGE(TAG, "Fail to enque trans:%d", ret);
+                }
+                break;
+            case LAYOUT_FREQ:
+                draw_freq(frame_buf, *(struct LayoutFreqParam*)param.param);
+                ret=enque_trans_main_area(frame_buf);
+                if(ret){
+                    ESP_LOGE(TAG, "Fail to enque trans:%d", ret);
+                }
+                break;
+            case LAYOUT_PROP_MIX:
+                draw_prop_mix(frame_buf, param.param[0]);
+                ret=enque_trans_main_area(frame_buf);
+                if(ret){
+                    ESP_LOGE(TAG, "Fail to enque trans:%d", ret);
+                }
+                break;
+            case LAYOUT_TRIM:
+                draw_trim(frame_buf, param.param[0]);
+                ret=enque_trans_main_area(frame_buf);
+                if(ret){
+                    ESP_LOGE(TAG, "Fail to enque trans:%d", ret);
+                }
+                break;
+            case LAYOUT_FLAP:
+                draw_flap(frame_buf);
+                ret=enque_trans_main_area(frame_buf);
+                if(ret){
+                    ESP_LOGE(TAG, "Fail to enque trans:%d", ret);
+                }
+                break;
+            case LAYOUT_AP_VAR:
+                draw_ap_var(frame_buf, param.param[0]);
+                ret=enque_trans_main_area(frame_buf);
+                if(ret){
+                    ESP_LOGE(TAG, "Fail to enque trans:%d", ret);
+                }
+                break;
+            case LAYOUT_NO_CHANGE:
+                break;
+            default:
+                ESP_LOGE(TAG, "Unknown screen layout(%d) in draw_loop", param.screen_layout);
+                break;
             }
-            break;
-        case LAYOUT_TRIM:
-            draw_trim(frame_buf, param.param[0]);
-            ret=enque_trans_main_area(frame_buf);
-            if(ret){
-                ESP_LOGE(TAG, "Fail to enque trans:%d", ret);
-            }
-            break;
-        case LAYOUT_FLAP:
-            draw_flap(frame_buf);
-            ret=enque_trans_main_area(frame_buf);
-            if(ret){
-                ESP_LOGE(TAG, "Fail to enque trans:%d", ret);
-            }
-            break;
-        case LAYOUT_AP_VAR:
-            draw_ap_var(frame_buf, param.param[0]);
-            ret=enque_trans_main_area(frame_buf);
-            if(ret){
-                ESP_LOGE(TAG, "Fail to enque trans:%d", ret);
-            }
-        case LAYOUT_NO_CHANGE:
-            break;
-        default:
-            ESP_LOGE(TAG, "Unknown screen layout(%d) in draw_loop", param.screen_layout);
-            break;
         }
+        // 転送完了待ちと待機は共通。キューが空なら wait_trans_complete は何もしないので、
+        // 何も描かなかった場合(msg_sticky時など)もそのまま通してよい。
         ret = wait_trans_complete(spi);
         if(ret){
             ESP_LOGE(TAG, "Fail to wait trans:%d", ret);
         }
+        if(msg_request!=MSG_REQ_NONE){// 転送が完了してから呼び出し元を起こす
+            msg_request = MSG_REQ_NONE;
+            xSemaphoreGive(msg_done_sem);
+        }
         xTaskDelayUntil(&xLastWakeTime, pdMS_TO_TICKS(30));//33.333 FPS
     }
+}
+
+// draw_taskへ要求を出し、SPI転送が完了するまで待つ。
+// 完了を待つのは、シャットダウン時に「メッセージが実際にLCDへ書き込まれたこと」を
+// 確認してから次(BLE停止→ディープスリープ)へ進む必要があるため。
+// 待たずに眠ると転送がキューに残ったままになり、画面が途中までしか描かれない、
+// あるいは何も出ないまま眠ることになり、この機能の目的を果たせない。
+// 警告表示でも、5秒の表示時間を実際に表示された時点から数えられる利点がある。
+static esp_err_t request_and_wait(uint8_t request, uint32_t timeout_ms){
+    if(draw_task_handle==NULL || msg_done_sem==NULL){
+        ESP_LOGE(TAG, "display is not initialized");
+        return ESP_ERR_INVALID_STATE;
+    }
+    xSemaphoreTake(msg_done_sem, 0);// 前回タイムアウトした際の取り残しを捨てる
+    msg_request = request;
+    struct LayoutParam p = {.screen_layout=LAYOUT_NO_CHANGE, .param={0, 0, 0}};
+    notify_draw_task(p);
+    if(xSemaphoreTake(msg_done_sem, pdMS_TO_TICKS(timeout_ms))!=pdTRUE){
+        ESP_LOGE(TAG, "display request(%u) timeout", request);
+        return ESP_ERR_TIMEOUT;
+    }
+    return ESP_OK;
+}
+
+esp_err_t display_show_message(const char *line1, const char *line2, const char *line3,
+                               bool sticky, uint32_t timeout_ms){
+    const char *src[3] = {line1, line2, line3};
+    for(int i=0;i<3;++i)
+        snprintf(msg_lines[i], sizeof(msg_lines[i]), "%s", src[i]!=NULL ? src[i] : "");
+    msg_sticky = sticky;
+    return request_and_wait(MSG_REQ_SHOW, timeout_ms);
+}
+
+esp_err_t display_restore(uint32_t timeout_ms){
+    msg_sticky = false;
+    return request_and_wait(MSG_REQ_RESTORE, timeout_ms);
+}
+
+esp_err_t display_set_battery_alert(const char *text){
+    if(draw_task_handle==NULL){
+        ESP_LOGE(TAG, "display is not initialized");
+        return ESP_ERR_INVALID_STATE;
+    }
+    snprintf(alert_text, sizeof(alert_text), "%s", text!=NULL ? text : "");
+    // AP領域を描き直させる。draw_ap_modeは保持しているauto_pilot_modeから再構成するので、
+    // NULLで解除した場合は本来のSPD/RPM表示に戻る。
+    struct LayoutParam p = {.screen_layout=LAYOUT_AP_MODE, .param={0, 0, 0}};
+    notify_draw_task(p);
+    return ESP_OK;
 }
 
 esp_err_t lcd_init_draw(void){
@@ -864,6 +1017,11 @@ esp_err_t display_init(void){
         return ESP_FAIL;
     if(lcd_init_draw()!=ESP_OK)
         return ESP_FAIL;
+    msg_done_sem = xSemaphoreCreateBinaryStatic(&msg_done_sem_buf);// タスク生成より前に用意する
+    if(msg_done_sem==NULL){
+        ESP_LOGE(TAG, "xSemaphoreCreateBinaryStatic returned NULL");
+        return ESP_FAIL;
+    }
     draw_task_handle = xTaskCreateStatic(draw_loop, "draw_task", STACK_SIZE, NULL, 1, xStack, &xTaskBuffer);
     if(draw_task_handle==NULL){
         ESP_LOGE(TAG, "xTaskCreateStatic returned NULL");
