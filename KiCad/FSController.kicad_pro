@@ -1,0 +1,41 @@
+{
+  "board": {},
+  "boards": [],
+  "cvpcb": {
+    "equivalence_files": []
+  },
+  "libraries": {
+    "pinned_footprint_libs": [],
+    "pinned_symbol_libs": []
+  },
+  "meta": {
+    "filename": "FSController.kicad_pro",
+    "version": 1
+  },
+  "net_settings": {},
+  "pcbnew": {},
+  "schematic": {},
+  "sheets": [
+    [
+      "2bc5074d-7916-49e7-af56-01a762543590",
+      "Root"
+    ],
+    [
+      "8650e892-a176-4659-b579-b499a1c2c27a",
+      "power"
+    ],
+    [
+      "615d18dd-8e50-4ffa-afd6-40a01078a5e6",
+      "mcu"
+    ],
+    [
+      "92f5c3fb-f828-4360-8730-3787143c437a",
+      "inputs"
+    ],
+    [
+      "ad8bb287-dbcb-48b4-b98c-6d77f7c1d9a8",
+      "lcd"
+    ]
+  ],
+  "text_variables": {}
+}

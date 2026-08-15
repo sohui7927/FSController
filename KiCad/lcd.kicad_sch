@@ -1,0 +1,12 @@
+(kicad_sch
+	(version 20231120)
+	(generator "eeschema")
+	(generator_version "8.0")
+	(uuid "63203d69-64e1-430a-9c25-32b3bb13cab7")
+	(paper "A4")
+	(title_block
+		(title "LCD (AE-AQM1248)")
+		(company "FSController")
+	)
+	(lib_symbols)
+)

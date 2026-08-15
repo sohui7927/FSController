@@ -1,0 +1,12 @@
+(kicad_sch
+	(version 20231120)
+	(generator "eeschema")
+	(generator_version "8.0")
+	(uuid "2e4c302c-832e-4bdf-aa37-abe67081c6e0")
+	(paper "A4")
+	(title_block
+		(title "電源部(充電・ロードシェアリング・DC-DC・分圧)")
+		(company "FSController")
+	)
+	(lib_symbols)
+)

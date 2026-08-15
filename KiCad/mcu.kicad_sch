@@ -1,0 +1,12 @@
+(kicad_sch
+	(version 20231120)
+	(generator "eeschema")
+	(generator_version "8.0")
+	(uuid "74a2c7d6-a82b-48d3-bc72-b7adef8e76c1")
+	(paper "A4")
+	(title_block
+		(title "ESP32-SOLO-1 周辺(自動書き込み・書き込みヘッダ)")
+		(company "FSController")
+	)
+	(lib_symbols)
+)

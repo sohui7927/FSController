@@ -1,0 +1,165 @@
+(kicad_sch
+	(version 20231120)
+	(generator "eeschema")
+	(generator_version "8.0")
+	(uuid "2bc5074d-7916-49e7-af56-01a762543590")
+	(paper "A4")
+	(title_block
+		(title "FSController — ルート")
+		(company "FSController")
+	)
+	(lib_symbols)
+	(sheet
+		(at 38.1 38.1)
+		(size 63.5 38.1)
+		(stroke
+			(width 0)
+			(type solid)
+		)
+		(fill
+			(color 0 0 0 0.0000)
+		)
+		(uuid "8650e892-a176-4659-b579-b499a1c2c27a")
+		(property "Sheetname" "power"
+			(at 38.1 37.3876 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left bottom)
+			)
+		)
+		(property "Sheetfile" "power.kicad_sch"
+			(at 38.1 76.7876 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left top)
+			)
+		)
+		(instances
+			(project "FSController"
+				(path "/2bc5074d-7916-49e7-af56-01a762543590"
+					(page "2")
+				)
+			)
+		)
+	)
+	(sheet
+		(at 165.1 38.1)
+		(size 63.5 38.1)
+		(stroke
+			(width 0)
+			(type solid)
+		)
+		(fill
+			(color 0 0 0 0.0000)
+		)
+		(uuid "615d18dd-8e50-4ffa-afd6-40a01078a5e6")
+		(property "Sheetname" "mcu"
+			(at 165.1 37.3876 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left bottom)
+			)
+		)
+		(property "Sheetfile" "mcu.kicad_sch"
+			(at 165.1 76.7876 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left top)
+			)
+		)
+		(instances
+			(project "FSController"
+				(path "/2bc5074d-7916-49e7-af56-01a762543590"
+					(page "3")
+				)
+			)
+		)
+	)
+	(sheet
+		(at 38.1 101.6)
+		(size 63.5 38.1)
+		(stroke
+			(width 0)
+			(type solid)
+		)
+		(fill
+			(color 0 0 0 0.0000)
+		)
+		(uuid "92f5c3fb-f828-4360-8730-3787143c437a")
+		(property "Sheetname" "inputs"
+			(at 38.1 100.88759999999999 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left bottom)
+			)
+		)
+		(property "Sheetfile" "inputs.kicad_sch"
+			(at 38.1 140.2876 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left top)
+			)
+		)
+		(instances
+			(project "FSController"
+				(path "/2bc5074d-7916-49e7-af56-01a762543590"
+					(page "4")
+				)
+			)
+		)
+	)
+	(sheet
+		(at 165.1 101.6)
+		(size 63.5 38.1)
+		(stroke
+			(width 0)
+			(type solid)
+		)
+		(fill
+			(color 0 0 0 0.0000)
+		)
+		(uuid "ad8bb287-dbcb-48b4-b98c-6d77f7c1d9a8")
+		(property "Sheetname" "lcd"
+			(at 165.1 100.88759999999999 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left bottom)
+			)
+		)
+		(property "Sheetfile" "lcd.kicad_sch"
+			(at 165.1 140.2876 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left top)
+			)
+		)
+		(instances
+			(project "FSController"
+				(path "/2bc5074d-7916-49e7-af56-01a762543590"
+					(page "5")
+				)
+			)
+		)
+	)
+	(sheet_instances
+		(path "/"
+			(page "1")
+		)
+	)
+)
