@@ -72,23 +72,58 @@ $cli="C:\Program Files\KiCad\8.0\bin\kicad-cli.exe"
 あるので、書き出した `.net` と突き合わせれば配線ミスを機械的に検出できる。
 出力は `.gitignore` で除外してある。
 
-## 自作ライブラリについて
+## 標準ライブラリの棚卸し
 
-標準ライブラリは汎用部品には充実しているが、**本機の部品はほとんど該当しない。**
-秋月のモジュール類と国内向け部品が中心のため。
+KiCad 8.0.2 の標準ライブラリを実際に検索した結果。当初は「本機の部品はほとんど
+該当しない」と見込んでいたが、**自作が必要なのは5点だけ**だった。
 
-| 部品 | 対応 |
+### そのまま使えるもの
+
+| 部品 | シンボル | フットプリント |
+|---|---|---|
+| MCP73831 | `Battery_Management:MCP73831-2-OT` | `Package_TO_SOT_SMD:SOT-23-5` |
+| 2SC1815 | `Transistor_BJT:2SC1815` | `Package_TO_SOT_THT:TO-92_Inline` 他 |
+| SSM3J332R | 汎用 `Device:Q_PMOS_GDS` | `Package_TO_SOT_SMD:SOT-23` ※1 |
+| SBM245L | 汎用 `Device:D_Schottky` | `Diode_THT:D_DO-41_SOD81_*` |
+| EC12E2420801 | 汎用 `Device:RotaryEncoder` | `Rotary_Encoder:RotaryEncoder_Alps_EC12E_Vertical_H20mm` ※1 |
+| COSLAND DTS-6 | 汎用 `Switch:SW_Push` | `Button_Switch_THT:SW_PUSH_6mm` ※1 |
+| 充電ステータスLED | 汎用 `Device:LED` | `LED_THT:LED_D5.0mm` |
+| ESP32-SOLO-1 | `RF_Module:ESP32-WROOM-32` ※2 | `RF_Module:ESP32-WROOM-32` |
+| 抵抗・コンデンサ・ピンヘッダ | 汎用 | 手持ち品の実寸に合わせて選ぶ |
+
+**※1 パッド寸法・ピッチの照合が必要。** 型番が完全一致しているわけではないので、
+`../Hardware_Datasheets/` のデータシートと突き合わせてから使うこと。特にSSM3J332Rの
+パッケージは東芝呼称の「SOT-23F」で、標準のSOT-23と同一とは限らない。
+
+**※2 ESP32-SOLO-1のPIN27/28に注意。** データシートは図1(IO16/IO17)と表2(NC1/NC2)で
+矛盾しており、**実測の結果、図1が正しい**。WROOM-32のシンボルを流用する際、この2ピンが
+どう定義されているかを必ず確認すること。詳細は
+[../FSController/circuit_design.md](../FSController/circuit_design.md)「PIN27 / PIN28」を参照。
+
+### 自作が必要なもの
+
+いずれも秋月の完成品モジュールか国内向け部品。寸法は `../Hardware_Datasheets/` にある。
+
+| 部品 | 備考 |
 |---|---|
-| AE-XC9306-3V3 | 自作(8.5×7.6mm、端面スルーホール) |
-| AE-AQM1248 | 自作(変換基板付きLCD) |
-| AE-CH9102F-TYPEC-BO | 自作 |
-| SL4515N-B100K | 自作(ストローク45mm) |
-| COSLAND 1MS1 / DTS-6 | 自作 |
-| ESP32-SOLO-1 | ESP32-WROOM-32のフットプリントを流用可 |
-| MCP73831 / SSM3J332R / 2SC1815 | 標準ライブラリにある見込み(要確認) |
+| AE-XC9306-3V3 | 8.5×7.6mm、端面スルーホール |
+| AE-AQM1248 | 変換基板付きLCD |
+| AE-CH9102F-TYPEC-BO | 標準にあるのは素の `Interface_USB:CH9102F`(QFN)で、モジュールではない |
+| SL4515N-B100K | ストローク45mm。シンボルは `Device:R_Potentiometer` で代用可、フットプリントは自作 |
+| COSLAND 1MS1 | トグルSW。シンボルは `Switch:SW_SPDT` で代用可、フットプリントは自作 |
 
-寸法は `../Hardware_Datasheets/` 配下のデータシートに揃っている。
+### ★ MCP73831 は型番で充電電圧が変わる
 
-> **★ ESP32-SOLO-1のPIN27/28に注意。** データシートは図1(IO16/IO17)と表2(NC1/NC2)で
-> 矛盾しているが、**実測の結果うち図1が正しい**。標準のWROOM-32シンボルを流用する場合、
-> この2ピンの扱いを確認すること。詳細は circuit_design.md「PIN27 / PIN28」を参照。
+**KiCadは `-2` / `-3` / `-4` / `-5` の4種すべてのシンボルを持っている。**
+このサフィックスは充電の定電圧値そのもの(データシート p.4 Regulated Output Voltage)。
+
+| 型番 | VREG | 1S LiPoへの適合 |
+|---|---|---|
+| **MCP73831-2** | **4.20V** (4.168〜4.232) | **これを選ぶこと** |
+| MCP73831-3 | 4.35V | 過充電になる |
+| MCP73831-4 | 4.40V | 過充電になる |
+| MCP73831-5 | 4.50V | 過充電になる |
+
+誤って `-3` 以降を選んでも警告は出ず、**毎回の充電でセルの保護回路を作動させることに
+なる**。circuit_design.md の安全要件が「保護回路は最終防衛線であり、通常運用で作動させる
+べきではない」としている状態そのものなので、シンボル配置時に必ず確認すること。

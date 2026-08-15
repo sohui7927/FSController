@@ -10,6 +10,9 @@
 *.kicad_prl
 # フットプリント検索用のキャッシュ
 fp-info-cache
+# 編集中にKiCadが作るロックファイル(~<名前>.lck)。
+# KiCadを開いたまま git add すると紛れ込む。
+*.lck
 
 # --- バックアップ ---
 # KiCadが自動生成するバックアップzip
