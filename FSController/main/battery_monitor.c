@@ -45,8 +45,14 @@
 #define BATT_WARN_MV 3500
 #define BATT_WARN_CLEAR_MV 3600// 100mVのヒステリシス
 #define BATT_SHUTDOWN_MV 3200// design_document.md/TODO.mdの既定値
-// この範囲外は分圧回路の未実装・断線・ピン浮きとみなす
+// 妥当な読み値の範囲。上下で意味が違うので扱いも分けている(下記 battery_task 参照)。
+// 下振れ: 分圧回路の未実装・断線・ピン浮き。誤停止しうるのでラッチして保護を切る。
+// 上振れ: 分圧の上端は電池ではなく SYS_SW なので、USB接続中は約4.7Vを読む
+//   (circuit_design.md「バッテリー電圧測定」)。一時停止するだけでラッチしない。
 #define BATT_PLAUSIBLE_MIN_MV 1800
+// 満充電4.2Vに無校正時の誤差(最悪±6%)を足しても届かない値。USB接続中の実際の読み値は
+// 電源やPTCの電圧降下次第で4.1〜4.9V程度と幅があるが、この値を厳密に合わせる必要は無い。
+// 上振れと判定しそこねても、その読み値はどのしきい値より高く警告も停止も起こらないため。
 #define BATT_PLAUSIBLE_MAX_MV 4600
 
 // 状態遷移に必要な連続回数。測定周期10秒 × 6回 = 60秒。
@@ -159,6 +165,7 @@ static void battery_task(void *arg){
     uint8_t prev_percent = 0xFF;// 初回は必ずNotifyされるように、取り得ない値で初期化
     unsigned int log_count = 0;
     int warn_count = 0, clear_count = 0, shutdown_count = 0, invalid_count = 0;
+    bool paused = false;// USB接続による一時停止中。状態ではなくログの重複を抑えるためのフラグ
 #if BATTERY_SIM_ENABLE
     int sim_mv = BATTERY_SIM_START_MV;
 #endif
@@ -198,8 +205,29 @@ static void battery_task(void *arg){
         if(state==BATT_SENSOR_INVALID)
             continue;// ラッチ済み。以後は残量の通知のみ続ける
 
-        // 妥当性の判定。範囲外が続いたらセンサ異常としてラッチし、保護を無効化する。
-        if(mv<BATT_PLAUSIBLE_MIN_MV || mv>BATT_PLAUSIBLE_MAX_MV){
+        // 妥当性の判定。上振れと下振れは原因も対処も違うので分けて扱う。
+
+        // 上振れ = USB接続中。分圧の上端は電池ではなくSYS_SWなので、USBを繋ぐと
+        // 電池電圧ではなく約4.7Vを読む。充電中で過放電保護が不要な期間でもあるため、
+        // 判定を休むだけにしてラッチはしない。USBを抜けば次のサイクルで自動的に再開する。
+        if(mv>BATT_PLAUSIBLE_MAX_MV){
+            warn_count = clear_count = shutdown_count = 0;
+            invalid_count = 0;// 下振れの「連続」が切れる
+            if(!paused){
+                ESP_LOGI(TAG, "battery voltage %d mV: USB接続とみなし過放電保護を一時停止する", mv);
+                paused = true;
+                // 電池について何も言えなくなるので、残っている警告表示は消す。
+                // 充電で回復していればUSBを抜いた後もそのまま解除された状態が続き、
+                // まだ低ければTRIGGER_COUNT回(60秒)後に再び警告が出る。
+                state = BATT_OK;
+                display_set_battery_alert(NULL);
+            }
+            continue;
+        }
+
+        // 下振れ = 分圧回路の未実装・断線・ピン浮き。読み値が信用できないまま保護を
+        // 働かせると誤って停止するため、続いたらラッチして保護を無効化する。
+        if(mv<BATT_PLAUSIBLE_MIN_MV){
             warn_count = clear_count = shutdown_count = 0;
             if(++invalid_count>=SENSOR_INVALID_COUNT){
                 ESP_LOGE(TAG, "battery voltage %d mV is implausible. 分圧回路が未実装か断線している"
@@ -208,6 +236,11 @@ static void battery_task(void *arg){
                 display_set_battery_alert(NULL);
             }
             continue;
+        }
+
+        if(paused){
+            ESP_LOGI(TAG, "battery voltage %d mV: 過放電保護を再開する", mv);
+            paused = false;
         }
         invalid_count = 0;
 
@@ -238,7 +271,9 @@ static void battery_task(void *arg){
             // AP表示領域3行目の電圧を更新し続ける
             snprintf(alert, sizeof(alert), "%d.%02dV", mv/1000, (mv%1000)/10);
             display_set_battery_alert(alert);
-            // USB接続で充電が始まると電圧が上がるので、ヒステリシスを付けて解除する
+            // USB接続による上昇は手前の一時停止で処理済みなので、ここに来るのは
+            // 電池のまま電圧が戻った場合(負荷が軽くなった、サグから回復した等)。
+            // 復帰と低下を往復しないようヒステリシスを付ける。
             if(mv>=BATT_WARN_CLEAR_MV){
                 if(++clear_count>=CLEAR_COUNT){
                     ESP_LOGI(TAG, "battery recovered: %d mV", mv);

@@ -30,6 +30,20 @@ idf.py fullclean
 
 - シリアルポートは開発機では `COM6`([.vscode/settings.json](FSController/.vscode/settings.json)参照)だが、接続環境によって変わる。
 - 自動テストは無し。
+- **`export.ps1` が「ESP-IDF Python virtual environment not found」で失敗する場合。**
+  `export.ps1` は素の `python` で `tools/activate.py` を呼ぶが、`activate.py` は
+  **実行中のインタプリタのバージョンからvenv名を組み立てる**。開発機ではPATH上の
+  `python` が 3.12 で、venvは `~/.espressif/python_env/idf5.4_py3.11_env` のため、
+  存在しない `idf5.4_py3.12_env` を探しに行って失敗する。venv側のpythonを明示すればよい:
+
+  ```powershell
+  $env:IDF_PATH="C:\Users\Sohui\esp\v5.4\esp-idf"
+  $py="C:\Users\Sohui\.espressif\python_env\idf5.4_py3.11_env\Scripts\python.exe"
+  $exports = & $py "$env:IDF_PATH\tools\activate.py" --export 2>$null
+  Invoke-Expression ($exports -join "`n")
+  ```
+
+  普段のVS Code経由のビルドでは環境が整った状態から始まるため遭遇しない。
 
 ### PC側SimConnectクライアント(SimConnect_FSController/)
 
