@@ -82,6 +82,10 @@ FSController/ 配下のハードウェア設計ドキュメントは、確定事
 - [design_document.md](FSController/design_document.md) — ピン配置(確定)。バッテリー電圧測定の設計。
 - [circuit_design.md](FSController/circuit_design.md) — 回路仕様。**決定済みの仕様のみ**を記載する(型番・主要スペック・安全上重要な注意事項)。未決定の項目は「未決定」と明記する。
 - [circuit_design_notes/](FSController/circuit_design_notes/) — 検討過程(候補比較・却下案・データシートの読み解き等)をテーマ別ファイルに分離したもの。circuit_design.md の各節から該当ファイルへリンクしている。
+- [enclosure_design.md](FSController/enclosure_design.md) — 筐体と操作子の機械設計。circuit_design.md と同じく**決定済みの仕様のみ**。
+- [enclosure_design_notes/](FSController/enclosure_design_notes/) — 筐体まわりの検討過程。
+  なお `FSController/.gitignore` は `*` で全除外してから許可リストで拾う方式なので、
+  **新しいドキュメントを追加したらここに `!` 行を足すこと**(忘れると追跡されない)。
 - [LTspice/](LTspice/) — 回路シミュレーションによる検証。**テーマごとにディレクトリを分ける**(例: `LTspice/auto_program/`)。回路図(`.asc`)ではなく手書きのSPICEネットリスト(`.cir`)を主とし、検証の目的・結果の考察は各ディレクトリの `README.md` に書く。LTspiceの生成物(`.raw`等)は [LTspice/.gitignore](LTspice/.gitignore) で除外している。
 
 新しい検討を始める際は、まず circuit_design_notes/ に検討ログを書き、結論が出たら
