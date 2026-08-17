@@ -9,42 +9,9 @@
 		(company "FSController")
 	)
 	(lib_symbols)
-	(sheet
-		(at 38.1 38.1)
-		(size 63.5 38.1)
-		(stroke
-			(width 0)
-			(type solid)
-		)
-		(fill
-			(color 0 0 0 0.0000)
-		)
-		(uuid "8650e892-a176-4659-b579-b499a1c2c27a")
-		(property "Sheetname" "power"
-			(at 38.1 37.3876 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left bottom)
-			)
-		)
-		(property "Sheetfile" "power.kicad_sch"
-			(at 38.1 76.7876 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left top)
-			)
-		)
-		(instances
-			(project "FSController"
-				(path "/2bc5074d-7916-49e7-af56-01a762543590"
-					(page "2")
-				)
-			)
-		)
+	(no_connect
+		(at 101.6 63.5)
+		(uuid "fac09fef-2cfb-4a96-9df8-774180dee5e0")
 	)
 	(sheet
 		(at 165.1 38.1)
@@ -84,6 +51,53 @@
 		)
 	)
 	(sheet
+		(at 38.1 38.1)
+		(size 63.5 38.1)
+		(stroke
+			(width 0)
+			(type solid)
+		)
+		(fill
+			(color 0 0 0 0.0000)
+		)
+		(uuid "8650e892-a176-4659-b579-b499a1c2c27a")
+		(property "Sheetname" "power"
+			(at 38.1 37.3876 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left bottom)
+			)
+		)
+		(property "Sheetfile" "power.kicad_sch"
+			(at 38.1 76.7876 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left top)
+			)
+		)
+		(pin "BATT_SENSE" output
+			(at 101.6 63.5 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+			)
+			(uuid "06867eb2-32df-4c15-81f0-3e707250117a")
+		)
+		(instances
+			(project "FSController"
+				(path "/2bc5074d-7916-49e7-af56-01a762543590"
+					(page "2")
+				)
+			)
+		)
+	)
+	(sheet
 		(at 38.1 101.6)
 		(size 63.5 38.1)
 		(stroke
@@ -95,7 +109,7 @@
 		)
 		(uuid "92f5c3fb-f828-4360-8730-3787143c437a")
 		(property "Sheetname" "inputs"
-			(at 38.1 100.88759999999999 0)
+			(at 38.1 100.8876 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -132,7 +146,7 @@
 		)
 		(uuid "ad8bb287-dbcb-48b4-b98c-6d77f7c1d9a8")
 		(property "Sheetname" "lcd"
-			(at 165.1 100.88759999999999 0)
+			(at 165.1 100.8876 0)
 			(effects
 				(font
 					(size 1.27 1.27)

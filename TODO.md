@@ -53,18 +53,6 @@
    出たら、そのネットに `PWR_FLAG` を置く。コネクタ経由で入る電源(`VBAT` `SYS` `SYS_SW`
    `VUSB`)は駆動元の power_out ピンが設計内に存在しないため必要になる。
 
-   - [ ] 回路図キャプチャ: `power` シート — 置くものは以下
-         - **充電**: MCP73831-2ATI/OT、C_CHG_IN/OUT 4.7µF×2、
-           R_PROG(半固定10kΩ + 直列5.1kΩ)
-         - **充電LED**: `VUSB` → 2kΩ(1kΩ×2を直列) → LED → STAT
-         - **ロードシェアリング**: Q1 SSM3J332R(**ソース=SYS側・ドレイン=電池側**)、
-           D1 SBM245L、RPULL 10kΩ
-         - **コネクタ**: `J_BAT`(2P: `VBAT`/`GND`)、`J_PWR`(2P: `SYS`/`SYS_SW`)
-         - **DC-DC**: AE-XC9306-3V3(VIN←`SYS_SW`、VOUT→`+3V3`、G→`GND`。
-           **CE/TRIM/GND_Sには未接続フラグ `Q` を付ける**)
-         - **バルク**: 10µF + 0.1µF を `+3V3` に
-         - **バッテリー分圧**: `SYS_SW` → 10kΩ → タップ → 10kΩ → `GND`、
-           タップに100nF、タップ → 階層ラベル `BATT_SENSE`(mcuシートのIO32へ)
    - [ ] 回路図キャプチャ: `mcu` シート
    - [ ] 回路図キャプチャ: `inputs` シート
    - [ ] 回路図キャプチャ: `lcd` シート

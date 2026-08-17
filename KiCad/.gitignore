@@ -18,6 +18,8 @@ fp-info-cache
 # KiCadが自動生成するバックアップzip
 *-backups/
 _autosave-*
+# 編集中の自動保存(異常終了時の復旧用)
+\#auto_saved_files\#
 *.bak
 *-bak
 *.kicad_sch-bak
