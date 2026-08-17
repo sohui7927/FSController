@@ -54,6 +54,64 @@ LTspiceの `.cir` は1つ1つが独立した実験なので分割できた。対
 退屈な4.を挟まずに先に回すため**。回路図を描く過程で部品やピンの漏れが見つかると、
 必要なフットプリントの種類自体が変わることもある。
 
+## 階層ラベル一覧(シート間の信号)
+
+**21本。** ピン配置は [../FSController/design_document.md](../FSController/design_document.md) で
+確定済みなので、この表はそこから機械的に導いたもの。
+
+**電源系(`GND` `+3V3` `VBAT` `VUSB` `SYS` `SYS_SW`)は階層ラベルにしない。**
+電源シンボルまたはグローバルラベルで設計全体に届くため。
+
+ラベルの種別は**送出側を `Output`、受取側を `Input`** に統一する
+(`power` シートの `BATT_SENSE` が既にこの形)。
+
+| ラベル | ESP32 | PIN | Output(送出) | Input(受取) |
+|---|---|---|---|---|
+| `ENC1_A` | IO34 | 6 | inputs | mcu |
+| `ENC1_B` | IO35 | 7 | inputs | mcu |
+| `ENC2_A` | IO13 | 16 | inputs | mcu |
+| `ENC2_B` | IO15 | 23 | inputs | mcu |
+| `ENC3_A` | IO4 | 26 | inputs | mcu |
+| `ENC3_B` | IO5 | 29 | inputs | mcu |
+| `ENC4_A` | IO18 | 30 | inputs | mcu |
+| `ENC4_B` | IO19 | 31 | inputs | mcu |
+| `SW1` | IO16 | **27** | inputs | mcu |
+| `SW2` | IO33 | 9 | inputs | mcu |
+| `SW3` | IO25 | 10 | inputs | mcu |
+| `SW4` | IO26 | 11 | inputs | mcu |
+| `SW5` | IO27 | 12 | inputs | mcu |
+| `SW6` | IO14 | 13 | inputs | mcu |
+| `VR1_WIPER` | IO36 | 4 | inputs | mcu |
+| `VR2_WIPER` | IO39 | 5 | inputs | mcu |
+| `BATT_SENSE` | IO32 | 8 | **power(作成済)** | mcu |
+| `LCD_CS` | IO21 | 33 | mcu | lcd |
+| `LCD_RS` | IO2 | 24 | mcu | lcd |
+| `LCD_SCLK` | IO22 | 36 | mcu | lcd |
+| `LCD_SDI` | IO23 | 37 | mcu | lcd |
+
+LCDの4本だけ **`mcu` が送出側**で、残りは `mcu` が受取側になる。
+
+### エンコーダのRCフィルタは `inputs` シートに全部置く
+
+circuit_design.md は「GPIO直前にコンデンサを入れる」と書いているが、これは
+**基板レイアウト時の物理的な配置の話**であって、回路図をどのシートに描くかとは別。
+プルアップ10kΩ・直列10kΩ・0.01µFの3点とも `inputs` に置き、
+**フィルタ後の信号を階層ラベルで渡す**方が、入力の処理を1シートが持てて分かりやすい。
+
+> **レイアウト時の注意**: 0.01µFはESP32のピン近傍に配置すること。
+> どのシートに描いたかに関わらず、これは守る必要がある。
+
+### `mcu` シート内で完結する信号(階層ラベル不要)
+
+EN、IO0、TXD0(IO1)、RXD0(IO3)、DTR、RTS。いずれも自動書き込み回路・
+書き込みヘッダ・USB-UARTモジュールが同じシートにあるため。
+
+### 未接続にするESP32のピン
+
+PIN14(IO12、Strapping Pin)、PIN17〜22(SD0〜SD3/CLK/CMD、内蔵フラッシュ用)、
+PIN28(IO17、空きGPIO)、PIN32(NC)。シンボルがこれらを持つ場合は
+未接続フラグ(`Q`)を付けないとERCが警告する。
+
 ## コマンドラインでの検査
 
 `kicad-cli` はPATHに入っていないのでフルパスで呼ぶ。
