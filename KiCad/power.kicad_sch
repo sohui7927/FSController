@@ -1847,24 +1847,6 @@
 		(uuid "4c1e0029-e35c-4145-ac34-d13fb39d4ebc")
 	)
 	(junction
-		(at 181.61 120.65)
-		(diameter 0)
-		(color 0 0 0 0)
-		(uuid "539e7a9e-7d50-4a6e-910e-c0dbd01727c2")
-	)
-	(junction
-		(at 193.04 120.65)
-		(diameter 0)
-		(color 0 0 0 0)
-		(uuid "6465697c-8198-4e9e-a9ee-cb8bebf86235")
-	)
-	(junction
-		(at 187.96 130.81)
-		(diameter 0)
-		(color 0 0 0 0)
-		(uuid "801ea742-5a70-43fc-899a-3d54919d8212")
-	)
-	(junction
 		(at 182.88 46.99)
 		(diameter 0)
 		(color 0 0 0 0)
@@ -1881,12 +1863,6 @@
 		(diameter 0)
 		(color 0 0 0 0)
 		(uuid "b46bbdf9-4f3b-4f0b-a26c-fdfd4a50a497")
-	)
-	(junction
-		(at 82.55 54.61)
-		(diameter 0)
-		(color 0 0 0 0)
-		(uuid "bcf1653f-084f-4580-a068-850119b1d59d")
 	)
 	(junction
 		(at 191.77 66.04)
@@ -1953,16 +1929,6 @@
 			(type default)
 		)
 		(uuid "077c95cc-7470-493a-b16f-0852b9e0a831")
-	)
-	(wire
-		(pts
-			(xy 199.39 118.11) (xy 199.39 120.65)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "0f69426e-63e6-4fd1-bdea-f6012211e60c")
 	)
 	(wire
 		(pts
@@ -2056,16 +2022,6 @@
 	)
 	(wire
 		(pts
-			(xy 193.04 129.54) (xy 193.04 130.81)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "3ba5adc3-bec1-4fed-bb51-ede8daf6754c")
-	)
-	(wire
-		(pts
 			(xy 68.58 73.66) (xy 72.39 73.66)
 		)
 		(stroke
@@ -2083,16 +2039,6 @@
 			(type default)
 		)
 		(uuid "403d8292-8152-4c08-acdb-a3eae5aa30a5")
-	)
-	(wire
-		(pts
-			(xy 181.61 121.92) (xy 181.61 120.65)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "453d593b-54a8-4de0-b3ed-0d4d899e173b")
 	)
 	(wire
 		(pts
@@ -2133,16 +2079,6 @@
 			(type default)
 		)
 		(uuid "594f7ce8-f3c9-481f-9859-ab7ea90a22af")
-	)
-	(wire
-		(pts
-			(xy 187.96 130.81) (xy 187.96 132.08)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "5f5d1b78-8c0f-47f0-b47c-12a26abfc9aa")
 	)
 	(wire
 		(pts
@@ -2196,6 +2132,16 @@
 	)
 	(wire
 		(pts
+			(xy 179.07 120.65) (xy 177.8 120.65)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "760b95a2-42a0-4a9c-8274-231d1e31b9f9")
+	)
+	(wire
+		(pts
 			(xy 191.77 66.04) (xy 194.31 66.04)
 		)
 		(stroke
@@ -2203,16 +2149,6 @@
 			(type default)
 		)
 		(uuid "7c939665-d144-47b4-a905-4eaf0c27e9e7")
-	)
-	(wire
-		(pts
-			(xy 181.61 129.54) (xy 181.61 130.81)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "7f1b0fb1-6462-46e4-b03d-53270e15aa47")
 	)
 	(wire
 		(pts
@@ -2306,16 +2242,6 @@
 	)
 	(wire
 		(pts
-			(xy 177.8 120.65) (xy 181.61 120.65)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "9d269deb-01aa-49bd-a1a4-7e48cba9a8df")
-	)
-	(wire
-		(pts
 			(xy 154.94 120.65) (xy 156.21 120.65)
 		)
 		(stroke
@@ -2326,13 +2252,13 @@
 	)
 	(wire
 		(pts
-			(xy 181.61 130.81) (xy 187.96 130.81)
+			(xy 179.07 119.38) (xy 179.07 120.65)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "ad2806fb-4774-4f7a-940c-0ea69d2f90e7")
+		(uuid "ad2bdcb6-b999-4bd5-99fb-38c9cb1b19c4")
 	)
 	(wire
 		(pts
@@ -2406,26 +2332,6 @@
 	)
 	(wire
 		(pts
-			(xy 193.04 120.65) (xy 199.39 120.65)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "d10ac5c5-2dbf-4b5e-b612-6a21b75b29df")
-	)
-	(wire
-		(pts
-			(xy 187.96 130.81) (xy 193.04 130.81)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "d1ff1414-0273-4c88-af1d-3bde325f4593")
-	)
-	(wire
-		(pts
 			(xy 68.58 76.2) (xy 68.58 73.66)
 		)
 		(stroke
@@ -2433,16 +2339,6 @@
 			(type default)
 		)
 		(uuid "debe16cf-1822-4da2-94fd-590f1b38831f")
-	)
-	(wire
-		(pts
-			(xy 193.04 120.65) (xy 193.04 121.92)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "dfa4acfb-41dc-489c-a79c-ffd7a5744963")
 	)
 	(wire
 		(pts
@@ -2463,16 +2359,6 @@
 			(type default)
 		)
 		(uuid "eaac26c2-3660-4fd4-9a48-1661e3106f2e")
-	)
-	(wire
-		(pts
-			(xy 181.61 120.65) (xy 193.04 120.65)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "ec0679d4-058f-4176-9dc3-ff863e2bb493")
 	)
 	(wire
 		(pts
@@ -2767,76 +2653,6 @@
 			(justify left)
 		)
 		(uuid "389a1e29-94fa-4e89-b0d8-74774abcb3be")
-	)
-	(symbol
-		(lib_id "Device:C")
-		(at 193.04 125.73 0)
-		(unit 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(dnp no)
-		(fields_autoplaced yes)
-		(uuid "05449392-ee41-419f-a8c8-f8dd29de2445")
-		(property "Reference" "C4"
-			(at 196.85 124.4599 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Value" "0.1u"
-			(at 196.85 126.9999 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Footprint" ""
-			(at 194.0052 129.54 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(hide yes)
-			)
-		)
-		(property "Datasheet" "~"
-			(at 193.04 125.73 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(hide yes)
-			)
-		)
-		(property "Description" "Unpolarized capacitor"
-			(at 193.04 125.73 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(hide yes)
-			)
-		)
-		(pin "1"
-			(uuid "981bb398-ce81-4e61-9481-75037e299b1d")
-		)
-		(pin "2"
-			(uuid "43569ba1-e278-4135-9a4f-83717f1b834b")
-		)
-		(instances
-			(project "FSController"
-				(path "/2bc5074d-7916-49e7-af56-01a762543590/8650e892-a176-4659-b579-b499a1c2c27a"
-					(reference "C4")
-					(unit 1)
-				)
-			)
-		)
 	)
 	(symbol
 		(lib_id "power:GND")
@@ -3241,72 +3057,6 @@
 			(project "FSController"
 				(path "/2bc5074d-7916-49e7-af56-01a762543590/8650e892-a176-4659-b579-b499a1c2c27a"
 					(reference "C5")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(symbol
-		(lib_id "power:PWR_FLAG")
-		(at 82.55 54.61 0)
-		(unit 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(dnp no)
-		(fields_autoplaced yes)
-		(uuid "2d318dd5-3de5-426c-89f4-608d832e26be")
-		(property "Reference" "#FLG01"
-			(at 82.55 52.705 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(hide yes)
-			)
-		)
-		(property "Value" "PWR_FLAG"
-			(at 82.55 49.53 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Footprint" ""
-			(at 82.55 54.61 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(hide yes)
-			)
-		)
-		(property "Datasheet" "~"
-			(at 82.55 54.61 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(hide yes)
-			)
-		)
-		(property "Description" "Special symbol for telling ERC where power comes from"
-			(at 82.55 54.61 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(hide yes)
-			)
-		)
-		(pin "1"
-			(uuid "21b85c81-4ce0-4742-bec8-88a30a58a202")
-		)
-		(instances
-			(project "FSController"
-				(path "/2bc5074d-7916-49e7-af56-01a762543590/8650e892-a176-4659-b579-b499a1c2c27a"
-					(reference "#FLG01")
 					(unit 1)
 				)
 			)
@@ -3719,72 +3469,6 @@
 	)
 	(symbol
 		(lib_id "power:GND")
-		(at 187.96 132.08 0)
-		(unit 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(dnp no)
-		(fields_autoplaced yes)
-		(uuid "676cb175-7909-4ac7-8317-fdce22925643")
-		(property "Reference" "#PWR09"
-			(at 187.96 138.43 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(hide yes)
-			)
-		)
-		(property "Value" "GND"
-			(at 187.96 137.16 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Footprint" ""
-			(at 187.96 132.08 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(hide yes)
-			)
-		)
-		(property "Datasheet" ""
-			(at 187.96 132.08 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(hide yes)
-			)
-		)
-		(property "Description" "Power symbol creates a global label with name \"GND\" , ground"
-			(at 187.96 132.08 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(hide yes)
-			)
-		)
-		(pin "1"
-			(uuid "dd39c68e-c2b6-4761-975e-9394954eca7d")
-		)
-		(instances
-			(project "FSController"
-				(path "/2bc5074d-7916-49e7-af56-01a762543590/8650e892-a176-4659-b579-b499a1c2c27a"
-					(reference "#PWR09")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(symbol
-		(lib_id "power:GND")
 		(at 165.1 133.35 0)
 		(unit 1)
 		(exclude_from_sim no)
@@ -3922,7 +3606,7 @@
 	)
 	(symbol
 		(lib_id "power:+3.3V")
-		(at 199.39 118.11 0)
+		(at 179.07 119.38 0)
 		(unit 1)
 		(exclude_from_sim no)
 		(in_bom yes)
@@ -3931,7 +3615,7 @@
 		(fields_autoplaced yes)
 		(uuid "90eca8af-f27e-4cc5-8ef7-adc154e73cec")
 		(property "Reference" "#PWR08"
-			(at 199.39 121.92 0)
+			(at 179.07 123.19 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -3940,7 +3624,7 @@
 			)
 		)
 		(property "Value" "+3.3V"
-			(at 199.39 113.03 0)
+			(at 179.07 114.3 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -3948,7 +3632,7 @@
 			)
 		)
 		(property "Footprint" ""
-			(at 199.39 118.11 0)
+			(at 179.07 119.38 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -3957,7 +3641,7 @@
 			)
 		)
 		(property "Datasheet" ""
-			(at 199.39 118.11 0)
+			(at 179.07 119.38 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -3966,7 +3650,7 @@
 			)
 		)
 		(property "Description" "Power symbol creates a global label with name \"+3.3V\""
-			(at 199.39 118.11 0)
+			(at 179.07 119.38 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -3981,76 +3665,6 @@
 			(project "FSController"
 				(path "/2bc5074d-7916-49e7-af56-01a762543590/8650e892-a176-4659-b579-b499a1c2c27a"
 					(reference "#PWR08")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(symbol
-		(lib_id "Device:C")
-		(at 181.61 125.73 0)
-		(unit 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(dnp no)
-		(fields_autoplaced yes)
-		(uuid "9a9ec2a3-9ac2-4517-b002-10144b376f23")
-		(property "Reference" "C3"
-			(at 185.42 124.4599 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Value" "10u"
-			(at 185.42 126.9999 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Footprint" ""
-			(at 182.5752 129.54 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(hide yes)
-			)
-		)
-		(property "Datasheet" "~"
-			(at 181.61 125.73 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(hide yes)
-			)
-		)
-		(property "Description" "Unpolarized capacitor"
-			(at 181.61 125.73 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(hide yes)
-			)
-		)
-		(pin "1"
-			(uuid "e712b3a0-fd77-4960-8fec-f27facd4afe9")
-		)
-		(pin "2"
-			(uuid "5d0629eb-72a1-4562-8e36-89dc117d343f")
-		)
-		(instances
-			(project "FSController"
-				(path "/2bc5074d-7916-49e7-af56-01a762543590/8650e892-a176-4659-b579-b499a1c2c27a"
-					(reference "C3")
 					(unit 1)
 				)
 			)
