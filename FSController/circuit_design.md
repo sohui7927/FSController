@@ -412,15 +412,20 @@ GPIO-GND間0.01µF(10nF)。詳細は下記「ロータリーエンコーダ (×4
 ピッチ変換基板に以下が実装済みのため、**LCD周りに追加の抵抗・コンデンサは要らない**。
 
 - R1, R2 = 10kΩ … /CS と /RESET のプルアップ
-- C1～C9 = 1µF … ST7565Rの内部昇圧回路用(V0～V4, VOUT, C1±, C2±)
+- **C1 = 1µF … VDD-GND間のバイパス**
+- C2～C9 = 1µF … ST7565Rの昇圧回路とLCDバイアス用
+  (C2=VOUT、C3=C1±、C4=C2±のフライングキャパシタ、C5～C9=V1～V4とV0)
 
 AQM1248A-RN単体で買った場合はこれらを自前で付ける必要があるが、本機はセット品を使うため不要。
+
+**VDDのパスコンを本体基板側に追加する必要はない。** C1が既にLCDのVDDピン直下にある。
+本体基板に置いてもケーブルとコネクタを挟んだ反対側になり、負荷1mAに対しては効果が無い。
 
 ### ピンヘッダ(2.54mmピッチ 7ピン)
 
 | ピン | 信号 | 接続先 |
 |---|---|---|
-| 1 | VDD | +3V3 (直近に0.1µFのデカップリングを追加) |
+| 1 | VDD | `+3V3`。**パスコンは不要**(変換基板のC1=1µFが直下にある) |
 | 2 | /CS | ESP32 IO21 (PIN33) |
 | 3 | /RESET | **未接続でよい**。変換基板上の10kΩでプルアップ済み |
 | 4 | RS | ESP32 IO2 (PIN24) |
@@ -708,7 +713,7 @@ GPIO直前にコンデンサを入れる。A相・B相それぞれに上記の�
 | ロータリーエンコーダ | アルプスアルパイン EC12E2420801 | 4 | [手持ち品](https://akizukidenshi.com/catalog/g/g106357/) | 12mm絶縁軸、24クリック/24パルス、コモンGND |
 | タクトスイッチ | COSLAND DTS-6シリーズ (例: DTS-63-F-N-V) | 6 | 手持ち品[(赤)](https://akizukidenshi.com/catalog/g/g103646/) [(水色)](https://akizukidenshi.com/catalog/g/g103649/) [(白)](https://akizukidenshi.com/catalog/g/g103648/) [(緑)](https://akizukidenshi.com/catalog/g/g103651/) [(黒)](https://akizukidenshi.com/catalog/g/g103647/) | 6×6mm。**操作力・ステム色で複数バリエーションを使う予定のため、型番はシリーズ止まりにしてある**(フットプリントは共通) |
 | スライドボリューム | SL4515N-B100K,L-45C | 2 | [手持ち品](https://akizukidenshi.com/catalog/g/g109240/) | 100kΩ・Bカーブ(直線)、ストローク45mm |
-| コンデンサ 0.1µF | 村田 RPEF11H104Z2P1A01B (0.1µF/50V/**F特性**、リード品、ピッチ2.5mm) | 3 | [手持ち品](https://akizukidenshi.com/catalog/g/g100090/) | バッテリー分圧、LCD VDD、ESP32 3V3。**X7R品ではなくF特性(高誘電率系)**だが本機の条件では許容(下記) |
+| コンデンサ 0.1µF | 村田 RPEF11H104Z2P1A01B (0.1µF/50V/**F特性**、リード品、ピッチ2.5mm) | 2 | [手持ち品](https://akizukidenshi.com/catalog/g/g100090/) | バッテリー分圧、ESP32 3V3(LCDは変換基板にC1=1µFがあるため不要)。**X7R品ではなくF特性(高誘電率系)**だが本機の条件では許容(下記) |
 | コンデンサ 1µF | 村田 RDER71H105K2K1H03B (1µF/50V/X7R、リード品) | 1 | [秋月 g108150](https://akizukidenshi.com/catalog/g/g108150/) | EN-GND間。**0.1µFでは自動書き込みのマージンが不足する**(LTspice/auto_program/README.md参照)。公差・温度特性を最悪側に見ても許容間隔は10.6msあり十分 |
 | コンデンサ 0.01µF(10nF) | 村田 RDER71H103K0K1H03B (10nF/50V/X7R、リード品) | 8 | [秋月 g108138](https://akizukidenshi.com/catalog/g/g108138/) | エンコーダA/B相フィルタ(EC12E2420801データシート記載回路例) |
 | コンデンサ 10µF | 村田 RDEC71H106K3K1H03B (10µF/50V/X7S、リード品) | 1 | [秋月 g131585](https://akizukidenshi.com/catalog/g/g131585/) | ESP32 3V3直近のバルク(送信ピーク用)。**電解コンデンサは不可**(理由は「1. 電源部」の「電源部のその他の要素」参照)。DCバイアス特性は3.3Vでほぼ低下無し、ESRは約30mΩ@100kHz〜1MHz |
