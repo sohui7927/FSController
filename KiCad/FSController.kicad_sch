@@ -10,92 +10,190 @@
 	)
 	(lib_symbols)
 	(no_connect
-		(at 165.1 58.42)
-		(uuid "05d36f44-678b-4eca-9c80-1dd5eff9480e")
+		(at 165.1 59.69)
+		(uuid "20ff663d-a99b-4b68-8722-fd4546a72048")
 	)
 	(no_connect
-		(at 207.01 76.2)
-		(uuid "0afe54f5-a1db-47d7-a047-e65442f9eaff")
+		(at 165.1 62.23)
+		(uuid "cdc3a08a-58d4-4310-b326-0f4097eb2cb3")
 	)
 	(no_connect
-		(at 165.1 50.8)
-		(uuid "0e1c8f7a-0972-49fc-83b1-3010b3785f2e")
+		(at 165.1 57.15)
+		(uuid "f4159b8a-3d61-488b-9d99-f5096852645a")
 	)
 	(no_connect
-		(at 165.1 73.66)
-		(uuid "0ef7ca49-f8b4-478b-a7a5-afc8925e05ad")
+		(at 165.1 64.77)
+		(uuid "f9f1526c-0bec-40ea-b4b0-2960528738c5")
 	)
-	(no_connect
-		(at 182.88 76.2)
-		(uuid "1d39ddab-c5e8-4833-b22e-4551c714c083")
+	(wire
+		(pts
+			(xy 208.28 76.2) (xy 208.28 97.79)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "10d6d9eb-c9e5-41b6-963b-a198b4385301")
 	)
-	(no_connect
-		(at 165.1 60.96)
-		(uuid "216f68c7-c4f1-4c3f-8506-a968b075740a")
+	(wire
+		(pts
+			(xy 195.58 76.2) (xy 195.58 97.79)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "21ed45ef-2938-449e-9b93-36c8d3aa6ab3")
 	)
-	(no_connect
-		(at 165.1 45.72)
-		(uuid "34215de8-1682-431c-b40b-7e298168fe82")
+	(wire
+		(pts
+			(xy 101.6 45.72) (xy 165.1 45.72)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "40fefebb-81c7-4d32-8770-5a442bf23a4b")
 	)
-	(no_connect
-		(at 165.1 71.12)
-		(uuid "4187720a-581d-4a1b-a233-4b06cf447e4e")
+	(wire
+		(pts
+			(xy 210.82 76.2) (xy 210.82 97.79)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "53186eb8-6751-41ee-8108-3ad3d5e11552")
 	)
-	(no_connect
-		(at 180.34 76.2)
-		(uuid "495d1120-f55b-4079-8b53-8dc1de196b3d")
+	(wire
+		(pts
+			(xy 200.66 76.2) (xy 200.66 97.79)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "65991c24-4af0-411c-8ac7-8eb4f779f78b")
 	)
-	(no_connect
-		(at 201.93 76.2)
-		(uuid "82161bd8-ff67-4b0e-ac3c-0103661db396")
+	(wire
+		(pts
+			(xy 175.26 76.2) (xy 175.26 97.79)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "8740561d-3828-4871-93c8-a6f014fa61ac")
 	)
-	(no_connect
-		(at 199.39 76.2)
-		(uuid "825c47f7-b6cd-48f8-9dbc-782c9db8bb71")
+	(wire
+		(pts
+			(xy 203.2 76.2) (xy 203.2 97.79)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "8f1c87df-924e-4d87-b587-8173339aea3f")
 	)
-	(no_connect
-		(at 165.1 63.5)
-		(uuid "8413102c-3a9f-442c-9844-c81d02dd17fc")
+	(wire
+		(pts
+			(xy 193.04 76.2) (xy 193.04 97.79)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "93655e58-1d18-4752-b686-2c87b92acb8d")
 	)
-	(no_connect
-		(at 101.6 45.72)
-		(uuid "895db568-f650-4a1b-bd50-57bca71d0d1d")
+	(wire
+		(pts
+			(xy 190.5 76.2) (xy 190.5 97.79)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "9e6a901d-5205-4f68-b3ab-5a7d22fdb250")
 	)
-	(no_connect
-		(at 185.42 76.2)
-		(uuid "9868679b-d144-43ca-9184-7e5c8fc43926")
+	(wire
+		(pts
+			(xy 177.8 76.2) (xy 177.8 97.79)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "9fe91f21-0d90-4da6-adc7-ea006fd2144e")
 	)
-	(no_connect
-		(at 190.5 76.2)
-		(uuid "a5bea78a-4af5-47d7-bb2b-5e4bea29811f")
+	(wire
+		(pts
+			(xy 187.96 76.2) (xy 187.96 97.79)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "d4a7a6c8-889a-4b91-b466-631b7971fecf")
 	)
-	(no_connect
-		(at 165.1 68.58)
-		(uuid "af8d2d6f-0971-4c3b-8d44-191bb5a51f91")
+	(wire
+		(pts
+			(xy 185.42 76.2) (xy 185.42 97.79)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "dee5c773-1163-4eab-b2fe-445b8a1a0548")
 	)
-	(no_connect
-		(at 193.04 76.2)
-		(uuid "b8acf5ed-b4cb-449e-afd6-2e4dd3fb7911")
+	(wire
+		(pts
+			(xy 180.34 76.2) (xy 180.34 97.79)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "e6b9ddf9-727a-4797-a3f7-c40471df538b")
 	)
-	(no_connect
-		(at 165.1 55.88)
-		(uuid "b8f8f3a4-8320-44b7-bc5b-64b3041543e1")
+	(wire
+		(pts
+			(xy 213.36 76.2) (xy 213.36 97.79)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "faac95a6-0a4b-46e0-8cb3-be2d28b86540")
 	)
-	(no_connect
-		(at 165.1 53.34)
-		(uuid "c2b4f908-5fb5-4fde-a958-061c379d691f")
+	(wire
+		(pts
+			(xy 182.88 76.2) (xy 182.88 97.79)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "fe541aa4-7b20-4d00-b854-2373499bd0d1")
 	)
-	(no_connect
-		(at 204.47 76.2)
-		(uuid "ca5cdc5a-f14a-423c-9d2c-4297aba52e0e")
+	(wire
+		(pts
+			(xy 198.12 76.2) (xy 198.12 97.79)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "fef6b513-a89d-45bc-b327-b253d21dc76f")
 	)
-	(no_connect
-		(at 165.1 66.04)
-		(uuid "ce9d92ac-bd7f-41de-9de7-9cd610d30f65")
-	)
-	(no_connect
-		(at 187.96 76.2)
-		(uuid "ef3e7a2d-0018-44c5-887d-7b7f5dfb46cf")
+	(wire
+		(pts
+			(xy 205.74 76.2) (xy 205.74 97.79)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "fefdc5cc-0aee-4caf-9bc3-f292d41632ab")
 	)
 	(sheet
 		(at 165.1 38.1)
@@ -118,7 +216,7 @@
 			)
 		)
 		(property "Sheetfile" "mcu.kicad_sch"
-			(at 210.058 76.962 0)
+			(at 229.87 74.676 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -127,7 +225,7 @@
 			)
 		)
 		(pin "LCD_RS" output
-			(at 201.93 76.2 270)
+			(at 165.1 59.69 180)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -137,7 +235,7 @@
 			(uuid "328520d5-59ea-4cc5-86d3-ed1be0b37bfc")
 		)
 		(pin "VR2_WIPER" input
-			(at 165.1 73.66 180)
+			(at 198.12 76.2 270)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -147,7 +245,7 @@
 			(uuid "afc49da6-4c6e-48b9-b333-0da513324fe2")
 		)
 		(pin "VR1_WIPER" input
-			(at 165.1 71.12 180)
+			(at 195.58 76.2 270)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -157,7 +255,7 @@
 			(uuid "b4f53861-8f18-41c3-a525-17b96696d89a")
 		)
 		(pin "ENC2_B" input
-			(at 165.1 58.42 180)
+			(at 182.88 76.2 270)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -167,7 +265,7 @@
 			(uuid "599ed036-98ae-400e-aa45-e5f028e4cd20")
 		)
 		(pin "ENC3_B" input
-			(at 165.1 63.5 180)
+			(at 187.96 76.2 270)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -177,7 +275,7 @@
 			(uuid "df2b2c4d-0557-4e03-81f2-90411a0403c3")
 		)
 		(pin "SW1" input
-			(at 180.34 76.2 270)
+			(at 200.66 76.2 270)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -187,7 +285,7 @@
 			(uuid "05d1dca2-b28a-4c04-bbf5-11ded0016828")
 		)
 		(pin "SW6" input
-			(at 193.04 76.2 270)
+			(at 213.36 76.2 270)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -197,7 +295,7 @@
 			(uuid "a56c42a6-ca7d-4827-86a9-063fdc49523b")
 		)
 		(pin "ENC2_A" input
-			(at 165.1 55.88 180)
+			(at 180.34 76.2 270)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -207,7 +305,7 @@
 			(uuid "9f7923cc-a128-4e25-b026-a10ba235cf97")
 		)
 		(pin "ENC3_A" input
-			(at 165.1 60.96 180)
+			(at 185.42 76.2 270)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -217,7 +315,7 @@
 			(uuid "af8ab9ad-b720-49f2-b0ee-2a53b4bb0d2c")
 		)
 		(pin "SW3" input
-			(at 185.42 76.2 270)
+			(at 205.74 76.2 270)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -227,7 +325,7 @@
 			(uuid "097e1f87-08d5-4e2e-9546-44e8c1b05644")
 		)
 		(pin "SW4" input
-			(at 187.96 76.2 270)
+			(at 208.28 76.2 270)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -237,7 +335,7 @@
 			(uuid "57d2bb59-9c35-45b5-bb05-1a20782d828a")
 		)
 		(pin "SW5" input
-			(at 190.5 76.2 270)
+			(at 210.82 76.2 270)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -247,7 +345,7 @@
 			(uuid "8d959c7a-cd14-40f8-93a8-484887d287f7")
 		)
 		(pin "ENC1_A" input
-			(at 165.1 50.8 180)
+			(at 175.26 76.2 270)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -257,7 +355,7 @@
 			(uuid "b3c39a8e-75b3-401b-b470-a9abcaf9a230")
 		)
 		(pin "ENC1_B" input
-			(at 165.1 53.34 180)
+			(at 177.8 76.2 270)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -267,7 +365,7 @@
 			(uuid "ce3c84d2-1706-49af-bbf6-5b48d46c1945")
 		)
 		(pin "SW2" input
-			(at 182.88 76.2 270)
+			(at 203.2 76.2 270)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -287,7 +385,7 @@
 			(uuid "78f6b0a4-f6e1-4b45-b4d7-a0178705e838")
 		)
 		(pin "ENC4_A" input
-			(at 165.1 66.04 180)
+			(at 190.5 76.2 270)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -297,7 +395,7 @@
 			(uuid "469f32fa-0618-4d71-9e1c-bc2594e63e6d")
 		)
 		(pin "ENC4_B" input
-			(at 165.1 68.58 180)
+			(at 193.04 76.2 270)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -307,7 +405,7 @@
 			(uuid "b9687e14-e946-4d43-b3dc-e4f1b6d4aca7")
 		)
 		(pin "LCD_CS" output
-			(at 199.39 76.2 270)
+			(at 165.1 57.15 180)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -317,7 +415,7 @@
 			(uuid "9816315a-b706-4e1a-aac9-1650b5aeda63")
 		)
 		(pin "LCD_SCLK" output
-			(at 204.47 76.2 270)
+			(at 165.1 62.23 180)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -327,7 +425,7 @@
 			(uuid "5638c6ce-5277-46b6-ab49-096488429349")
 		)
 		(pin "LCD_SDI" output
-			(at 207.01 76.2 270)
+			(at 165.1 64.77 180)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -392,7 +490,7 @@
 		)
 	)
 	(sheet
-		(at 38.1 101.6)
+		(at 165.1 97.79)
 		(size 63.5 38.1)
 		(stroke
 			(width 0)
@@ -403,7 +501,7 @@
 		)
 		(uuid "92f5c3fb-f828-4360-8730-3787143c437a")
 		(property "Sheetname" "inputs"
-			(at 38.1 100.8876 0)
+			(at 165.1 97.0776 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -412,13 +510,173 @@
 			)
 		)
 		(property "Sheetfile" "inputs.kicad_sch"
-			(at 38.1 140.2876 0)
+			(at 165.1 136.4776 0)
 			(effects
 				(font
 					(size 1.27 1.27)
 				)
 				(justify left top)
 			)
+		)
+		(pin "ENC1_B" output
+			(at 177.8 97.79 90)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+			)
+			(uuid "1934707f-f054-4ae7-ab24-d5e802f2a6b1")
+		)
+		(pin "ENC2_A" output
+			(at 180.34 97.79 90)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+			)
+			(uuid "a6ddae7f-c4f9-4bf8-aaf3-1ac0b1a513f4")
+		)
+		(pin "ENC1_A" output
+			(at 175.26 97.79 90)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+			)
+			(uuid "13675fd6-c016-4e33-bfa3-c04b849fda8f")
+		)
+		(pin "ENC3_B" output
+			(at 187.96 97.79 90)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+			)
+			(uuid "f0ef6506-70e8-4531-ad7d-21fffb288330")
+		)
+		(pin "ENC3_A" output
+			(at 185.42 97.79 90)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+			)
+			(uuid "ab4569ac-42bf-463f-9fbc-682085b0c2c7")
+		)
+		(pin "VR1_WIPER" output
+			(at 195.58 97.79 90)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+			)
+			(uuid "2cd2586e-c6fb-4bfe-b00a-318ea8326450")
+		)
+		(pin "ENC2_B" output
+			(at 182.88 97.79 90)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+			)
+			(uuid "b6a003d3-1f4f-413d-92fb-87e086ffc761")
+		)
+		(pin "SW2" output
+			(at 203.2 97.79 90)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+			)
+			(uuid "afb664d1-fdd5-4346-a838-a4b6211759ab")
+		)
+		(pin "SW3" output
+			(at 205.74 97.79 90)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+			)
+			(uuid "e42ebed4-faf1-4a86-8f28-e1aee944f740")
+		)
+		(pin "SW4" output
+			(at 208.28 97.79 90)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+			)
+			(uuid "a4255555-7283-4ff1-b9d9-34eeff210e4a")
+		)
+		(pin "SW5" output
+			(at 210.82 97.79 90)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+			)
+			(uuid "00485290-e78f-4a55-92c8-16a6e34c4512")
+		)
+		(pin "VR2_WIPER" output
+			(at 198.12 97.79 90)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+			)
+			(uuid "21566218-fb2f-4666-8b75-515fd59b228f")
+		)
+		(pin "ENC4_B" output
+			(at 193.04 97.79 90)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+			)
+			(uuid "3883698f-d942-445a-bbfb-25a5ce8d0fc2")
+		)
+		(pin "SW6" output
+			(at 213.36 97.79 90)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+			)
+			(uuid "34faef49-a5e7-41fa-9c78-2c5df374aa90")
+		)
+		(pin "SW1" output
+			(at 200.66 97.79 90)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+			)
+			(uuid "7c35c6f3-f6a5-4655-bcc5-1bfb6a46e75f")
+		)
+		(pin "ENC4_A" output
+			(at 190.5 97.79 90)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+			)
+			(uuid "79b89079-8789-4363-ac70-fcc1903c8e34")
 		)
 		(instances
 			(project "FSController"
@@ -429,7 +687,7 @@
 		)
 	)
 	(sheet
-		(at 165.1 101.6)
+		(at 38.1 96.52)
 		(size 63.5 38.1)
 		(stroke
 			(width 0)
@@ -440,7 +698,7 @@
 		)
 		(uuid "ad8bb287-dbcb-48b4-b98c-6d77f7c1d9a8")
 		(property "Sheetname" "lcd"
-			(at 165.1 100.8876 0)
+			(at 38.1 95.8076 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -449,7 +707,7 @@
 			)
 		)
 		(property "Sheetfile" "lcd.kicad_sch"
-			(at 165.1 140.2876 0)
+			(at 38.1 135.2076 0)
 			(effects
 				(font
 					(size 1.27 1.27)
