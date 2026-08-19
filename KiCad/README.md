@@ -24,9 +24,8 @@ LTspiceの `.cir` は1つ1つが独立した実験なので分割できた。対
 |---|---|---|
 | `FSController.kicad_sch` | ルート。シートの箱と箱の間の結線のみ | ブロック図 |
 | `power.kicad_sch` | MCP73831、ロードシェアリング、XC9306、電源SW、バッテリー分圧、充電LED | 1. 電源部 / 5. バッテリー電圧測定 |
-| `mcu.kicad_sch` | ESP32-SOLO-1、EN周辺、自動書き込み回路、書き込みヘッダ | 2. ESP32-SOLO-1 周辺 |
+| `mcu.kicad_sch` | ESP32-SOLO-1、EN周辺、自動書き込み回路、書き込みヘッダ、LCDコネクタ | 2. ESP32-SOLO-1 周辺 / 4. LCD |
 | `inputs.kicad_sch` | エンコーダ×4 + RCフィルタ、ボタン×6、スライドVR×2 | 3. 入力部 |
-| `lcd.kicad_sch` | AE-AQM1248 | 4. LCD |
 | `FSController.kicad_pcb` | 基板(レイアウト着手時に作成) | — |
 | `FSController.kicad_sym` | 自作シンボル | — |
 | `FSController.pretty/` | 自作フットプリント | — |
@@ -56,7 +55,7 @@ LTspiceの `.cir` は1つ1つが独立した実験なので分割できた。対
 
 ## 階層ラベル一覧(シート間の信号)
 
-**21本。** ピン配置は [../FSController/design_document.md](../FSController/design_document.md) で
+**17本。** ピン配置は [../FSController/design_document.md](../FSController/design_document.md) で
 確定済みなので、この表はそこから機械的に導いたもの。
 
 **電源系(`GND` `+3V3` `VBAT` `VUSB` `SYS` `SYS_SW`)は階層ラベルにしない。**
@@ -83,13 +82,25 @@ LTspiceの `.cir` は1つ1つが独立した実験なので分割できた。対
 | `SW6` | IO14 | 13 | inputs | mcu |
 | `VR1_WIPER` | IO36 | 4 | inputs | mcu |
 | `VR2_WIPER` | IO39 | 5 | inputs | mcu |
-| `BATT_SENSE` | IO32 | 8 | **power(作成済)** | mcu |
-| `LCD_CS` | IO21 | 33 | mcu | lcd |
-| `LCD_RS` | IO2 | 24 | mcu | lcd |
-| `LCD_SCLK` | IO22 | 36 | mcu | lcd |
-| `LCD_SDI` | IO23 | 37 | mcu | lcd |
+| `BATT_SENSE` | IO32 | 8 | power | mcu |
 
-LCDの4本だけ **`mcu` が送出側**で、残りは `mcu` が受取側になる。
+**すべて `mcu` が受取側。** LCDの4信号(IO21/IO2/IO22/IO23)は階層ラベルではない —
+LCDコネクタ `J_LCD` を `mcu` シートに置いたため、同一シート内で完結する。
+ネット名を残したいのでローカルラベル(`L`)で `LCD_CS` 等と名付けておくと、
+ネットリスト照合のときに読みやすい。
+
+### ★ パネル実装の部品は回路図に描かない
+
+エンコーダ・スライドVR・電源スイッチ・LCD・タクトSW基板・LiPoセルは**パネル実装**で、
+**本体基板には載らない**。回路図にはコネクタだけを置き、部品そのものは描かない。
+
+**帰結として、これらにKiCadのフットプリントは不要。** 基板に載らないものは配置しようが
+ないため。必要なのは筐体のパネル穴寸法で、それは
+[../FSController/enclosure_design.md](../FSController/enclosure_design.md) にある。
+
+自作フットプリントが要るのは**基板に載る2点だけ**(AE-XC9306-3V3、
+AE-CH9102F-TYPEC-BO)。寸法照合が要るのも SSM3J332R の1点だけ
+(東芝呼称SOT-23Fが標準のSOT-23と同一とは限らないため)。
 
 ### エンコーダのRCフィルタは `inputs` シートに全部置く
 
@@ -132,8 +143,9 @@ $cli="C:\Program Files\KiCad\8.0\bin\kicad-cli.exe"
 
 ## 標準ライブラリの棚卸し
 
-KiCad 8.0.2 の標準ライブラリを実際に検索した結果。当初は「本機の部品はほとんど
-該当しない」と見込んでいたが、**自作が必要なのは5点だけ**だった。
+KiCad 8.0.2 の標準ライブラリを実際に検索した結果。
+**基板に載る部品に限れば、自作フットプリントが必要なのは2点だけ**
+(パネル実装の部品はそもそもフットプリント不要 — 上記参照)。
 
 ### そのまま使えるもの
 
@@ -143,15 +155,15 @@ KiCad 8.0.2 の標準ライブラリを実際に検索した結果。当初は�
 | 2SC1815 | `Transistor_BJT:2SC1815` | `Package_TO_SOT_THT:TO-92_Inline` 他 |
 | SSM3J332R | 汎用 `Device:Q_PMOS_GDS` | `Package_TO_SOT_SMD:SOT-23` ※1 |
 | SBM245L | 汎用 `Device:D_Schottky` | `Diode_THT:D_DO-41_SOD81_*` |
-| EC12E2420801 | 汎用 `Device:RotaryEncoder` | `Rotary_Encoder:RotaryEncoder_Alps_EC12E_Vertical_H20mm` ※1 |
-| COSLAND DTS-6 | 汎用 `Switch:SW_Push` | `Button_Switch_THT:SW_PUSH_6mm` ※1 |
 | 充電ステータスLED | 汎用 `Device:LED` | `LED_THT:LED_D5.0mm` |
 | ESP32-SOLO-1 | `RF_Module:ESP32-WROOM-32` ※2 | `RF_Module:ESP32-WROOM-32` |
-| 抵抗・コンデンサ・ピンヘッダ | 汎用 | 手持ち品の実寸に合わせて選ぶ |
+| PHコネクタ(2〜7ピン) | `Connector_Generic:Conn_01x0N_Pin` | `Connector_JST:JST_PH_B*B-PH-K_1x0*_P2.00mm_Vertical` |
+| 書き込みヘッダ | `Connector_Generic:Conn_01x06_Pin` | `Connector_PinHeader_2.54mm:PinHeader_1x06_P2.54mm_Vertical` |
+| 抵抗・コンデンサ | 汎用 | 手持ち品の実寸に合わせて選ぶ |
 
-**※1 パッド寸法・ピッチの照合が必要。** 型番が完全一致しているわけではないので、
-`../Hardware_Datasheets/` のデータシートと突き合わせてから使うこと。特にSSM3J332Rの
-パッケージは東芝呼称の「SOT-23F」で、標準のSOT-23と同一とは限らない。
+**※1 パッド寸法の照合が必要。** SSM3J332Rのパッケージは東芝呼称の「SOT-23F」で、
+標準のSOT-23と同一とは限らない。`../Hardware_Datasheets/` のデータシートと
+突き合わせてから使うこと。**基板に載る部品で照合が要るのはこの1点だけ。**
 
 **※2 ESP32-SOLO-1のPIN27/28に注意。** データシートは図1(IO16/IO17)と表2(NC1/NC2)で
 矛盾しており、**実測の結果、図1が正しい**。WROOM-32のシンボルを流用する際、この2ピンが
@@ -162,13 +174,14 @@ KiCad 8.0.2 の標準ライブラリを実際に検索した結果。当初は�
 
 いずれも秋月の完成品モジュールか国内向け部品。寸法は `../Hardware_Datasheets/` にある。
 
-| 部品 | 備考 |
-|---|---|
-| AE-XC9306-3V3 | 8.5×7.6mm、端面スルーホール |
-| AE-AQM1248 | 変換基板付きLCD |
-| AE-CH9102F-TYPEC-BO | 標準にあるのは素の `Interface_USB:CH9102F`(QFN)で、モジュールではない |
-| SL4515N-B100K | ストローク45mm。シンボルは `Device:R_Potentiometer` で代用可、フットプリントは自作 |
-| COSLAND 1MS1 | トグルSW。シンボルは `Switch:SW_SPDT` で代用可、フットプリントは自作 |
+| 部品 | シンボル | フットプリント |
+|---|---|---|
+| AE-XC9306-3V3 | 作成済 | **要自作**(8.5×7.6mm、端面スルーホール) |
+| AE-CH9102F-TYPEC-BO | 作成済 | **要自作** |
+| AE-AQM1248 | 作成済(未使用) | 不要 — パネル実装 |
+
+**AE-AQM1248のシンボルは結果的に使わない。** LCDはパネル実装で基板に載らないため、
+回路図には `J_LCD` だけを置く。作ってしまったが害は無いのでライブラリには残してある。
 
 ### ★ MCP73831 は型番で充電電圧が変わる
 
