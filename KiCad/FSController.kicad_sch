@@ -9,22 +9,6 @@
 		(company "FSController")
 	)
 	(lib_symbols)
-	(no_connect
-		(at 165.1 59.69)
-		(uuid "20ff663d-a99b-4b68-8722-fd4546a72048")
-	)
-	(no_connect
-		(at 165.1 62.23)
-		(uuid "cdc3a08a-58d4-4310-b326-0f4097eb2cb3")
-	)
-	(no_connect
-		(at 165.1 57.15)
-		(uuid "f4159b8a-3d61-488b-9d99-f5096852645a")
-	)
-	(no_connect
-		(at 165.1 64.77)
-		(uuid "f9f1526c-0bec-40ea-b4b0-2960528738c5")
-	)
 	(wire
 		(pts
 			(xy 208.28 76.2) (xy 208.28 97.79)
@@ -224,16 +208,6 @@
 				(justify left top)
 			)
 		)
-		(pin "LCD_RS" output
-			(at 165.1 59.69 180)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-			(uuid "328520d5-59ea-4cc5-86d3-ed1be0b37bfc")
-		)
 		(pin "VR2_WIPER" input
 			(at 198.12 76.2 270)
 			(effects
@@ -403,36 +377,6 @@
 				(justify left)
 			)
 			(uuid "b9687e14-e946-4d43-b3dc-e4f1b6d4aca7")
-		)
-		(pin "LCD_CS" output
-			(at 165.1 57.15 180)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-			(uuid "9816315a-b706-4e1a-aac9-1650b5aeda63")
-		)
-		(pin "LCD_SCLK" output
-			(at 165.1 62.23 180)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-			(uuid "5638c6ce-5277-46b6-ab49-096488429349")
-		)
-		(pin "LCD_SDI" output
-			(at 165.1 64.77 180)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-			(uuid "af189edc-fc8a-4cf2-96e4-837b897b67df")
 		)
 		(instances
 			(project "FSController"
@@ -682,43 +626,6 @@
 			(project "FSController"
 				(path "/2bc5074d-7916-49e7-af56-01a762543590"
 					(page "4")
-				)
-			)
-		)
-	)
-	(sheet
-		(at 38.1 96.52)
-		(size 63.5 38.1)
-		(stroke
-			(width 0)
-			(type solid)
-		)
-		(fill
-			(color 0 0 0 0.0000)
-		)
-		(uuid "ad8bb287-dbcb-48b4-b98c-6d77f7c1d9a8")
-		(property "Sheetname" "lcd"
-			(at 38.1 95.8076 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left bottom)
-			)
-		)
-		(property "Sheetfile" "lcd.kicad_sch"
-			(at 38.1 135.2076 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left top)
-			)
-		)
-		(instances
-			(project "FSController"
-				(path "/2bc5074d-7916-49e7-af56-01a762543590"
-					(page "5")
 				)
 			)
 		)
