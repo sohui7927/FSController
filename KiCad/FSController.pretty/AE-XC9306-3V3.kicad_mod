@@ -1,0 +1,275 @@
+(footprint "AE-XC9306-3V3"
+	(version 20240108)
+	(generator "pcbnew")
+	(generator_version "8.0")
+	(layer "F.Cu")
+	(descr "秋月電子 AE-XC9306-3V3 昇降圧DC-DCモジュール(基板8.5x7.6mm)。端面スルーホール(φ0.8、穴の中心は基板の縁の上)を本体基板へ直付けする実装。パッド1-3=下段 VOUT/GND/VIN、4-6=上段 TRIM/GND_S/CE(いずれも上面から見て左→右)。寸法はデータシートの寸法図のベクター座標から起こした。")
+	(tags "akizuki module dc-dc castellated xc9306")
+	(property "Reference" "REF**"
+		(at 0 -6.6 0)
+		(layer "F.SilkS")
+		(uuid "8782c5bb-7911-44ab-ba60-7100becdd39c")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+		)
+	)
+	(property "Value" "AE-XC9306-3V3"
+		(at 0 6.6 0)
+		(layer "F.Fab")
+		(uuid "9b8c6fb1-370d-4284-be78-bd6c7d0859fe")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+		)
+	)
+	(property "Footprint" ""
+		(at 0 0 0)
+		(layer "F.Fab")
+		(hide yes)
+		(uuid "f88228ab-34ec-4195-9527-fa11416db086")
+		(effects
+			(font
+				(size 1.27 1.27)
+				(thickness 0.15)
+			)
+		)
+	)
+	(property "Datasheet" ""
+		(at 0 0 0)
+		(layer "F.Fab")
+		(hide yes)
+		(uuid "72cff9fc-6278-410e-8394-8c685c061e4e")
+		(effects
+			(font
+				(size 1.27 1.27)
+				(thickness 0.15)
+			)
+		)
+	)
+	(property "Description" ""
+		(at 0 0 0)
+		(layer "F.Fab")
+		(hide yes)
+		(uuid "678b6832-4740-4085-9512-89453e7a5032")
+		(effects
+			(font
+				(size 1.27 1.27)
+				(thickness 0.15)
+			)
+		)
+	)
+	(attr smd)
+	(fp_line
+		(start -4.36 -3.9099999999999997)
+		(end -4.36 3.9099999999999997)
+		(stroke
+			(width 0.12)
+			(type solid)
+		)
+		(layer "F.SilkS")
+		(uuid "169c466b-e9e1-4cbf-bd26-70a41a03f22b")
+	)
+	(fp_line
+		(start 4.36 -3.9099999999999997)
+		(end 4.36 3.9099999999999997)
+		(stroke
+			(width 0.12)
+			(type solid)
+		)
+		(layer "F.SilkS")
+		(uuid "4ec1df7b-0c2a-4dcc-8d1a-8f149790a8b6")
+	)
+	(fp_line
+		(start -4.36 -3.9099999999999997)
+		(end -3.55 -3.9099999999999997)
+		(stroke
+			(width 0.12)
+			(type solid)
+		)
+		(layer "F.SilkS")
+		(uuid "3f0213ae-10d4-4add-80d7-7c11bc76228d")
+	)
+	(fp_line
+		(start 3.55 -3.9099999999999997)
+		(end 4.36 -3.9099999999999997)
+		(stroke
+			(width 0.12)
+			(type solid)
+		)
+		(layer "F.SilkS")
+		(uuid "2035d8d5-f9ee-469b-8043-b0ed397bce49")
+	)
+	(fp_line
+		(start -4.36 3.9099999999999997)
+		(end -3.55 3.9099999999999997)
+		(stroke
+			(width 0.12)
+			(type solid)
+		)
+		(layer "F.SilkS")
+		(uuid "37bcd956-e25c-4405-87d7-038c7f9aae75")
+	)
+	(fp_line
+		(start 3.55 3.9099999999999997)
+		(end 4.36 3.9099999999999997)
+		(stroke
+			(width 0.12)
+			(type solid)
+		)
+		(layer "F.SilkS")
+		(uuid "2bfed8e9-b63c-4485-a6b7-69076a1909cb")
+	)
+	(fp_circle
+		(center -3.9 5.05)
+		(end -3.75 5.05)
+		(stroke
+			(width 0.12)
+			(type solid)
+		)
+		(fill solid)
+		(layer "F.SilkS")
+		(uuid "c39cc8f0-e0b7-415c-81d0-8e0b2b23b88a")
+	)
+	(fp_line
+		(start -4.5 -5.65)
+		(end 4.5 -5.65)
+		(stroke
+			(width 0.05)
+			(type solid)
+		)
+		(layer "F.CrtYd")
+		(uuid "ef642c81-f313-48c6-a560-4befc65a5194")
+	)
+	(fp_line
+		(start 4.5 -5.65)
+		(end 4.5 5.65)
+		(stroke
+			(width 0.05)
+			(type solid)
+		)
+		(layer "F.CrtYd")
+		(uuid "b9dadc63-319d-47eb-84a2-9a3fa498dc1e")
+	)
+	(fp_line
+		(start 4.5 5.65)
+		(end -4.5 5.65)
+		(stroke
+			(width 0.05)
+			(type solid)
+		)
+		(layer "F.CrtYd")
+		(uuid "0d8d6120-768d-42de-8349-493b9bb86f37")
+	)
+	(fp_line
+		(start -4.5 5.65)
+		(end -4.5 -5.65)
+		(stroke
+			(width 0.05)
+			(type solid)
+		)
+		(layer "F.CrtYd")
+		(uuid "5f921024-287b-448e-acd2-18d08d9a2e8b")
+	)
+	(fp_line
+		(start -4.25 -3.8)
+		(end 4.25 -3.8)
+		(stroke
+			(width 0.1)
+			(type solid)
+		)
+		(layer "F.Fab")
+		(uuid "ccbdbe89-78a0-47e0-a500-7e8af0a0fc8b")
+	)
+	(fp_line
+		(start 4.25 -3.8)
+		(end 4.25 3.8)
+		(stroke
+			(width 0.1)
+			(type solid)
+		)
+		(layer "F.Fab")
+		(uuid "468fa306-e425-45b8-a4b5-96186ab224e1")
+	)
+	(fp_line
+		(start 4.25 3.8)
+		(end -3.45 3.8)
+		(stroke
+			(width 0.1)
+			(type solid)
+		)
+		(layer "F.Fab")
+		(uuid "683ec0f2-9153-4135-9d8f-bb48e451de75")
+	)
+	(fp_line
+		(start -3.45 3.8)
+		(end -4.25 3.0)
+		(stroke
+			(width 0.1)
+			(type solid)
+		)
+		(layer "F.Fab")
+		(uuid "0328b09a-9f3c-40d9-b153-537edbe0b081")
+	)
+	(fp_line
+		(start -4.25 3.0)
+		(end -4.25 -3.8)
+		(stroke
+			(width 0.1)
+			(type solid)
+		)
+		(layer "F.Fab")
+		(uuid "e22777d9-52b8-413e-a605-3099d40d90ef")
+	)
+	(fp_text user "${REFERENCE}"
+		(at 0 0 0)
+		(layer "F.Fab")
+		(uuid "4e43cbd5-cb65-46a8-9702-357f790b72b5")
+		(effects
+			(font
+				(size 0.8 0.8)
+				(thickness 0.12)
+			)
+		)
+	)
+	(pad "1" smd rect
+		(at -2.54 4.3)
+		(size 1.5 2.2)
+		(layers "F.Cu" "F.Paste" "F.Mask")
+		(uuid "beffc02b-e5cd-4290-af38-30659958fbe7")
+	)
+	(pad "2" smd rect
+		(at 0.0 4.3)
+		(size 1.5 2.2)
+		(layers "F.Cu" "F.Paste" "F.Mask")
+		(uuid "9298cd87-b69f-4377-8c54-940558fcafe8")
+	)
+	(pad "3" smd rect
+		(at 2.54 4.3)
+		(size 1.5 2.2)
+		(layers "F.Cu" "F.Paste" "F.Mask")
+		(uuid "1a23a422-6616-48c9-a66e-2dc3a9ebe150")
+	)
+	(pad "4" smd rect
+		(at -2.54 -4.3)
+		(size 1.5 2.2)
+		(layers "F.Cu" "F.Paste" "F.Mask")
+		(uuid "43c118cd-d324-4795-96dd-6665a190181f")
+	)
+	(pad "5" smd rect
+		(at 0.0 -4.3)
+		(size 1.5 2.2)
+		(layers "F.Cu" "F.Paste" "F.Mask")
+		(uuid "6c3e80cf-99b1-4eaf-8cf7-2775e7c2ce0b")
+	)
+	(pad "6" smd rect
+		(at 2.54 -4.3)
+		(size 1.5 2.2)
+		(layers "F.Cu" "F.Paste" "F.Mask")
+		(uuid "1281ac27-88b4-4db2-a8a5-d7936dcfe9a4")
+	)
+)
