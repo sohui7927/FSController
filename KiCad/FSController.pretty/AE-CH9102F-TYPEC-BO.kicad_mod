@@ -1,0 +1,287 @@
+(footprint "AE-CH9102F-TYPEC-BO"
+	(version 20240108)
+	(generator "pcbnew")
+	(generator_version "8.0")
+	(layer "F.Cu")
+	(descr "秋月電子 AE-CH9102F-TYPEC-BO USBシリアル変換モジュール(基板25.0x11.0mm)。2x4ピンヘッダで本体基板へ実装する。外側の列(基板の端から1.66mm)=CN3(+5V/GND/TxD/RxD)、内側=CN2(VIO/DTR/RTS/CTS)。★CN2は上から1番、CN3は下から1番で向きが逆。USB Type-Cコネクタは-X側の端にある。")
+	(tags "akizuki module usb uart ch9102f type-c")
+	(property "Reference" "REF**"
+		(at 0 -7.0 0)
+		(layer "F.SilkS")
+		(uuid "17f9487c-fc01-4b47-bc46-fc5f4f96cdd6")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+		)
+	)
+	(property "Value" "AE-CH9102F-TYPEC-BO"
+		(at 0 8.6 0)
+		(layer "F.Fab")
+		(uuid "e8971211-95f3-407d-97dd-7846aeb7d8b7")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+		)
+	)
+	(property "Footprint" ""
+		(at 0 0 0)
+		(layer "F.Fab")
+		(hide yes)
+		(uuid "1e44ae02-fb4b-4dee-87de-a06896be9128")
+		(effects
+			(font
+				(size 1.27 1.27)
+				(thickness 0.15)
+			)
+		)
+	)
+	(property "Datasheet" ""
+		(at 0 0 0)
+		(layer "F.Fab")
+		(hide yes)
+		(uuid "e46394aa-da16-48a1-90b4-11cff718d987")
+		(effects
+			(font
+				(size 1.27 1.27)
+				(thickness 0.15)
+			)
+		)
+	)
+	(property "Description" ""
+		(at 0 0 0)
+		(layer "F.Fab")
+		(hide yes)
+		(uuid "824c0ad4-61e2-45fa-a2e7-304cefff44fc")
+		(effects
+			(font
+				(size 1.27 1.27)
+				(thickness 0.15)
+			)
+		)
+	)
+	(attr through_hole)
+	(fp_line
+		(start -12.61 -5.61)
+		(end 12.61 -5.61)
+		(stroke
+			(width 0.12)
+			(type solid)
+		)
+		(layer "F.SilkS")
+		(uuid "a8513909-1521-437a-9e3e-2b0b2febd7bd")
+	)
+	(fp_line
+		(start 12.61 -5.61)
+		(end 12.61 5.61)
+		(stroke
+			(width 0.12)
+			(type solid)
+		)
+		(layer "F.SilkS")
+		(uuid "0a62d936-9db5-4379-a185-d638594fb6b6")
+	)
+	(fp_line
+		(start 12.61 5.61)
+		(end -12.61 5.61)
+		(stroke
+			(width 0.12)
+			(type solid)
+		)
+		(layer "F.SilkS")
+		(uuid "2e1c79a9-d2aa-48aa-97a6-cd4d024e8fb0")
+	)
+	(fp_line
+		(start -12.61 5.61)
+		(end -12.61 -5.61)
+		(stroke
+			(width 0.12)
+			(type solid)
+		)
+		(layer "F.SilkS")
+		(uuid "898e23bb-6bc8-4ee8-86b6-d5f15bb6991e")
+	)
+	(fp_line
+		(start -12.75 -5.75)
+		(end 12.75 -5.75)
+		(stroke
+			(width 0.05)
+			(type solid)
+		)
+		(layer "F.CrtYd")
+		(uuid "718b6269-bdb5-4b20-b10b-24b63d4600fb")
+	)
+	(fp_line
+		(start 12.75 -5.75)
+		(end 12.75 5.75)
+		(stroke
+			(width 0.05)
+			(type solid)
+		)
+		(layer "F.CrtYd")
+		(uuid "3ca2fb8a-75c8-415f-9784-94ec9c31eee3")
+	)
+	(fp_line
+		(start 12.75 5.75)
+		(end -12.75 5.75)
+		(stroke
+			(width 0.05)
+			(type solid)
+		)
+		(layer "F.CrtYd")
+		(uuid "79335ed8-52d5-4bc2-8e11-2073f177b269")
+	)
+	(fp_line
+		(start -12.75 5.75)
+		(end -12.75 -5.75)
+		(stroke
+			(width 0.05)
+			(type solid)
+		)
+		(layer "F.CrtYd")
+		(uuid "8f086f54-4d35-4d35-b9ec-f7075e345c6a")
+	)
+	(fp_line
+		(start -12.5 -5.5)
+		(end 12.5 -5.5)
+		(stroke
+			(width 0.1)
+			(type solid)
+		)
+		(layer "F.Fab")
+		(uuid "001fb782-de47-4227-997a-3192ac8ba74b")
+	)
+	(fp_line
+		(start 12.5 -5.5)
+		(end 12.5 5.5)
+		(stroke
+			(width 0.1)
+			(type solid)
+		)
+		(layer "F.Fab")
+		(uuid "bf221621-ac24-44a3-bdbf-387ede2ed8fd")
+	)
+	(fp_line
+		(start 12.5 5.5)
+		(end -12.5 5.5)
+		(stroke
+			(width 0.1)
+			(type solid)
+		)
+		(layer "F.Fab")
+		(uuid "277b3e49-9a85-4998-8853-f178bcbb7d45")
+	)
+	(fp_line
+		(start -12.5 5.5)
+		(end -12.5 -5.5)
+		(stroke
+			(width 0.1)
+			(type solid)
+		)
+		(layer "F.Fab")
+		(uuid "a9ba44fc-a38b-42ae-b987-4cd73953c46c")
+	)
+	(fp_text user "USB-C"
+		(at -8.5 0 0)
+		(layer "F.Fab")
+		(uuid "86d3fade-608f-45fc-a0e0-d553b2568e28")
+		(effects
+			(font
+				(size 1.2 1.2)
+				(thickness 0.15)
+			)
+		)
+	)
+	(fp_text user "${REFERENCE}"
+		(at 0 -2.5 0)
+		(layer "F.Fab")
+		(uuid "0d769ab2-6d91-4e37-8599-c75ec3219145")
+		(effects
+			(font
+				(size 1.0 1.0)
+				(thickness 0.15)
+			)
+		)
+	)
+	(fp_text user "CN2"
+		(at 8.3 -6.6 0)
+		(layer "F.SilkS")
+		(uuid "b1ae1a5e-a28e-4a4d-b94c-9103fbcfe561")
+		(effects
+			(font
+				(size 0.8 0.8)
+				(thickness 0.12)
+			)
+		)
+	)
+	(fp_text user "CN3"
+		(at 10.84 6.6 0)
+		(layer "F.SilkS")
+		(uuid "1626e1c7-26fd-416e-91f3-a45efc785b1f")
+		(effects
+			(font
+				(size 0.8 0.8)
+				(thickness 0.12)
+			)
+		)
+	)
+	(pad "CN2-1" thru_hole rect
+		(at 8.3 -3.81)
+		(size 1.7 1.7)
+		(drill 1.0)
+		(layers "*.Cu" "*.Mask")
+		(uuid "89f0cc76-4f8e-4c3e-b336-044fb484ee89")
+	)
+	(pad "CN2-2" thru_hole oval
+		(at 8.3 -1.27)
+		(size 1.7 1.7)
+		(drill 1.0)
+		(layers "*.Cu" "*.Mask")
+		(uuid "5d791512-f050-4dc9-81fb-cf73f89a1b91")
+	)
+	(pad "CN2-3" thru_hole oval
+		(at 8.3 1.27)
+		(size 1.7 1.7)
+		(drill 1.0)
+		(layers "*.Cu" "*.Mask")
+		(uuid "4305e717-a191-41e0-ab30-b18b48404b5c")
+	)
+	(pad "CN2-4" thru_hole oval
+		(at 8.3 3.81)
+		(size 1.7 1.7)
+		(drill 1.0)
+		(layers "*.Cu" "*.Mask")
+		(uuid "bcc59ceb-73f3-4f24-8e0a-20ba3ef8083a")
+	)
+	(pad "CN3-4" thru_hole oval
+		(at 10.84 -3.81)
+		(size 1.7 1.7)
+		(drill 1.0)
+		(layers "*.Cu" "*.Mask")
+		(uuid "eb797ee1-0eed-46be-a23c-6015ecc7635a")
+	)
+	(pad "CN3-3" thru_hole oval
+		(at 10.84 -1.27)
+		(size 1.7 1.7)
+		(drill 1.0)
+		(layers "*.Cu" "*.Mask")
+		(uuid "f9f31e2b-0804-4f2e-be12-d813f1f4671e")
+	)
+	(pad "CN3-2" thru_hole oval
+		(at 10.84 1.27)
+		(size 1.7 1.7)
+		(drill 1.0)
+		(layers "*.Cu" "*.Mask")
+		(uuid "0b455a34-d76d-4a59-9aad-5f3949ccfbde")
+	)
+	(pad "CN3-1" thru_hole rect
+		(at 10.84 3.81)
+		(size 1.7 1.7)
+		(drill 1.0)
+		(layers "*.Cu" "*.Mask")
+		(uuid "1ecf0431-4394-4da7-8219-f6b1a568376e")
+	)
+)
