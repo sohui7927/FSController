@@ -4389,7 +4389,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "RF_Module:ESP32-WROOM-32"
+		(property "Footprint" "FSController:ESP32-SOLO-1"
 			(at 137.16 144.78 0)
 			(effects
 				(font
