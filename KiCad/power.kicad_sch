@@ -2004,6 +2004,16 @@
 	)
 	(wire
 		(pts
+			(xy 140.97 66.04) (xy 152.4 66.04)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "165a7c6c-62f4-4266-9bc6-858e49eb1fa9")
+	)
+	(wire
+		(pts
 			(xy 118.11 73.66) (xy 92.71 73.66)
 		)
 		(stroke
@@ -2011,16 +2021,6 @@
 			(type default)
 		)
 		(uuid "1b76b01b-966b-4947-a1f2-cd58ca512f06")
-	)
-	(wire
-		(pts
-			(xy 143.51 66.04) (xy 140.97 66.04)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "23583206-dcb3-4866-a758-d11835504c6f")
 	)
 	(wire
 		(pts
@@ -2194,6 +2194,16 @@
 	)
 	(wire
 		(pts
+			(xy 152.4 66.04) (xy 152.4 69.85)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "78ca62ab-b498-430f-a817-f3e55b1d8342")
+	)
+	(wire
+		(pts
 			(xy 191.77 66.04) (xy 194.31 66.04)
 		)
 		(stroke
@@ -2204,13 +2214,13 @@
 	)
 	(wire
 		(pts
-			(xy 143.51 68.58) (xy 143.51 71.12)
+			(xy 140.97 68.58) (xy 143.51 68.58)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "8505163e-8009-49e2-872f-de521e0bddfa")
+		(uuid "88920431-60cf-4e4c-9ff2-bf813ff0221a")
 	)
 	(wire
 		(pts
@@ -2231,16 +2241,6 @@
 			(type default)
 		)
 		(uuid "8fd0d242-9501-40a3-893f-0dfd89d96f1c")
-	)
-	(wire
-		(pts
-			(xy 140.97 68.58) (xy 143.51 68.58)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "8fef50ec-6af1-432f-b8e3-0240cba1aea7")
 	)
 	(wire
 		(pts
@@ -2586,7 +2586,7 @@
 	)
 	(global_label "VBAT"
 		(shape bidirectional)
-		(at 143.51 66.04 0)
+		(at 143.51 68.58 0)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -2596,7 +2596,7 @@
 		)
 		(uuid "8bf69581-d8bb-4b68-a551-0dfcf792b699")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 152.0213 66.04 0)
+			(at 152.0213 68.58 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -3527,7 +3527,7 @@
 	)
 	(symbol
 		(lib_id "power:GND")
-		(at 143.51 71.12 0)
+		(at 152.4 69.85 0)
 		(unit 1)
 		(exclude_from_sim no)
 		(in_bom yes)
@@ -3536,7 +3536,7 @@
 		(fields_autoplaced yes)
 		(uuid "673ddbe6-318f-4669-a74f-e5ea99bba527")
 		(property "Reference" "#PWR04"
-			(at 143.51 77.47 0)
+			(at 152.4 76.2 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -3545,7 +3545,7 @@
 			)
 		)
 		(property "Value" "GND"
-			(at 143.51 76.2 0)
+			(at 152.4 74.93 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -3553,7 +3553,7 @@
 			)
 		)
 		(property "Footprint" ""
-			(at 143.51 71.12 0)
+			(at 152.4 69.85 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -3562,7 +3562,7 @@
 			)
 		)
 		(property "Datasheet" ""
-			(at 143.51 71.12 0)
+			(at 152.4 69.85 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -3571,7 +3571,7 @@
 			)
 		)
 		(property "Description" "Power symbol creates a global label with name \"GND\" , ground"
-			(at 143.51 71.12 0)
+			(at 152.4 69.85 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -4384,7 +4384,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "Resistor_THT:R_Axial_DIN0411_L9.9mm_D3.6mm_P12.70mm_Horizontal"
+		(property "Footprint" "Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P7.62mm_Horizontal"
 			(at 66.802 80.01 90)
 			(effects
 				(font
