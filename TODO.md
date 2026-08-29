@@ -31,6 +31,8 @@
          照合表は [KiCad/preorder_check.md](KiCad/preorder_check.md))。
          向き・ピン順を誤る余地がある18部品について、データシートの物理ピン配置と
          フットプリントのパッド、そこに乗っているネットを突き合わせ、不一致ゼロだった。
+         **手作業で追うためのピン対応表は
+         [KiCad/preorder_pinmap.md](KiCad/preorder_pinmap.md)。**
          **残るのは現物が要るものだけ**:
          - [x] AE-CH9102FのUSB-C端子の張り出しを実測 — **1.35±0.05mm**(2026-08-29)
          - [ ] **U4を y = 66.50 → 67.35 へ動かす**(enclosure_design.md 8節で導出済み)。
