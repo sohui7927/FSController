@@ -98,6 +98,25 @@ LTspiceでの検証結果が回路仕様に影響する場合も、同様に cir
 - コミットする前に、変更内容(diffの要点)を説明し、ユーザーの許可を得てから `git commit` を実行する。
 - 複数ファイルにまたがる変更でも、コミット前には必ず変更点の説明 → 許可 → コミット、の順を守る。
 
+### コミットメッセージの接頭辞
+
+**接頭辞は「どの領域を変えたか」で選ぶ。** 使用中のものは以下:
+
+| 接頭辞 | 対象 |
+|---|---|
+| `circuit_design:` | `FSController/circuit_design.md` と `circuit_design_notes/` |
+| `enclosure:` | `FSController/enclosure_design.md` と `enclosure_design_notes/` `enclosure_design_figures/` |
+| `kicad:` | `KiCad/` 配下(回路図・基板・フットプリント・プロジェクト設定) |
+| `ltspice:` | `LTspice/` 配下 |
+| `firmware:` | `FSController/main/` 配下 |
+| `docs:` | **上のどれにも属さない文書。** `TODO.md`、各 `README.md`、`CLAUDE.md` など |
+
+**`docs:` は受け皿ではない。** 領域を持つファイルを変えたなら、その領域の接頭辞を使う
+(例: `enclosure_design.md` を変えたら `docs:` ではなく `enclosure:`)。
+
+**接頭辞を増やしたくなったら、勝手に使わずユーザーに確認し、承認されたらこの表に
+追記する。**(例: 3D CADのファイルを追跡し始めたとき)
+
 ### 複数回の編集・レビューが見込まれる作業テーマのブランチ運用
 
 1つのテーマ(例: ある回路ブロックの検討)で、下書き→指摘→修正のような複数回の
