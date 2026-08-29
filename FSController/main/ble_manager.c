@@ -53,6 +53,13 @@ static int gatt_svr_init(void){
     return 0;
 }
 
+// 接続パラメータ。単位は itvl が1.25ms、timeout が10ms。
+// HIDレポートは20ms周期で送るので、接続間隔がそれを超えると送信が詰まる。
+#define CONN_ITVL_ACCEPTABLE_MAX 16   // 20ms。これを超えていたら短縮を要求する
+#define CONN_ITVL_REQ_MIN         6   // 7.5ms(BLEの下限)
+#define CONN_ITVL_REQ_MAX        12   // 15ms
+#define CONN_SUPERVISION_TIMEOUT 200  // 2000ms(既存の値と同じ)
+
 static int gap_event(struct ble_gap_event *event, void *arg){
     struct ble_gap_conn_desc desc;
     int rc;
@@ -70,6 +77,21 @@ static int gap_event(struct ble_gap_event *event, void *arg){
             ESP_LOGI(TAG, "conn params: itvl=%.2fms latency=%d timeout=%dms",
                     desc.conn_itvl * 1.25f, desc.conn_latency,
                     desc.supervision_timeout * 10);
+            // 接続間隔はセントラル(PC)が決める。HIDレポートの送信周期より長いと
+            // 送っても届かないぶんが出るので、長い場合だけ短縮を要求する。
+            // **要求であって命令ではない。** セントラルは拒否できる。
+            // 結果はBLE_GAP_EVENT_CONN_UPDATEで返ってくる。
+            if(desc.conn_itvl > CONN_ITVL_ACCEPTABLE_MAX){
+                struct ble_gap_upd_params params = {
+                    .itvl_min = CONN_ITVL_REQ_MIN,
+                    .itvl_max = CONN_ITVL_REQ_MAX,
+                    .latency = 0,
+                    .supervision_timeout = CONN_SUPERVISION_TIMEOUT,
+                };
+                rc = ble_gap_update_params(event->connect.conn_handle, &params);
+                ESP_LOGI(TAG, "requested faster conn interval (%.2f-%.2fms); rc=%d",
+                        CONN_ITVL_REQ_MIN * 1.25f, CONN_ITVL_REQ_MAX * 1.25f, rc);
+            }
         }
         return 0;
         break;
