@@ -33,8 +33,11 @@ _autosave-*
 *.pdf
 *.svg
 *.gbr
+*.gbrjob
 *.drl
 gerbers/
+# kicad-cli の出力先。zipに固めたものだけを fab/ に置く
+fab/gerber/
 
 # 3Dモデルの書き出し。自作の3Dモデルを追跡したくなったら、
 # ここを緩めるか models/ 等を用意して例外にすること。
