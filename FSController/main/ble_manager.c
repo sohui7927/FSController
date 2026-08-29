@@ -63,6 +63,14 @@ static int gap_event(struct ble_gap_event *event, void *arg){
         ESP_LOGI(TAG, "connection %s; status=%d",
                 event->connect.status == 0 ? "established" : "failed",
                 event->connect.status);
+        // 接続間隔をログに出す。HIDレポートの送信周期(HID_TASK_INTERVAL_MS)より
+        // 接続間隔の方が長いと、送っても実際には間引かれる。
+        if(event->connect.status == 0 &&
+           ble_gap_conn_find(event->connect.conn_handle, &desc) == 0){
+            ESP_LOGI(TAG, "conn params: itvl=%.2fms latency=%d timeout=%dms",
+                    desc.conn_itvl * 1.25f, desc.conn_latency,
+                    desc.supervision_timeout * 10);
+        }
         return 0;
         break;
     case BLE_GAP_EVENT_DISCONNECT:
@@ -80,6 +88,11 @@ static int gap_event(struct ble_gap_event *event, void *arg){
         /* The central has updated the connection parameters. */
         ESP_LOGI(TAG, "connection updated; status=%d",
                 event->conn_update.status);
+        if(ble_gap_conn_find(event->conn_update.conn_handle, &desc) == 0){
+            ESP_LOGI(TAG, "conn params: itvl=%.2fms latency=%d timeout=%dms",
+                    desc.conn_itvl * 1.25f, desc.conn_latency,
+                    desc.supervision_timeout * 10);
+        }
         return 0;
 
     case BLE_GAP_EVENT_ADV_COMPLETE:

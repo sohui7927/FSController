@@ -1,3 +1,4 @@
+#include <inttypes.h>
 #include "ble_hid.h"
 
 #define TAG "HID"
@@ -144,17 +145,25 @@ void init_hid(uint8_t *report, uint8_t report_id, uint16_t report_len, const uin
         callback = *hid_callback;
 }
 
+// 送信失敗のログは間引く。HIDレポートは50Hzで送るので、接続間隔が長い環境などで
+// 詰まると毎秒50行のエラーが出てコンソールが埋まり、それ自体が負荷になる。
+#define NOTIFY_FAIL_LOG_INTERVAL 50   // 失敗50回につき1行(50Hzなら約1秒に1行)
+
 esp_err_t notify_report(uint16_t conn_handle, uint8_t *report, uint16_t report_len){
+    static uint32_t fail_count = 0;
     struct os_mbuf *om = ble_hs_mbuf_from_flat(report, report_len);
     if(om==NULL){
-        ESP_LOGE(TAG, "ble_hs_mbuf_from_flat failed");
+        if(fail_count++ % NOTIFY_FAIL_LOG_INTERVAL == 0)
+            ESP_LOGE(TAG, "ble_hs_mbuf_from_flat failed (累計 %"PRIu32" 回)", fail_count);
         return ESP_FAIL;
     }
     int rc = ble_gatts_notify_custom(conn_handle, chr_report_val_handle, om);
     if(rc){
-        ESP_LOGE(TAG, "ble_gatts_notify_custom failed: %d", rc);
+        if(fail_count++ % NOTIFY_FAIL_LOG_INTERVAL == 0)
+            ESP_LOGE(TAG, "ble_gatts_notify_custom failed: %d (累計 %"PRIu32" 回)", rc, fail_count);
         return ESP_FAIL;
     }
+    fail_count = 0;// 成功したら数え直す
     return ESP_OK;
 }
 
