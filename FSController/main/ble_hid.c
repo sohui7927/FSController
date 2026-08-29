@@ -154,13 +154,13 @@ esp_err_t notify_report(uint16_t conn_handle, uint8_t *report, uint16_t report_l
     struct os_mbuf *om = ble_hs_mbuf_from_flat(report, report_len);
     if(om==NULL){
         if(fail_count++ % NOTIFY_FAIL_LOG_INTERVAL == 0)
-            ESP_LOGE(TAG, "ble_hs_mbuf_from_flat failed (累計 %"PRIu32" 回)", fail_count);
+            ESP_LOGE(TAG, "ble_hs_mbuf_from_flat failed (%"PRIu32" times)", fail_count);
         return ESP_FAIL;
     }
     int rc = ble_gatts_notify_custom(conn_handle, chr_report_val_handle, om);
     if(rc){
         if(fail_count++ % NOTIFY_FAIL_LOG_INTERVAL == 0)
-            ESP_LOGE(TAG, "ble_gatts_notify_custom failed: %d (累計 %"PRIu32" 回)", rc, fail_count);
+            ESP_LOGE(TAG, "ble_gatts_notify_custom failed: %d (%"PRIu32" times)", rc, fail_count);
         return ESP_FAIL;
     }
     fail_count = 0;// 成功したら数え直す

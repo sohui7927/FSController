@@ -158,12 +158,23 @@ static int gap_event(struct ble_gap_event *event, void *arg){
         return 0;
 
     case BLE_GAP_EVENT_NOTIFY_TX:
-        MODLOG_DFLT(INFO, "notify_tx event; conn_handle=%d attr_handle=%d "
-                "status=%d is_indication=%d",
-                event->notify_tx.conn_handle,
-                event->notify_tx.attr_handle,
-                event->notify_tx.status,
-                event->notify_tx.indication);
+        // HIDレポートは20ms周期で送るので、成功をINFOで出すと毎秒50行になる。
+        // 成功はDEBUGへ落とし、失敗だけWARNで残す。
+        if(event->notify_tx.status == 0){
+            MODLOG_DFLT(DEBUG, "notify_tx event; conn_handle=%d attr_handle=%d "
+                    "status=%d is_indication=%d",
+                    event->notify_tx.conn_handle,
+                    event->notify_tx.attr_handle,
+                    event->notify_tx.status,
+                    event->notify_tx.indication);
+        }else{
+            MODLOG_DFLT(WARN, "notify_tx failed; conn_handle=%d attr_handle=%d "
+                    "status=%d is_indication=%d",
+                    event->notify_tx.conn_handle,
+                    event->notify_tx.attr_handle,
+                    event->notify_tx.status,
+                    event->notify_tx.indication);
+        }
         return 0;
 
     case BLE_GAP_EVENT_REPEAT_PAIRING:
