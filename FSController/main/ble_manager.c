@@ -149,7 +149,7 @@ static int gap_event(struct ble_gap_event *event, void *arg){
 
     case BLE_GAP_EVENT_ENC_CHANGE:
         /* Encryption has been enabled or disabled for this connection. */
-        MODLOG_DFLT(INFO, "encryption change event; status=%d ",
+        ESP_LOGI(TAG, "encryption change event; status=%d",
                 event->enc_change.status);
         // if(hid_task_hdl==NULL){
         //     hid_task_param.conn_handle = event->enc_change.conn_handle;
@@ -161,14 +161,14 @@ static int gap_event(struct ble_gap_event *event, void *arg){
         // HIDレポートは20ms周期で送るので、成功をINFOで出すと毎秒50行になる。
         // 成功はDEBUGへ落とし、失敗だけWARNで残す。
         if(event->notify_tx.status == 0){
-            MODLOG_DFLT(DEBUG, "notify_tx event; conn_handle=%d attr_handle=%d "
+            ESP_LOGD(TAG, "notify_tx event; conn_handle=%d attr_handle=%d "
                     "status=%d is_indication=%d",
                     event->notify_tx.conn_handle,
                     event->notify_tx.attr_handle,
                     event->notify_tx.status,
                     event->notify_tx.indication);
         }else{
-            MODLOG_DFLT(WARN, "notify_tx failed; conn_handle=%d attr_handle=%d "
+            ESP_LOGW(TAG, "notify_tx failed; conn_handle=%d attr_handle=%d "
                     "status=%d is_indication=%d",
                     event->notify_tx.conn_handle,
                     event->notify_tx.attr_handle,
