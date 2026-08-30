@@ -2,6 +2,7 @@
 !*/
 
 !main/**
+!tools/**
 !CMakeLists.txt
 !sdkconfig
 !design_document.md
