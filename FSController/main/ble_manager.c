@@ -53,6 +53,13 @@ static int gatt_svr_init(void){
     return 0;
 }
 
+// 接続パラメータ。単位は itvl が1.25ms、timeout が10ms。
+// HIDレポートは20ms周期で送るので、接続間隔がそれを超えると送信が詰まる。
+#define CONN_ITVL_ACCEPTABLE_MAX 16   // 20ms。これを超えていたら短縮を要求する
+#define CONN_ITVL_REQ_MIN         6   // 7.5ms(BLEの下限)
+#define CONN_ITVL_REQ_MAX        12   // 15ms
+#define CONN_SUPERVISION_TIMEOUT 200  // 2000ms(既存の値と同じ)
+
 static int gap_event(struct ble_gap_event *event, void *arg){
     struct ble_gap_conn_desc desc;
     int rc;
@@ -63,6 +70,29 @@ static int gap_event(struct ble_gap_event *event, void *arg){
         ESP_LOGI(TAG, "connection %s; status=%d",
                 event->connect.status == 0 ? "established" : "failed",
                 event->connect.status);
+        // 接続間隔をログに出す。HIDレポートの送信周期(HID_TASK_INTERVAL_MS)より
+        // 接続間隔の方が長いと、送っても実際には間引かれる。
+        if(event->connect.status == 0 &&
+           ble_gap_conn_find(event->connect.conn_handle, &desc) == 0){
+            ESP_LOGI(TAG, "conn params: itvl=%.2fms latency=%d timeout=%dms",
+                    desc.conn_itvl * 1.25f, desc.conn_latency,
+                    desc.supervision_timeout * 10);
+            // 接続間隔はセントラル(PC)が決める。HIDレポートの送信周期より長いと
+            // 送っても届かないぶんが出るので、長い場合だけ短縮を要求する。
+            // **要求であって命令ではない。** セントラルは拒否できる。
+            // 結果はBLE_GAP_EVENT_CONN_UPDATEで返ってくる。
+            if(desc.conn_itvl > CONN_ITVL_ACCEPTABLE_MAX){
+                struct ble_gap_upd_params params = {
+                    .itvl_min = CONN_ITVL_REQ_MIN,
+                    .itvl_max = CONN_ITVL_REQ_MAX,
+                    .latency = 0,
+                    .supervision_timeout = CONN_SUPERVISION_TIMEOUT,
+                };
+                rc = ble_gap_update_params(event->connect.conn_handle, &params);
+                ESP_LOGI(TAG, "requested faster conn interval (%.2f-%.2fms); rc=%d",
+                        CONN_ITVL_REQ_MIN * 1.25f, CONN_ITVL_REQ_MAX * 1.25f, rc);
+            }
+        }
         return 0;
         break;
     case BLE_GAP_EVENT_DISCONNECT:
@@ -80,6 +110,11 @@ static int gap_event(struct ble_gap_event *event, void *arg){
         /* The central has updated the connection parameters. */
         ESP_LOGI(TAG, "connection updated; status=%d",
                 event->conn_update.status);
+        if(ble_gap_conn_find(event->conn_update.conn_handle, &desc) == 0){
+            ESP_LOGI(TAG, "conn params: itvl=%.2fms latency=%d timeout=%dms",
+                    desc.conn_itvl * 1.25f, desc.conn_latency,
+                    desc.supervision_timeout * 10);
+        }
         return 0;
 
     case BLE_GAP_EVENT_ADV_COMPLETE:
@@ -114,7 +149,7 @@ static int gap_event(struct ble_gap_event *event, void *arg){
 
     case BLE_GAP_EVENT_ENC_CHANGE:
         /* Encryption has been enabled or disabled for this connection. */
-        MODLOG_DFLT(INFO, "encryption change event; status=%d ",
+        ESP_LOGI(TAG, "encryption change event; status=%d",
                 event->enc_change.status);
         // if(hid_task_hdl==NULL){
         //     hid_task_param.conn_handle = event->enc_change.conn_handle;
@@ -123,12 +158,23 @@ static int gap_event(struct ble_gap_event *event, void *arg){
         return 0;
 
     case BLE_GAP_EVENT_NOTIFY_TX:
-        MODLOG_DFLT(INFO, "notify_tx event; conn_handle=%d attr_handle=%d "
-                "status=%d is_indication=%d",
-                event->notify_tx.conn_handle,
-                event->notify_tx.attr_handle,
-                event->notify_tx.status,
-                event->notify_tx.indication);
+        // HIDレポートは20ms周期で送るので、成功をINFOで出すと毎秒50行になる。
+        // 成功はDEBUGへ落とし、失敗だけWARNで残す。
+        if(event->notify_tx.status == 0){
+            ESP_LOGD(TAG, "notify_tx event; conn_handle=%d attr_handle=%d "
+                    "status=%d is_indication=%d",
+                    event->notify_tx.conn_handle,
+                    event->notify_tx.attr_handle,
+                    event->notify_tx.status,
+                    event->notify_tx.indication);
+        }else{
+            ESP_LOGW(TAG, "notify_tx failed; conn_handle=%d attr_handle=%d "
+                    "status=%d is_indication=%d",
+                    event->notify_tx.conn_handle,
+                    event->notify_tx.attr_handle,
+                    event->notify_tx.status,
+                    event->notify_tx.indication);
+        }
         return 0;
 
     case BLE_GAP_EVENT_REPEAT_PAIRING:

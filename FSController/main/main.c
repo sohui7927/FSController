@@ -20,7 +20,15 @@
 #include "inputs.h"
 
 #define TAG "FSController"
-#define HID_TASK_INTERVAL_MS 500
+// HIDレポートの送信周期。
+// 上限(遅すぎ): スライドVRは直近4サンプルの移動平均なので、窓は4倍になる。
+//               500msだと窓が2秒でレバーが手に追従しない。20msなら80ms。
+// 下限(速すぎ): タクトSWのバウンスは10ms Max(耐久試験後。初期値は5ms Max)。
+//               周期がバウンスより長い限り、バウンス窓に入るサンプルは高々1個で、
+//               誤ったボタンイベントは発生しない(エッジが1周期ぶんずれるだけ)。
+//               **10ms以下にするならソフトウェアのデバウンスが必要になる。**
+//               BLEの接続間隔(最小7.5ms)も下限になる。
+#define HID_TASK_INTERVAL_MS 20
 
 struct gamepad_report_def{
     int8_t dial_data[4];
