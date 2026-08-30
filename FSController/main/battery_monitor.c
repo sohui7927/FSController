@@ -123,7 +123,7 @@ static void enter_shutdown(int mv){
     ESP_LOGE(TAG, "battery critical: %d mV, shutting down", mv);
 
 #if !BATTERY_PROTECTION_ACTION_ENABLED
-    ESP_LOGE(TAG, "BATTERY_PROTECTION_ACTION_ENABLED=0 のため実際には停止しない");
+    ESP_LOGE(TAG, "BATTERY_PROTECTION_ACTION_ENABLED=0: not actually shutting down");
     return;
 #else
     // 以降がハングしても必ず眠るように、何よりも先に保険を武装する
@@ -184,7 +184,7 @@ static void battery_task(void *arg){
         mv = sim_mv;
         sim_mv -= BATTERY_SIM_STEP_MV;
         measured = true;
-        ESP_LOGW(TAG, "BATTERY_SIM_ENABLE: 疑似電圧 %d mV を使用", mv);
+        ESP_LOGW(TAG, "BATTERY_SIM_ENABLE: using simulated voltage %d mV", mv);
 #endif
         if(!measured){
             ESP_LOGW(TAG, "battery measurement failed, skipping this cycle");
@@ -214,7 +214,7 @@ static void battery_task(void *arg){
             warn_count = clear_count = shutdown_count = 0;
             invalid_count = 0;// 下振れの「連続」が切れる
             if(!paused){
-                ESP_LOGI(TAG, "battery voltage %d mV: USB接続とみなし過放電保護を一時停止する", mv);
+                ESP_LOGI(TAG, "battery voltage %d mV: assuming USB is connected, pausing over-discharge protection", mv);
                 paused = true;
                 // 電池について何も言えなくなるので、残っている警告表示は消す。
                 // 充電で回復していればUSBを抜いた後もそのまま解除された状態が続き、
@@ -230,8 +230,8 @@ static void battery_task(void *arg){
         if(mv<BATT_PLAUSIBLE_MIN_MV){
             warn_count = clear_count = shutdown_count = 0;
             if(++invalid_count>=SENSOR_INVALID_COUNT){
-                ESP_LOGE(TAG, "battery voltage %d mV is implausible. 分圧回路が未実装か断線している"
-                              "可能性があるため、過放電保護を無効化する", mv);
+                ESP_LOGE(TAG, "battery voltage %d mV is implausible. the divider may be unpopulated "
+                              "or open, so over-discharge protection is disabled", mv);
                 state = BATT_SENSOR_INVALID;
                 display_set_battery_alert(NULL);
             }
@@ -239,7 +239,7 @@ static void battery_task(void *arg){
         }
 
         if(paused){
-            ESP_LOGI(TAG, "battery voltage %d mV: 過放電保護を再開する", mv);
+            ESP_LOGI(TAG, "battery voltage %d mV: resuming over-discharge protection", mv);
             paused = false;
         }
         invalid_count = 0;
@@ -311,8 +311,8 @@ esp_err_t battery_monitor_start(void){
         return ESP_FAIL;
     }
 #if !BATTERY_PROTECTION_ACTION_ENABLED
-    ESP_LOGW(TAG, "過放電保護は無効(BATTERY_PROTECTION_ACTION_ENABLED=0)。"
-                  "分圧回路の実装と1点校正の後に有効化すること");
+    ESP_LOGW(TAG, "over-discharge protection is disabled (BATTERY_PROTECTION_ACTION_ENABLED=0). "
+                  "enable it after the divider is populated and calibrated");
 #endif
     return ESP_OK;
 }

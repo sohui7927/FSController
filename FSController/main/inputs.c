@@ -160,7 +160,7 @@ esp_err_t init_adc(void){
             ESP_LOGI(TAG, "ADC calibration: eFuse Vref");
             break;
         default:
-            ESP_LOGW(TAG, "ADC calibration: default Vref(1100mV). バッテリー電圧の精度が落ちる");
+            ESP_LOGW(TAG, "ADC calibration: default Vref (1100mV), battery voltage accuracy is reduced");
             break;
         }
     }
