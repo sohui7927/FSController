@@ -173,7 +173,7 @@ bool is_chr_report_val_handle(uint16_t att_handle){
 
 static int chr_protocol_mode_access_handler(uint16_t conn_handle, uint16_t attr_handle, struct ble_gatt_access_ctxt *ctxt, void *arg){
     int rc;
-    switch (ctxt->op) {
+    switch(ctxt->op){
     case BLE_GATT_ACCESS_OP_READ_CHR:
         rc = os_mbuf_append(ctxt->om, &hid_chr_vals.protocol_mode, sizeof(hid_chr_vals.protocol_mode));
         return rc == 0 ? 0 : BLE_ATT_ERR_INSUFFICIENT_RES;
@@ -198,7 +198,7 @@ static int chr_report_access_handler(uint16_t conn_handle, uint16_t attr_handle,
     int rc;
     uint8_t buf[BLE_ATT_ATTR_MAX_LEN];
     uint16_t len;
-    switch (ctxt->op) {
+    switch(ctxt->op){
     case BLE_GATT_ACCESS_OP_READ_CHR:
         if(os_mbuf_append(ctxt->om, &hid_chr_vals.report.report_id, sizeof(hid_chr_vals.report.report_id)))
             return BLE_ATT_ERR_INSUFFICIENT_RES;
@@ -214,7 +214,7 @@ static int chr_report_access_handler(uint16_t conn_handle, uint16_t attr_handle,
 }
 static int dsc_report_ref_access_handler(uint16_t conn_handle, uint16_t attr_handle, struct ble_gatt_access_ctxt *ctxt, void *arg){
     int rc;
-    switch (ctxt->op) {
+    switch(ctxt->op){
     case BLE_GATT_ACCESS_OP_READ_DSC:
         rc = os_mbuf_append(ctxt->om, &hid_chr_vals.dsc_report_ref, sizeof(hid_chr_vals.dsc_report_ref));
         return rc == 0 ? 0 : BLE_ATT_ERR_INSUFFICIENT_RES;
@@ -225,7 +225,7 @@ static int dsc_report_ref_access_handler(uint16_t conn_handle, uint16_t attr_han
 }
 static int chr_report_map_access_handler(uint16_t conn_handle, uint16_t attr_handle, struct ble_gatt_access_ctxt *ctxt, void *arg){
     int rc;
-    switch (ctxt->op) {
+    switch(ctxt->op){
     case BLE_GATT_ACCESS_OP_READ_CHR:
         rc = os_mbuf_append(ctxt->om, hid_chr_vals.report_map, hid_chr_vals.report_map_len);
         return rc == 0 ? 0 : BLE_ATT_ERR_INSUFFICIENT_RES;
@@ -236,7 +236,7 @@ static int chr_report_map_access_handler(uint16_t conn_handle, uint16_t attr_han
 }
 static int dsc_external_report_ref_access_handler(uint16_t conn_handle, uint16_t attr_handle, struct ble_gatt_access_ctxt *ctxt, void *arg){
     int rc;
-    switch (ctxt->op) {
+    switch(ctxt->op){
     case BLE_GATT_ACCESS_OP_READ_DSC:
         rc = os_mbuf_append(ctxt->om, &hid_chr_vals.dsc_external_report_ref, sizeof(hid_chr_vals.dsc_external_report_ref));
         return rc == 0 ? 0 : BLE_ATT_ERR_INSUFFICIENT_RES;
@@ -247,7 +247,7 @@ static int dsc_external_report_ref_access_handler(uint16_t conn_handle, uint16_t
 }
 static int chr_hid_info_access_handler(uint16_t conn_handle, uint16_t attr_handle, struct ble_gatt_access_ctxt *ctxt, void *arg){
     int rc;
-    switch (ctxt->op) {
+    switch(ctxt->op){
     case BLE_GATT_ACCESS_OP_READ_CHR:
         rc = os_mbuf_append(ctxt->om, &hid_chr_vals.hid_info, sizeof(hid_chr_vals.hid_info));
         return rc == 0 ? 0 : BLE_ATT_ERR_INSUFFICIENT_RES;
@@ -259,7 +259,7 @@ static int chr_hid_info_access_handler(uint16_t conn_handle, uint16_t attr_handl
 static int chr_hid_control_point_access_handler(uint16_t conn_handle, uint16_t attr_handle, struct ble_gatt_access_ctxt *ctxt, void *arg){
     //suspendがPCによって書き込まれた場合はボタン操作のスキャンの頻度を下げるなどしてよい。exit suspendが書き込まれたら元に戻す。
     int rc;
-    switch (ctxt->op) {
+    switch(ctxt->op){
     case BLE_GATT_ACCESS_OP_READ_CHR:
         return BLE_ATT_ERR_READ_NOT_PERMITTED;
     case BLE_GATT_ACCESS_OP_WRITE_CHR:

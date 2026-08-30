@@ -365,7 +365,7 @@ esp_err_t init_buttons(void){
     return gpio_config(&io_conf);
 }
 
-esp_err_t inputs_init(void) {
+esp_err_t inputs_init(void){
     esp_err_t ret;
     if((ret = init_adc()) != ESP_OK)
         return ret;

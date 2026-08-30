@@ -28,7 +28,7 @@ const struct ble_gatt_svc_def sim_data_svc_def = {
 static int chr_data_write_access_handler(uint16_t conn_handle, uint16_t attr_handle, struct ble_gatt_access_ctxt *ctxt, void *arg){
     int rc;
     uint16_t len;
-    switch (ctxt->op) {
+    switch(ctxt->op){
     case BLE_GATT_ACCESS_OP_READ_CHR:
         return BLE_ATT_ERR_READ_NOT_PERMITTED;
     case BLE_GATT_ACCESS_OP_WRITE_CHR:
