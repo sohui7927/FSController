@@ -2,6 +2,7 @@
 !*/
 
 !main/**
+!firmware_design_notes/**
 !tools/**
 !CMakeLists.txt
 !sdkconfig
