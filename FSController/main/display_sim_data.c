@@ -196,7 +196,7 @@ void interprete_rev_sim_data(uint8_t *buf, uint16_t length){
         buf++;
         length--;
         update_flag |= 1<<id;
-        switch (id){
+        switch(id){
         case SEND_DATA_ID_COM_NAV_FREQ:{
             if(length < sizeof(struct ComNavFreq)){
                 ESP_LOGE(TAG, "Sim data interprete error: id=%u len=%u", id, length);
@@ -605,7 +605,7 @@ esp_err_t draw_freq(uint8_t *frame_buf, struct LayoutFreqParam layout_freq_param
     char index_str[2];
     index_str[0] = '0' + layout_freq_param.index;
     index_str[1] = '\0';
-    switch (layout_freq_param.tag1){
+    switch(layout_freq_param.tag1){
     case COM_NAV_FREQ_TAG1_COM:
         print_to_buf_8_16("C", 1, frame_buf, frame_buf+LCD_WIDTH);
         print_to_buf_8_16(index_str, 1, frame_buf+LCD_WIDTH*2, frame_buf+LCD_WIDTH*3);
@@ -634,7 +634,7 @@ esp_err_t draw_freq(uint8_t *frame_buf, struct LayoutFreqParam layout_freq_param
 esp_err_t draw_prop_mix(uint8_t *frame_buf, uint8_t layout_param_tag){
     char str[8];
     float percent;
-    switch (layout_param_tag){
+    switch(layout_param_tag){
     case LAYOUT_PARAM_PROP:
         percent = prop_mix_lever_pos.propeller;
         print_to_buf_8_16("PRP", 3, frame_buf+(LCD_WIDTH*4), frame_buf+(LCD_WIDTH*5));
@@ -705,7 +705,7 @@ esp_err_t draw_trim(uint8_t *frame_buf, uint8_t layout_param_tag){
     float degree, deg_min, deg_max;
     char str[6];
     printf("draw trim\n");
-    switch (layout_param_tag){
+    switch(layout_param_tag){
     case LAYOUT_PARAM_AILERON:
         print_to_buf_8_16("A", 1, frame_buf, frame_buf+LCD_WIDTH);
         clear_frame_buf(frame_buf, 0, 8, 2, 6);
@@ -811,7 +811,7 @@ esp_err_t draw_flap(uint8_t *frame_buf){
 
 esp_err_t draw_ap_var(uint8_t *frame_buf, uint8_t layout_param_tag){
     char str[13];
-    switch (layout_param_tag){
+    switch(layout_param_tag){
     case LAYOUT_PARAM_AP_AIRSPEED:
         print_to_buf_8_16("AP AIRSPD", 9, frame_buf, frame_buf+LCD_WIDTH);
         clear_frame_buf(frame_buf, 72, 83, 0, 2);
@@ -880,7 +880,7 @@ void draw_loop(void *xParam){
         }else{
             printf("Get notify in draw_loop:%d, %d\n", param.screen_layout, param.param[0]);
             //Drawing process
-            switch (param.screen_layout){
+            switch(param.screen_layout){
             case LAYOUT_AP_MODE:
                 draw_ap_mode(frame_buf);
                 overwrite_ap_row3_with_alert(frame_buf);// draw_ap_modeの全消去の後に重ねる

@@ -41,12 +41,12 @@ static int gatt_svr_init(void){
 
     rc = ble_gatts_count_cfg(svc_gatt_defs);
 
-    if (rc != 0) {
+    if(rc != 0){
         return rc;
     }
 
     rc = ble_gatts_add_svcs(svc_gatt_defs);
-    if (rc != 0) {
+    if(rc != 0){
         return rc;
     }
 
@@ -64,7 +64,7 @@ static int gap_event(struct ble_gap_event *event, void *arg){
     struct ble_gap_conn_desc desc;
     int rc;
 
-    switch (event->type) {
+    switch(event->type){
     case BLE_GAP_EVENT_CONNECT:
         /* A new connection was established or a connection attempt failed. */
         ESP_LOGI(TAG, "connection %s; status=%d",
@@ -225,7 +225,7 @@ static esp_err_t start_advertise(void){
     };
     
     int rc = ble_gap_adv_set_fields(&fields);
-    if (rc != 0) {
+    if(rc != 0){
         ESP_LOGE(TAG, "ble_gap_adv_set_fields failed: %d", rc);
         return ESP_FAIL;
     }
@@ -237,7 +237,7 @@ static esp_err_t start_advertise(void){
         .itvl_max = BLE_GAP_ADV_ITVL_MS(500),
     };
     rc = ble_gap_adv_start(own_addr_type, NULL, BLE_HS_FOREVER, &adv_params, gap_event, NULL);
-    if (rc != 0) {
+    if(rc != 0){
         ESP_LOGE(TAG, "ble_gap_adv_start failed: %d", rc);
         return ESP_FAIL;
     }
@@ -248,14 +248,14 @@ static esp_err_t start_advertise(void){
 static void ble_on_sync(void){
     int rc;
     rc = ble_hs_util_ensure_addr(0);//Use public address if already configured
-    if (rc) {
+    if(rc){
         ESP_LOGE(TAG, "ble_hs_util_ensure_addr failed: %d", rc);
         return;
     }
 
     // Figure out address to use while advertising (no privacy for now)
     rc = ble_hs_id_infer_auto(0, &own_addr_type);
-    if (rc != 0) {
+    if(rc != 0){
         ESP_LOGE(TAG, "error determining address type; rc=%d", rc);
         return;
     }
@@ -331,22 +331,22 @@ esp_err_t start_ble_hid(void (*hid_task)(struct hid_task_param*), uint8_t *repor
     // esp_bt_controller_config_t bt_cfg = BT_CONTROLLER_INIT_CONFIG_DEFAULT();
     // bt_cfg.mode = ESP_BT_MODE_BLE;
     // ret = esp_bt_controller_mem_release(ESP_BT_MODE_CLASSIC_BT);//Release memory of classic BT we won't use
-    // if (ret) {
+    // if(ret){
     //     ESP_LOGE(TAG, "esp_bt_controller_mem_release failed: %d", ret);
     //     return ret;
     // }
     // ret = esp_bt_controller_init(&bt_cfg);
-    // if (ret) {
+    // if(ret){
     //     ESP_LOGE(TAG, "esp_bt_controller_init failed: %d", ret);
     //     return ret;
     // }
     // ret = esp_bt_controller_enable(bt_cfg.mode);
-    // if (ret) {
+    // if(ret){
     //     ESP_LOGE(TAG, "esp_bt_controller_enable failed: %d", ret);
     //     return ret;
     // }
     // ret = esp_nimble_init();
-    // if (ret) {
+    // if(ret){
     //     ESP_LOGE(TAG, "esp_nimble_init failed: %d", ret);
     //     return ret;
     // }
@@ -365,13 +365,13 @@ esp_err_t start_ble_hid(void (*hid_task)(struct hid_task_param*), uint8_t *repor
     ble_hs_cfg.store_status_cb = ble_store_util_status_rr;
 
     ret = gatt_svr_init();
-    if (ret) {
+    if(ret){
         ESP_LOGE(TAG, "gatt_svr_init failed: %d", ret);
         return ESP_FAIL;
     }
 
     ret = ble_svc_gap_device_name_set(DEVICE_NAME);
-    if (ret) {
+    if(ret){
         ESP_LOGE(TAG, "ble_svc_gap_device_name_set failed: %d", ret);
         return ESP_FAIL;
     }

@@ -43,7 +43,7 @@ const struct ble_gatt_svc_def device_info_svc_def = {
 
 static int chr_model_number_access_handler(uint16_t conn_handle, uint16_t attr_handle, struct ble_gatt_access_ctxt *ctxt, void *arg){
     int rc;
-    switch (ctxt->op) {
+    switch(ctxt->op){
     case BLE_GATT_ACCESS_OP_READ_CHR:
         rc = os_mbuf_append(ctxt->om, model_number_str, sizeof(model_number_str));
         return rc == 0 ? 0 : BLE_ATT_ERR_INSUFFICIENT_RES;
@@ -55,7 +55,7 @@ static int chr_model_number_access_handler(uint16_t conn_handle, uint16_t attr_h
 
 static int chr_serial_number_access_handler(uint16_t conn_handle, uint16_t attr_handle, struct ble_gatt_access_ctxt *ctxt, void *arg){
     int rc;
-    switch (ctxt->op) {
+    switch(ctxt->op){
     case BLE_GATT_ACCESS_OP_READ_CHR:
         rc = os_mbuf_append(ctxt->om, serial_number_str, sizeof(serial_number_str));
         return rc == 0 ? 0 : BLE_ATT_ERR_INSUFFICIENT_RES;
@@ -67,7 +67,7 @@ static int chr_serial_number_access_handler(uint16_t conn_handle, uint16_t attr_
 
 static int chr_pnp_id_access_handler(uint16_t conn_handle, uint16_t attr_handle, struct ble_gatt_access_ctxt *ctxt, void *arg){
     int rc;
-    switch (ctxt->op) {
+    switch(ctxt->op){
     case BLE_GATT_ACCESS_OP_READ_CHR:
         rc = os_mbuf_append(ctxt->om, &pnp_id, sizeof(pnp_id));
         return rc == 0 ? 0 : BLE_ATT_ERR_INSUFFICIENT_RES;

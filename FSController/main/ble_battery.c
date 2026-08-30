@@ -33,7 +33,7 @@ void set_battery_level(uint8_t level){
 
 static int chr_battery_level_access_handler(uint16_t conn_handle, uint16_t attr_handle, struct ble_gatt_access_ctxt *ctxt, void *arg){
     int rc;
-    switch (ctxt->op) {
+    switch(ctxt->op){
     case BLE_GATT_ACCESS_OP_READ_CHR:
         rc = os_mbuf_append(ctxt->om, &battery_level, sizeof(battery_level));
         return rc == 0 ? 0 : BLE_ATT_ERR_INSUFFICIENT_RES;

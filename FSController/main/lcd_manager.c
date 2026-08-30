@@ -115,7 +115,7 @@ esp_err_t lcd_cmd(spi_device_handle_t spi, const uint8_t cmd, bool keep_cs_activ
     t.tx_data[0] = cmd;
     t.flags = SPI_TRANS_USE_TXDATA;
     // t.user = (void*)0;              //D/C needs to be set to 0
-    if (keep_cs_active) {
+    if(keep_cs_active){
         t.flags |= SPI_TRANS_CS_KEEP_ACTIVE;   //Keep CS active after data transfer
     }
     return spi_device_polling_transmit(spi, &t); //Transmit!
