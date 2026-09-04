@@ -1,0 +1,148 @@
+/*
+ * encoder_bank.c のホストテスト。実機もESP-IDFも要らない。
+ *
+ * 実行:  python FSController/tools/run_host_tests.py
+ * 終了コード: 失敗があれば1
+ *
+ * .c を直接includeしてファイル内staticの状態を覗く。パルス生成は時間で決まる
+ * 状態機械で、外から見えるのはHIDレポートのビットだけなので、そうしないと
+ * 実機に焼いてMSFSごしに見るしか確かめる方法が無くなる。
+ *
+ * ★ 期待値はPULSE_TICKS / GAP_TICKS / PENDING_MAX から組み立てている。
+ *   Q6(encoder_bank.md)でパルス幅を変えてもテストはそのまま使えること。
+ */
+#include "../main/encoder_bank.c"
+
+#include <stdlib.h>
+#include <string.h>
+
+static int failures = 0;
+static uint8_t buttons[ENCODER_BANK_BUTTON_BYTES];
+
+static void check_str(const char *what, const char *got, const char *want){
+    if(strcmp(got, want)==0){
+        printf("  ok   %-46s %s\n", what, got);
+    }else{
+        printf("  FAIL %-46s got  %s\n", what, got);
+        printf("       %-46s want %s\n", "", want);
+        ++failures;
+    }
+}
+
+static void check_int(const char *what, int got, int want){
+    if(got==want){
+        printf("  ok   %-46s %d\n", what, got);
+    }else{
+        printf("  FAIL %-46s got %d, want %d\n", what, got, want);
+        ++failures;
+    }
+}
+
+// 1周期(20ms)進め、そのレポートでダイヤル1が出す向きを返す。
+static int tick_dial(int diff){
+    const int dir = step_pulse(0, diff);
+    for(int i=1;i<4;++i)
+        step_pulse(i, 0);
+    return dir;
+}
+
+// 1周期進める。バンク切り替えを含む経路はこちらを通す。
+static void tick(uint8_t raw_buttons, int diff){
+    int8_t d[4] = {(int8_t)diff, 0, 0, 0};
+    encoder_bank_update(raw_buttons, &d, &buttons);
+}
+
+static char sym(int dir){
+    if(dir > 0) return '+';
+    if(dir < 0) return '-';
+    return '.';
+}
+
+// 「countsカウントが一度に届いたときの波形」を定数から組み立てる。
+// 1カウントぶんがパルスPULSE_TICKS周期 + ギャップGAP_TICKS周期。
+// PENDING_MAXを超えたぶんは捨てられるので出てこない。
+static void build_expected(char *dst, int ticks, int counts){
+    if(counts > PENDING_MAX)
+        counts = PENDING_MAX;
+    if(counts < -PENDING_MAX)
+        counts = -PENDING_MAX;
+    const char c = counts<0 ? '-' : '+';
+    int n = 0;
+    for(int k=0;k<abs(counts);++k){
+        for(int j=0;j<PULSE_TICKS && n<ticks;++j)
+            dst[n++] = c;
+        for(int j=0;j<GAP_TICKS && n<ticks;++j)
+            dst[n++] = '.';
+    }
+    while(n<ticks)
+        dst[n++] = '.';
+    dst[n] = '\0';
+}
+
+static void test_waveform(const char *what, int counts, int ticks){
+    char got[128], want[128];
+    encoder_bank_reset();
+    for(int t=0;t<ticks;++t)
+        got[t] = sym(tick_dial(t==0 ? counts : 0));
+    got[ticks] = '\0';
+    build_expected(want, ticks, counts);
+    check_str(what, got, want);
+    check_int("  backlog drained", pending[0], 0);
+}
+
+int main(void){
+    printf("encoder_bank host tests (pulse %d ticks, gap %d ticks, cap %d)\n",
+           PULSE_TICKS, GAP_TICKS, PENDING_MAX);
+
+    printf("\npulse shape\n");
+    encoder_bank_init();
+    test_waveform("1 count", 1, 8);
+    test_waveform("3 counts arriving together", 3, 12);
+    test_waveform("counter-clockwise", -2, 8);
+    test_waveform("more counts than the cap holds", 40, 32);
+
+    printf("\nbank change drops the pulse and the backlog\n");
+    encoder_bank_init();
+    encoder_bank_reset();
+    tick(0, 0);// リセット直後の1周期は立ち上がりを作らないので、先に空読みさせる
+    for(int t=0;t<3;++t)
+        tick_dial(t==0 ? 4 : 0);
+    check_int("backlog before the press", pending[0], 4-1);
+    tick(1<<BANK_NEXT_BUTTON_BIT, 0);
+    check_int("backlog after the press", pending[0], 0);
+    check_int("pulse after the press", pulse_left[0], 0);
+    check_int("gap after the press", gap_left[0], 0);
+    check_int("bank", current_bank, 1);
+
+    printf("\na switch held across a reconnect must not step the bank\n");
+    encoder_bank_init();
+    encoder_bank_reset();
+    for(int t=0;t<3;++t)
+        tick(1<<BANK_NEXT_BUTTON_BIT, 0);// 接続した時点で押されたまま
+    check_int("held down", current_bank, 0);
+    tick(0, 0);// 離す
+    tick(1<<BANK_NEXT_BUTTON_BIT, 0);// 押し直す
+    check_int("pressed again", current_bank, 1);
+
+    printf("\nbanks wrap at both ends\n");
+    encoder_bank_init();
+    encoder_bank_reset();
+    tick(0, 0);
+    for(int t=0;t<ENCODER_BANK_NUM;++t){
+        tick(1<<BANK_NEXT_BUTTON_BIT, 0);
+        tick(0, 0);
+    }
+    check_int("forward all the way round", current_bank, 0);
+    tick(1<<BANK_PREV_BUTTON_BIT, 0);
+    check_int("one step back from the first", current_bank, ENCODER_BANK_NUM-1);
+
+    printf("\nboth switches in one poll cancel out\n");
+    encoder_bank_init();
+    encoder_bank_reset();
+    tick(0, 0);
+    tick((1<<BANK_NEXT_BUTTON_BIT)|(1<<BANK_PREV_BUTTON_BIT), 0);
+    check_int("bank", current_bank, 0);
+
+    printf("\n%s\n", failures==0 ? "all passed" : "FAILED");
+    return failures==0 ? 0 : 1;
+}
