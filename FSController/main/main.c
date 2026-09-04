@@ -18,6 +18,7 @@
 #include "battery_monitor.h"
 #include "display_sim_data.h"
 #include "inputs.h"
+#include "encoder_bank.h"
 
 #define TAG "FSController"
 // HIDレポートの送信周期。
@@ -30,26 +31,27 @@
 //               BLEの接続間隔(最小7.5ms)も下限になる。
 #define HID_TASK_INTERVAL_MS 20
 
-// 96ボタン = 8バンク × 12個(タクトSW4 + エンコーダ4個×2方向)。
-// バンクはESP32内部で保持し、どのボタン番号を報告するかで表現する。
-// 切り替え用のタクトSW2個はHIDに出さない。詳細は firmware_design_notes/encoder_bank.md 5章。
-// ディスクリプタ側でも1バイトのオペランドとして埋め込むので、255を超えないこと。
-#define GAMEPAD_BUTTON_NUM 96
-#define GAMEPAD_BUTTON_BYTES (GAMEPAD_BUTTON_NUM/8)// 96bitはちょうど12バイトで、パディングが要らない
+// ボタン数はバンクの構成で決まる(8バンク × 12個 = 96)。encoder_bank.h を参照。
+// ディスクリプタ側では1バイトのオペランドとして埋め込むので、255を超えないこと。
+_Static_assert(ENCODER_BANK_BUTTON_NUM <= 255,
+               "the report descriptor embeds the button count as a single byte operand");
 
 struct gamepad_report_def{
     int8_t dial_data[4];
     uint8_t slide_data[2];
-    uint8_t button_data[GAMEPAD_BUTTON_BYTES];
+    uint8_t button_data[ENCODER_BANK_BUTTON_BYTES];
 };
 // ディスクリプタとレポート構造体はバイト単位で一致している必要がある(自動生成ではない)。
-// ディスクリプタ側のボタン数はGAMEPAD_BUTTON_NUMから作るので、残る危険は構造体に
+// ディスクリプタ側のボタン数はENCODER_BANK_BUTTON_NUMから作るので、残る危険は構造体に
 // パディングが入ることだけ。ここで捕まえる。
-_Static_assert(sizeof(struct gamepad_report_def) == 4 + 2 + GAMEPAD_BUTTON_BYTES,
+_Static_assert(sizeof(struct gamepad_report_def) == 4 + 2 + ENCODER_BANK_BUTTON_BYTES,
                "gamepad_report_def has padding; it must match gamepad_report_map byte for byte");
 static struct gamepad_report_def gamepad_report = {0};
 
 static void hid_task(struct hid_task_param *param){
+    // このタスクはPCがReportを購読している間しか存在しないので、ここは
+    // 接続のたびに通る。切断中の状態を持ち込まないよう毎回捨てる。
+    encoder_bank_reset();
     while(true){
         if(param->stop_requested){// ble_shutdown()からの協調的な停止要求
             param->stopped = true;
@@ -63,9 +65,12 @@ static void hid_task(struct hid_task_param *param){
         // gamepad_report.dial_data[3] ^= -3;
         // gamepad_report.slide_data[0] += 1;
         // gamepad_report.slide_data[1] += 5;
-        // ボタンのバンク連動はまだ入れていないので、SW1～SW6を先頭バイト(ボタン1～6)へそのまま出す
-        read_buttons(&gamepad_report.button_data[0]);
+        uint8_t raw_buttons;
+        read_buttons(&raw_buttons);
+        // ダイヤルは相対軸としてそのまま報告し続ける(encoder_bank.md 5-2)。
+        // 同じ差分をバンク側でもボタンのパルスに変換する。
         read_dials_relative(&gamepad_report.dial_data);
+        encoder_bank_update(raw_buttons, gamepad_report.dial_data, gamepad_report.button_data);
         read_slides(&gamepad_report.slide_data[0], &gamepad_report.slide_data[1]);
         param->notify_report(param->conn_handle, (uint8_t*)&gamepad_report, sizeof(gamepad_report));
         // バッテリーの読み取りはbattery_monitorへ移動した。
@@ -97,6 +102,8 @@ void app_main(void){
     ESP_ERROR_CHECK(ret);
 
     ESP_ERROR_CHECK(inputs_init());
+
+    ESP_ERROR_CHECK(encoder_bank_init());
 
     const uint8_t report_id = 1;// REPORT_ID (1)
     // デバイスの操作報告のレポートの中身について。
@@ -149,11 +156,11 @@ void app_main(void){
                 0x81, 0x02,                    //   INPUT (Data,Var,Abs)
                 0x05, 0x09,                    //   USAGE_PAGE (Button)
                 0x19, 0x01,                    //   USAGE_MINIMUM (Button 1)
-                0x29, GAMEPAD_BUTTON_NUM,      //   USAGE_MAXIMUM (Button 96)
+                0x29, ENCODER_BANK_BUTTON_NUM, //   USAGE_MAXIMUM (Button 96)
                 0x15, 0x00,                    //   LOGICAL_MINIMUM (0)
                 0x25, 0x01,                    //   LOGICAL_MAXIMUM (1)
                 0x75, 0x01,                    //   REPORT_SIZE (1)
-                0x95, GAMEPAD_BUTTON_NUM,      //   REPORT_COUNT (96)
+                0x95, ENCODER_BANK_BUTTON_NUM, //   REPORT_COUNT (96)
                 0x81, 0x02,                    //   INPUT (Data,Var,Abs)
                                                //   96bitは8の倍数なのでパディングは要らない
                 0xc0                           // END_COLLECTION
