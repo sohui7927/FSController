@@ -51,6 +51,11 @@ static struct gamepad_report_def gamepad_report = {0};
 static void hid_task(struct hid_task_param *param){
     // このタスクはPCがReportを購読している間しか存在しないので、ここは
     // 接続のたびに通る。切断中の状態を持ち込まないよう毎回捨てる。
+    // ★ PCNTはこのタスクが無い間も回り続けるので、最初の読み取りは切断中に
+    //   溜まった差分をまとめて返す(±127で頭打ち)。相対軸ならダイヤルが一瞬跳ぶだけだが、
+    //   ボタンのパルスにすると127回分のクリックが延々と出続ける。1回空読みして捨てる。
+    int8_t discarded_dial[4];
+    read_dials_relative(&discarded_dial);
     encoder_bank_reset();
     while(true){
         if(param->stop_requested){// ble_shutdown()からの協調的な停止要求
