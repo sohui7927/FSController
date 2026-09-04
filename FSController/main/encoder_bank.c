@@ -26,22 +26,26 @@
 
 _Static_assert(ENCODER_BANK_BUTTON_NUM % 8 == 0,
                "ENCODER_BANK_BUTTON_NUM must be a multiple of 8 so the report needs no padding");
+_Static_assert(PULSE_TICKS >= 1 && PULSE_TICKS <= 127,
+               "the remaining pulse count lives in a signed byte whose sign carries the direction");
+_Static_assert(GAP_TICKS >= 1,
+               "consecutive counts drive the same button and merge into one press without a gap");
 
 static uint8_t current_bank = 0;
 // 押した瞬間(0->1)だけを拾うための前回値。
 static uint8_t prev_raw_buttons = 0;
 
 // ダイヤル4個ぶんのパルス生成の状態。
-static int8_t pending[4];// まだ出していないカウント。CWが正
-static int8_t pulse_dir[4];// 今のレポートで出す向き。0なら出していない
-static uint8_t pulse_left[4];// パルスの残り周期(このレポートを含む)
+// ★ 符号はPCNTが増える向きというだけで、実際にどちらへ回すと正になるかは未確認。
+//   ずれていても、MSFS側で2つのボタンの割り当てを入れ替えれば済む。
+static int8_t pending[4];// まだ出していないカウント
+static int8_t pulse_left[4];// パルスの残り周期。符号が向き、絶対値が残り数。0なら出していない
 static uint8_t gap_left[4];// ギャップの残り周期
 static unsigned dropped[4];// 飽和して捨てたカウント数。出し切った時にまとめてログへ
 
 static void clear_pulses(void){
     for(int i=0;i<4;++i){
         pending[i] = 0;
-        pulse_dir[i] = 0;
         pulse_left[i] = 0;
         gap_left[i] = 0;
         dropped[i] = 0;
@@ -62,8 +66,9 @@ void encoder_bank_reset(void){
     // 全ビットを「押されていた」ことにしておく。切断中に押されたままだったSWで
     // 立ち上がりを作らないため。離せば次の周期で0に落ちるので、押し直しは効く。
     prev_raw_buttons = 0xFF;
-    // 切断中に回されたぶんを持ち込まない。呼び出し元はこの直前にPCNTの差分を
-    // 1回空読みして捨てること(そちらを捨てないとカウント自体が残る)。
+    // 切断した時点で出し切れずに残っていたカウントを、再接続後へ持ち越さない。
+    // 切断中に回されたぶんはここには入っていない(この関数が呼ばれないため)。
+    // そちらはPCNTに溜まっているので、呼び出し元がこの直前に差分を1回空読みして捨てる。
     clear_pulses();
 }
 
@@ -78,9 +83,8 @@ static void change_bank(int delta){
     ESP_LOGI(TAG, "bank %u", current_bank+1);// 表示と揃えて1始まりで出す
 }
 
-// 保留カウントを足し、出せる状態なら次のパルスを開始する。
-// 呼んだ直後の pulse_dir[i] が「今回のレポートで出す向き」になる。
-static void start_pulse_if_idle(int i, int diff){
+// ダイヤル1個を1周期ぶん進め、今回のレポートで出す向きを返す(0なら出さない)。
+static int step_pulse(int i, int diff){
     int p = pending[i] + diff;
     if(p > PENDING_MAX){
         dropped[i] += p - PENDING_MAX;
@@ -97,30 +101,33 @@ static void start_pulse_if_idle(int i, int diff){
         dropped[i] = 0;
     }
 
-    if(pulse_left[i]>0 || gap_left[i]>0)
-        return;// パルス中かギャップ中。次のカウントはまだ出せない
-    if(pending[i] > 0){
-        pulse_dir[i] = 1;
-        --pending[i];
-        pulse_left[i] = PULSE_TICKS;
-    }else if(pending[i] < 0){
-        pulse_dir[i] = -1;
-        ++pending[i];
-        pulse_left[i] = PULSE_TICKS;
+    // パルス中でもギャップ中でもなければ、次のカウントを1つ取り出して出し始める
+    if(pulse_left[i]==0 && gap_left[i]==0){
+        if(pending[i] > 0){
+            --pending[i];
+            pulse_left[i] = PULSE_TICKS;
+        }else if(pending[i] < 0){
+            ++pending[i];
+            pulse_left[i] = -PULSE_TICKS;
+        }
     }
-}
 
-// 今回のレポートを組み立てた後の後始末。パルスとギャップの残りを1周期ぶん進める。
-static void advance_pulse(int i){
+    // 今回のぶんを消費して、このレポートで出す向きを返す
     if(pulse_left[i] > 0){
         --pulse_left[i];
-        if(pulse_left[i]==0){
-            pulse_dir[i] = 0;// 次のレポートからLow
+        if(pulse_left[i]==0)
             gap_left[i] = GAP_TICKS;
-        }
-    }else if(gap_left[i] > 0){
-        --gap_left[i];
+        return 1;
     }
+    if(pulse_left[i] < 0){
+        ++pulse_left[i];
+        if(pulse_left[i]==0)
+            gap_left[i] = GAP_TICKS;
+        return -1;
+    }
+    if(gap_left[i] > 0)
+        --gap_left[i];
+    return 0;
 }
 
 void encoder_bank_update(uint8_t raw_buttons, const int8_t (*dial_diff)[4],
@@ -135,14 +142,13 @@ void encoder_bank_update(uint8_t raw_buttons, const int8_t (*dial_diff)[4],
     if(rising & (1<<BANK_PREV_BUTTON_BIT))
         change_bank(-1);
 
+    int dir[4];
     for(int i=0;i<4;++i)
-        start_pulse_if_idle(i, (*dial_diff)[i]);
+        dir[i] = step_pulse(i, (*dial_diff)[i]);
 
-    // ビット配置(タクトSW4個 + pulse_dir[] をバンクの位置へ)はブロック4で入れる。
+    // ビット配置(タクトSW4個 + dir[] をバンクの位置へ)はブロック4で入れる。
     // それまでは全0を返す。
+    (void)dir;
     for(int i=0;i<ENCODER_BANK_BUTTON_BYTES;++i)
         (*dst_buttons)[i] = 0;
-
-    for(int i=0;i<4;++i)
-        advance_pulse(i);
 }
