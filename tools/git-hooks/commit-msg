@@ -1,0 +1,72 @@
+#!/usr/bin/env bash
+# コミットメッセージの接頭辞が、変更したファイルの領域と対応しているかを見る。
+# 規約は CLAUDE.md 「コミットメッセージの接頭辞」。
+#
+# ★ 判断は縛らない。
+#   複数の領域にまたがるとき「どれを主とするか」は判断なので、
+#   **触れた領域のいずれかに一致していれば通す。**
+#   指摘するのは「どの領域とも無関係な接頭辞」のときだけで、それは判断ではなく誤り。
+#
+# ★ 止めない。警告を出して exit 0 する。
+#   判断で意図的に外したいときに邪魔をしないため。
+#
+# 有効化:  git config core.hooksPath tools/git-hooks
+
+set -u
+msg_file="$1"
+subject=$(head -1 "$msg_file")
+
+# マージ・リバート・fixup/squash は対象外
+if [ -e "$(git rev-parse --git-dir)/MERGE_HEAD" ]; then exit 0; fi
+case "$subject" in
+    Merge\ *|Revert\ *|fixup!*|squash!*) exit 0 ;;
+esac
+
+# 接頭辞が無いものは対象外(規約は接頭辞を必須とはしていない)
+case "$subject" in
+    *:\ *) prefix="${subject%%:*}" ;;
+    *) exit 0 ;;
+esac
+
+# 変更ファイル。--amend でメッセージだけ直す場合はステージが空になるので、
+# そのときは直前のコミットが触ったファイルを見る。
+files=$(git diff --cached --name-only)
+if [ -z "$files" ] && git rev-parse --verify -q HEAD >/dev/null; then
+    files=$(git diff --name-only HEAD~1 HEAD 2>/dev/null || true)
+fi
+[ -z "$files" ] && exit 0
+
+area_of(){
+    case "$1" in
+        FSController/main/*|FSController/tools/*)     echo firmware ;;
+        FSController/firmware_design_notes/*)         echo firmware_design ;;
+        FSController/circuit_design.md|FSController/circuit_design_notes/*) echo circuit_design ;;
+        FSController/enclosure_design.md|FSController/enclosure_design_notes/*|FSController/enclosure_design_figures/*) echo enclosure ;;
+        KiCad/*)                                      echo kicad ;;
+        LTspice/*)                                    echo ltspice ;;
+        *)                                            echo docs ;;   # 領域を持たない文書
+    esac
+}
+
+areas=""
+while IFS= read -r f; do
+    [ -z "$f" ] && continue
+    a=$(area_of "$f")
+    case " $areas " in *" $a "*) ;; *) areas="$areas $a" ;; esac
+done <<EOF
+$files
+EOF
+
+case " $areas " in
+    *" $prefix "*) exit 0 ;;
+esac
+
+{
+    echo
+    echo "commit-msg: 接頭辞 '${prefix}:' は、変更したファイルの領域と対応していません。"
+    echo "  変更した領域:$(for a in $areas; do printf " %s:" "$a"; done)"
+    echo "  規約は CLAUDE.md 「コミットメッセージの接頭辞」。"
+    echo "  コミットは通してあります。直すなら git commit --amend"
+    echo
+} >&2
+exit 0
