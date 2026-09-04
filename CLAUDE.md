@@ -30,20 +30,9 @@ idf.py fullclean
 
 - シリアルポートは開発機では `COM6`([.vscode/settings.json](FSController/.vscode/settings.json)参照)だが、接続環境によって変わる。
 - 自動テストは無し。
-- **`export.ps1` が「ESP-IDF Python virtual environment not found」で失敗する場合。**
-  `export.ps1` は素の `python` で `tools/activate.py` を呼ぶが、`activate.py` は
-  **実行中のインタプリタのバージョンからvenv名を組み立てる**。開発機ではPATH上の
-  `python` が 3.12 で、venvは `~/.espressif/python_env/idf5.4_py3.11_env` のため、
-  存在しない `idf5.4_py3.12_env` を探しに行って失敗する。venv側のpythonを明示すればよい:
-
-  ```powershell
-  $env:IDF_PATH="C:\Users\Sohui\esp\v5.4\esp-idf"
-  $py="C:\Users\Sohui\.espressif\python_env\idf5.4_py3.11_env\Scripts\python.exe"
-  $exports = & $py "$env:IDF_PATH\tools\activate.py" --export 2>$null
-  Invoke-Expression ($exports -join "`n")
-  ```
-
-  普段のVS Code経由のビルドでは環境が整った状態から始まるため遭遇しない。
+- **`export.ps1` が「ESP-IDF Python virtual environment not found」で失敗する**ことがある。
+  原因と、venv側のpythonを明示する回避策は [README.md](README.md) の2節。
+  **ターミナルからビルドするときは毎回この手順が要る。**
 
 ### PC側SimConnectクライアント(SimConnect_FSController/)
 
@@ -119,12 +108,7 @@ LTspiceでの検証結果が回路仕様に影響する場合も、同様に cir
 追記する。**(例: 3D CADのファイルを追跡し始めたとき)
 なお `FSController/tools/` は `firmware:` に含める。
 
-**この対応は `tools/git-hooks/commit-msg` が見る。** 有効化は一度だけ:
-
-```
-git config core.hooksPath tools/git-hooks
-```
-
+**この対応は `tools/git-hooks/commit-msg` が見る**(有効化は [README.md](README.md) の1節)。
 **判断は縛らない作りにしてある。** 複数の領域にまたがるとき「どれを主とするか」は
 判断なので、**触れた領域のいずれかに一致していれば通る**。指摘するのは
 「どの領域とも無関係な接頭辞」のときだけ。**警告のみでコミットは止めない**ので、
