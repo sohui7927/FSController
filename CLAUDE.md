@@ -29,11 +29,9 @@ idf.py fullclean
 ```
 
 - シリアルポートは開発機では `COM6`([.vscode/settings.json](FSController/.vscode/settings.json)参照)だが、接続環境によって変わる。
-- **自動検査は [FSController/tools/](FSController/tools/) に置き、手で実行する**
-  (ESP-IDFのビルドには組み込まない)。**ファームウェアを変更したら、そこにあるものを実行すること。**
-  何があるかはディレクトリを見れば分かるので、ここには列挙しない。
-  ハードウェアに依存しないロジックは、ESP-IDFのヘッダをスタブに差し替えて
-  ホストのCコンパイラで直接ビルドする方式を採っている。
+- **ファームウェアを変更したら、`tools/check_style.py`(コーディング規約)と
+  `tools/run_host_tests.py`(ハードウェア非依存のロジックをホストのgccでビルドして実行)を
+  毎回実行すること。** どちらも1秒未満で、失敗があれば終了コード1。
   実機を要するテスト(ESP-IDF同梱のUnity、pytest-embedded)は未導入。
 - **`export.ps1` が「ESP-IDF Python virtual environment not found」で失敗する**ことがある。
   原因と、venv側のpythonを明示する回避策は [README.md](README.md) の2節。
