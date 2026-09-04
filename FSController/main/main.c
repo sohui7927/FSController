@@ -30,11 +30,23 @@
 //               BLEの接続間隔(最小7.5ms)も下限になる。
 #define HID_TASK_INTERVAL_MS 20
 
+// 96ボタン = 8バンク × 12個(タクトSW4 + エンコーダ4個×2方向)。
+// バンクはESP32内部で保持し、どのボタン番号を報告するかで表現する。
+// 切り替え用のタクトSW2個はHIDに出さない。詳細は firmware_design_notes/encoder_bank.md 5章。
+// ディスクリプタ側でも1バイトのオペランドとして埋め込むので、255を超えないこと。
+#define GAMEPAD_BUTTON_NUM 96
+#define GAMEPAD_BUTTON_BYTES (GAMEPAD_BUTTON_NUM/8)// 96bitはちょうど12バイトで、パディングが要らない
+
 struct gamepad_report_def{
     int8_t dial_data[4];
     uint8_t slide_data[2];
-    uint8_t button_data;//上位2bitは不使用
+    uint8_t button_data[GAMEPAD_BUTTON_BYTES];
 };
+// ディスクリプタとレポート構造体はバイト単位で一致している必要がある(自動生成ではない)。
+// ディスクリプタ側のボタン数はGAMEPAD_BUTTON_NUMから作るので、残る危険は構造体に
+// パディングが入ることだけ。ここで捕まえる。
+_Static_assert(sizeof(struct gamepad_report_def) == 4 + 2 + GAMEPAD_BUTTON_BYTES,
+               "gamepad_report_def has padding; it must match gamepad_report_map byte for byte");
 static struct gamepad_report_def gamepad_report = {0};
 
 static void hid_task(struct hid_task_param *param){
@@ -51,7 +63,8 @@ static void hid_task(struct hid_task_param *param){
         // gamepad_report.dial_data[3] ^= -3;
         // gamepad_report.slide_data[0] += 1;
         // gamepad_report.slide_data[1] += 5;
-        read_buttons(&gamepad_report.button_data);
+        // ボタンのバンク連動はまだ入れていないので、SW1～SW6を先頭バイト(ボタン1～6)へそのまま出す
+        read_buttons(&gamepad_report.button_data[0]);
         read_dials_relative(&gamepad_report.dial_data);
         read_slides(&gamepad_report.slide_data[0], &gamepad_report.slide_data[1]);
         param->notify_report(param->conn_handle, (uint8_t*)&gamepad_report, sizeof(gamepad_report));
@@ -108,7 +121,11 @@ void app_main(void){
     // };
     
     //https://hardwaretester.com/gamepad
-    // つまみ4、スライド2、ボタン6   Reportのサイズは8*4+8*2+(6+2) = 56 bits = 7 bytes
+    // つまみ4、スライド2、ボタン96   Reportのサイズは8*4+8*2+96 = 144 bits = 18 bytes
+    // 既定のATT MTU 23でのNotifyの上限は20バイトなので2バイト余る。
+    // (Report IDはReport Referenceディスクリプタ側にあり、Notifyには乗らない)
+    // ★ ディスクリプタを変えるとPCが別デバイスと認識し、再ペアリングと
+    //    MSFSの全再割り当てが発生する。変更は1回で済ませること。
     static const uint8_t gamepad_report_map[] = {
                 0x05, 0x01,                    // USAGE_PAGE (Generic Desktop)
                 0x09, 0x05,                    // USAGE (Game Pad)
@@ -132,15 +149,13 @@ void app_main(void){
                 0x81, 0x02,                    //   INPUT (Data,Var,Abs)
                 0x05, 0x09,                    //   USAGE_PAGE (Button)
                 0x19, 0x01,                    //   USAGE_MINIMUM (Button 1)
-                0x29, 0x06,                    //   USAGE_MAXIMUM (Button 6)
+                0x29, GAMEPAD_BUTTON_NUM,      //   USAGE_MAXIMUM (Button 96)
                 0x15, 0x00,                    //   LOGICAL_MINIMUM (0)
                 0x25, 0x01,                    //   LOGICAL_MAXIMUM (1)
                 0x75, 0x01,                    //   REPORT_SIZE (1)
-                0x95, 0x06,                    //   REPORT_COUNT (6)
+                0x95, GAMEPAD_BUTTON_NUM,      //   REPORT_COUNT (96)
                 0x81, 0x02,                    //   INPUT (Data,Var,Abs)
-                0x75, 0x02,                    //   REPORT_SIZE (2)
-                0x95, 0x01,                    //   REPORT_COUNT (1)
-                0x81, 0x01,                    //   INPUT (Cnst,Ary,Abs)
+                                               //   96bitは8の倍数なのでパディングは要らない
                 0xc0                           // END_COLLECTION
             };
     ret = start_ble_hid(hid_task, (uint8_t*)&gamepad_report, report_id, sizeof(gamepad_report), gamepad_report_map, sizeof(gamepad_report_map), interprete_rev_sim_data);
