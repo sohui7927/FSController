@@ -63,8 +63,16 @@ static void hid_task(struct hid_task_param *param){
         // gamepad_report.dial_data[3] ^= -3;
         // gamepad_report.slide_data[0] += 1;
         // gamepad_report.slide_data[1] += 5;
-        // ボタンのバンク連動はまだ入れていないので、SW1～SW6を先頭バイト(ボタン1～6)へそのまま出す
-        read_buttons(&gamepad_report.button_data[0]);
+        // ★ 一時コード: MSFSが96ボタンを扱えるかの確認。済んだら元(先頭バイトへそのまま)へ戻す。
+        // 手元の表示ツールは2つとも32で頭打ちになる(Chromiumの固定長配列と、joy.cplのwinmm)
+        // ので、MSFSのControl listenerで直接見るしかない。
+        // 対照・32の壁の外側・最上位の3点を別々のSWへ割り当てて、どこで落ちるかを切り分ける。
+        // button N は button_data[(N-1)/8] のビット (N-1)%8。
+        uint8_t raw_buttons;
+        read_buttons(&raw_buttons);
+        gamepad_report.button_data[0]  = (raw_buttons >> 0) & 0x01;        // SW1 -> button 1  (対照)
+        gamepad_report.button_data[4]  = (raw_buttons >> 1) & 0x01;        // SW2 -> button 33 (32の壁の外側)
+        gamepad_report.button_data[11] = ((raw_buttons >> 5) & 0x01) << 7; // SW6 -> button 96 (最上位)
         read_dials_relative(&gamepad_report.dial_data);
         read_slides(&gamepad_report.slide_data[0], &gamepad_report.slide_data[1]);
         param->notify_report(param->conn_handle, (uint8_t*)&gamepad_report, sizeof(gamepad_report));
