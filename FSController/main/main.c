@@ -73,8 +73,17 @@ static void hid_task(struct hid_task_param *param){
         gamepad_report.button_data[0]  = (raw_buttons >> 0) & 0x01;        // SW1 -> button 1  (対照)
         gamepad_report.button_data[4]  = (raw_buttons >> 1) & 0x01;        // SW2 -> button 33 (32の壁の外側)
         gamepad_report.button_data[11] = ((raw_buttons >> 5) & 0x01) << 7; // SW6 -> button 96 (最上位)
-        read_dials_relative(&gamepad_report.dial_data);
-        read_slides(&gamepad_report.slide_data[0], &gamepad_report.slide_data[1]);
+        // ★ 一時コード(上と同じ確認のため): 軸を固定値にする。
+        // 試作機ではADCとエンコーダのピンが浮いていて値が変動し続けるため、MSFSの
+        // 「割り当てたい操作を動かしてください」が軸のほうを先に拾ってしまい、
+        // ボタンを割り当てられない。読み取りを止めれば、ピンの状態は一切関係なくなる。
+        // 値は encoder_bank.md 6-7 の検証と同じにして、見え方を比較できるようにする。
+        for(int i=0;i<4;++i)
+            gamepad_report.dial_data[i] = 0;// 相対値なので毎回0を出す = 動かない
+        gamepad_report.slide_data[0] = 128;
+        gamepad_report.slide_data[1] = 128;
+        // read_dials_relative(&gamepad_report.dial_data);
+        // read_slides(&gamepad_report.slide_data[0], &gamepad_report.slide_data[1]);
         param->notify_report(param->conn_handle, (uint8_t*)&gamepad_report, sizeof(gamepad_report));
         // バッテリーの読み取りはbattery_monitorへ移動した。
         // このタスクはBLE購読中しか存在しないため、放置時の過放電を検出できなかった。
