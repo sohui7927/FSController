@@ -25,9 +25,7 @@ void encoder_bank_reset(void);
  * 20ms周期で呼び、HIDのボタンビット列を組み立てる。
  * @param raw_buttons read_buttons()の値。bit0がSW1、bit5がSW6
  * @param dial_diff read_dials_relative()の値。エンコーダ4個の今周期の差分
- * @param dst_buttons 出力先。ENCODER_BANK_BUTTON_BYTES バイト
+ * @param dst_buttons 出力先
  */
-void encoder_bank_update(uint8_t raw_buttons, const int8_t dial_diff[4], uint8_t *dst_buttons);
-
-/** 現在のバンク(0～ENCODER_BANK_NUM-1)。表示は1始まりにすること */
-uint8_t encoder_bank_get(void);
+void encoder_bank_update(uint8_t raw_buttons, const int8_t (*dial_diff)[4],
+                         uint8_t (*dst_buttons)[ENCODER_BANK_BUTTON_BYTES]);

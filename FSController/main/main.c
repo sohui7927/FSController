@@ -70,7 +70,7 @@ static void hid_task(struct hid_task_param *param){
         // ダイヤルは相対軸としてそのまま報告し続ける(encoder_bank.md 5-2)。
         // 同じ差分をバンク側でもボタンのパルスに変換する。
         read_dials_relative(&gamepad_report.dial_data);
-        encoder_bank_update(raw_buttons, gamepad_report.dial_data, gamepad_report.button_data);
+        encoder_bank_update(raw_buttons, &gamepad_report.dial_data, &gamepad_report.button_data);
         read_slides(&gamepad_report.slide_data[0], &gamepad_report.slide_data[1]);
         param->notify_report(param->conn_handle, (uint8_t*)&gamepad_report, sizeof(gamepad_report));
         // バッテリーの読み取りはbattery_monitorへ移動した。

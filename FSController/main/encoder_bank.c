@@ -39,7 +39,8 @@ static void change_bank(int delta){
     ESP_LOGI(TAG, "bank %u", current_bank+1);// 表示と揃えて1始まりで出す
 }
 
-void encoder_bank_update(uint8_t raw_buttons, const int8_t dial_diff[4], uint8_t *dst_buttons){
+void encoder_bank_update(uint8_t raw_buttons, const int8_t (*dial_diff)[4],
+                         uint8_t (*dst_buttons)[ENCODER_BANK_BUTTON_BYTES]){
     const uint8_t rising = raw_buttons & ~prev_raw_buttons;
     prev_raw_buttons = raw_buttons;
 
@@ -54,9 +55,5 @@ void encoder_bank_update(uint8_t raw_buttons, const int8_t dial_diff[4], uint8_t
     // それまでは全0を返す。
     (void)dial_diff;
     for(int i=0;i<ENCODER_BANK_BUTTON_BYTES;++i)
-        dst_buttons[i] = 0;
-}
-
-uint8_t encoder_bank_get(void){
-    return current_bank;
+        (*dst_buttons)[i] = 0;
 }
