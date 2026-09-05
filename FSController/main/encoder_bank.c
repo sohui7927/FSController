@@ -30,6 +30,16 @@
 // 頭打ちにして超過は捨てる。手を止めた後もクリックが延々と続くのを防ぐため。
 #define PENDING_MAX 8
 
+// ★ 一時コード: パルス幅(Q6)を実測するための仮想回転の注入。測り終わったら取り除く。
+// SW5(IO27)を押すとE1へ TEST_BURST_COUNTS カウントを積む。SW6は累計のクリア。
+// この間バンク切り替えは止める(ボタン番号が動くと割り当てが壊れるため)。
+// 手順は firmware_design_notes/encoder_bank_implementation.md 6-3。
+// ホストテストは 0 を定義してからincludeするので、本来の動作のまま検査される。
+#ifndef ENCODER_BANK_TEST_ROTATION
+#define ENCODER_BANK_TEST_ROTATION 1
+#endif
+#define TEST_BURST_COUNTS 50
+
 #define TAG "EncoderBank"
 
 _Static_assert(ENCODER_BANK_BUTTON_NUM % 8 == 0,
@@ -89,6 +99,7 @@ void encoder_bank_reset(void){
     clear_pulses();
 }
 
+#if !ENCODER_BANK_TEST_ROTATION
 // deltaは+1(次)か-1(前)。端では循環する(8の次は1、1の前は8)。
 static void change_bank(int delta){
     current_bank = (uint8_t)((current_bank + ENCODER_BANK_NUM + delta) % ENCODER_BANK_NUM);
@@ -100,6 +111,7 @@ static void change_bank(int delta){
     // 20ms周期のタスクから呼ばれるが、ここは変化した時しか通らないのでINFOでよい
     ESP_LOGI(TAG, "bank %u", current_bank+1);// 表示と揃えて1始まりで出す
 }
+#endif
 
 // ダイヤル1個を1周期ぶん進め、今回のレポートで出す向きを返す(0なら出さない)。
 static int step_pulse(int i, int diff){
@@ -158,12 +170,39 @@ void encoder_bank_update(uint8_t raw_buttons, const int8_t (*dial_diff)[4],
     const uint8_t rising = raw_buttons & ~prev_raw_buttons;
     prev_raw_buttons = raw_buttons;
 
+#if ENCODER_BANK_TEST_ROTATION
+    // ★ 一時コード。SW5でE1へカウントを積む。バンクは動かさない。
+    _Static_assert(TEST_BURST_COUNTS <= 127, "the backlog is a signed byte");
+    static unsigned test_injected = 0;
+    static int test_remaining = 0;
+    if(rising & (1<<BANK_NEXT_BUTTON_BIT)){
+        if(test_remaining != 0)// 前回を出し切る前に押した。累計と実際がずれるので気付けるようにする
+            ESP_LOGW(TAG, "test: previous burst still has %d counts left", test_remaining);
+        test_remaining = TEST_BURST_COUNTS;
+        test_injected += TEST_BURST_COUNTS;
+        ESP_LOGI(TAG, "test: +%d counts, total %u, pulse %dms gap %dms",
+                 TEST_BURST_COUNTS, test_injected, PULSE_TICKS*20, GAP_TICKS*20);
+    }
+    if(rising & (1<<BANK_PREV_BUTTON_BIT)){
+        test_injected = 0;
+        test_remaining = 0;
+        ESP_LOGI(TAG, "test: total cleared");
+    }
+    // ★ 保留が空いた時だけ1カウントずつ渡す。まとめて積むとstep_pulseの飽和
+    //   (PENDING_MAX)に切り詰められ、出るのは8カウントだけになる。
+    //   この形なら保留は常に1以下で飽和に触れず、排出の速さはPULSE+GAPが決める。
+    if(test_remaining > 0 && pending[0] == 0){
+        pending[0] = 1;
+        --test_remaining;
+    }
+#else
     // 同時押しは順に処理する。次と前が相殺されて何も起きないだけなので特別扱いしない。
     // 長押しのリピートは作らない(1回押す = 1段)。
     if(rising & (1<<BANK_NEXT_BUTTON_BIT))
         change_bank(+1);
     if(rising & (1<<BANK_PREV_BUTTON_BIT))
         change_bank(-1);
+#endif
 
     // 毎回ゼロから組み直す。バンクが変わるとビット位置が1バンクぶんずれるので、
     // 前回の内容を残すと古いバンクのボタンが押しっぱなしで残る。
@@ -180,7 +219,12 @@ void encoder_bank_update(uint8_t raw_buttons, const int8_t (*dial_diff)[4],
     // ★ step_pulseはパルスとギャップの残り周期を進めるので、ビットを立てるかどうかに
     //   関わらず毎周期4本すべてで呼ぶこと。ここに早期continueを足すとパルスが止まる。
     for(int i=0;i<4;++i){
-        const int dir = step_pulse(i, (*dial_diff)[i]);
+#if ENCODER_BANK_TEST_ROTATION
+        const int diff = 0;// ★ 一時コード。浮いたピンのノイズを混ぜない
+#else
+        const int diff = (*dial_diff)[i];
+#endif
+        const int dir = step_pulse(i, diff);
         if(dir > 0)
             set_button(dst_buttons, base + EXPOSED_BUTTON_NUM + i*2);
         else if(dir < 0)

@@ -76,7 +76,14 @@ static void hid_task(struct hid_task_param *param){
         // 同じ差分をバンク側でもボタンのパルスに変換する。
         read_dials_relative(&gamepad_report.dial_data);
         encoder_bank_update(raw_buttons, &gamepad_report.dial_data, &gamepad_report.button_data);
-        read_slides(&gamepad_report.slide_data[0], &gamepad_report.slide_data[1]);
+        // ★ 一時コード(パルス幅の実測用): 軸を固定値にする。測り終わったら取り除く。
+        // 試作機ではADCとエンコーダのピンが浮いていて値が変動し続けるため、MSFSの
+        // 「割り当てたい操作を動かしてください」が軸のほうを先に拾ってしまう。
+        for(int i=0;i<4;++i)
+            gamepad_report.dial_data[i] = 0;
+        gamepad_report.slide_data[0] = 128;
+        gamepad_report.slide_data[1] = 128;
+        // read_slides(&gamepad_report.slide_data[0], &gamepad_report.slide_data[1]);
         param->notify_report(param->conn_handle, (uint8_t*)&gamepad_report, sizeof(gamepad_report));
         // バッテリーの読み取りはbattery_monitorへ移動した。
         // このタスクはBLE購読中しか存在しないため、放置時の過放電を検出できなかった。

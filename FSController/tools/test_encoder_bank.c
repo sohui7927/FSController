@@ -11,6 +11,8 @@
  * ★ 期待値はPULSE_TICKS / GAP_TICKS / PENDING_MAX から組み立てている。
  *   Q6(encoder_bank.md)でパルス幅を変えてもテストはそのまま使えること。
  */
+// 測定用の一時コード(仮想回転の注入)は無効にして、本来の動作を検査する
+#define ENCODER_BANK_TEST_ROTATION 0
 #include "../main/encoder_bank.c"
 
 #include <stdlib.h>
