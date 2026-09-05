@@ -21,24 +21,17 @@
 // パルスとギャップの両方が要る: 連続する2カウントは同じボタンなので、間にLowを
 // 挟まないとMSFSからは1回の長押しに見えて2カウント目が消える。
 // したがって1カウントの所要時間は PULSE_TICKS + GAP_TICKS。
-// ★ この2つの値は実機で決める(encoder_bank.md Q6)。
-//   測る前に同 5-6 を読むこと。MSFSの Input repetition がONのままだと
-//   取りこぼしと重複が混ざって結果を解釈できない。
+// ★ 実測で決めた値(encoder_bank.md 8章、2026-09-05)。
+//   40/20で損失は約1.3%、20/20では2.8%。これより広げても損失はゼロにならず、
+//   3倍遅くして買えるのは1ポイント程度なので、速いほうを採っている。
+//   取りこぼしても値は画面に見えているので、少し回し直せば済む。
+//   ★ 割り当てごとの Input repetition は必ずOFFにすること(同 5-6)。
+//     ONだと押しっぱなしで発火し続け、パルスの長さ次第で余分に増える。
 #define PULSE_TICKS 2// 40ms
 #define GAP_TICKS 1// 20ms
 // ダイヤルごとの保留カウントの上限。速く回すと出力が追いつかず必ず遅れが積み上がるので、
 // 頭打ちにして超過は捨てる。手を止めた後もクリックが延々と続くのを防ぐため。
 #define PENDING_MAX 8
-
-// ★ 一時コード: パルス幅(Q6)を実測するための仮想回転の注入。測り終わったら取り除く。
-// SW5(IO27)を押すとE1へ TEST_BURST_COUNTS カウントを積む。SW6は累計のクリア。
-// この間バンク切り替えは止める(ボタン番号が動くと割り当てが壊れるため)。
-// 手順は firmware_design_notes/encoder_bank_implementation.md 6-3。
-// ホストテストは 0 を定義してからincludeするので、本来の動作のまま検査される。
-#ifndef ENCODER_BANK_TEST_ROTATION
-#define ENCODER_BANK_TEST_ROTATION 1
-#endif
-#define TEST_BURST_COUNTS 50
 
 #define TAG "EncoderBank"
 
@@ -66,18 +59,6 @@ static int8_t pending[4];// まだ出していないカウント
 static int8_t pulse_left[4];// パルスの残り周期。符号が向き、絶対値が残り数。0なら出していない
 static uint8_t gap_left[4];// ギャップの残り周期
 static unsigned dropped[4];// 飽和して捨てたカウント数。出し切った時にまとめてログへ
-
-#if ENCODER_BANK_TEST_ROTATION
-// ★ 一時コード: 焼き直さずに幅を変えられるようにする。SW6(IO14)で次の設定へ。
-// 単位はレポート周期(20ms)。{パルス, ギャップ}
-static const int8_t test_widths[][2] = {{1,1}, {2,1}, {3,2}, {4,2}, {6,3}};
-static int test_width_index = 1;// 既定の40ms/20msから始める
-#define ACTIVE_PULSE_TICKS (test_widths[test_width_index][0])
-#define ACTIVE_GAP_TICKS (test_widths[test_width_index][1])
-#else
-#define ACTIVE_PULSE_TICKS PULSE_TICKS
-#define ACTIVE_GAP_TICKS GAP_TICKS
-#endif
 
 static void clear_pulses(void){
     for(int i=0;i<4;++i){
@@ -111,7 +92,6 @@ void encoder_bank_reset(void){
     clear_pulses();
 }
 
-#if !ENCODER_BANK_TEST_ROTATION
 // deltaは+1(次)か-1(前)。端では循環する(8の次は1、1の前は8)。
 static void change_bank(int delta){
     current_bank = (uint8_t)((current_bank + ENCODER_BANK_NUM + delta) % ENCODER_BANK_NUM);
@@ -123,7 +103,6 @@ static void change_bank(int delta){
     // 20ms周期のタスクから呼ばれるが、ここは変化した時しか通らないのでINFOでよい
     ESP_LOGI(TAG, "bank %u", current_bank+1);// 表示と揃えて1始まりで出す
 }
-#endif
 
 // ダイヤル1個を1周期ぶん進め、今回のレポートで出す向きを返す(0なら出さない)。
 static int step_pulse(int i, int diff){
@@ -147,10 +126,10 @@ static int step_pulse(int i, int diff){
     if(pulse_left[i]==0 && gap_left[i]==0){
         if(pending[i] > 0){
             --pending[i];
-            pulse_left[i] = ACTIVE_PULSE_TICKS;
+            pulse_left[i] = PULSE_TICKS;
         }else if(pending[i] < 0){
             ++pending[i];
-            pulse_left[i] = -ACTIVE_PULSE_TICKS;
+            pulse_left[i] = -PULSE_TICKS;
         }
     }
 
@@ -158,13 +137,13 @@ static int step_pulse(int i, int diff){
     if(pulse_left[i] > 0){
         --pulse_left[i];
         if(pulse_left[i]==0)
-            gap_left[i] = ACTIVE_GAP_TICKS;
+            gap_left[i] = GAP_TICKS;
         return 1;
     }
     if(pulse_left[i] < 0){
         ++pulse_left[i];
         if(pulse_left[i]==0)
-            gap_left[i] = ACTIVE_GAP_TICKS;
+            gap_left[i] = GAP_TICKS;
         return -1;
     }
     if(gap_left[i] > 0)
@@ -182,44 +161,12 @@ void encoder_bank_update(uint8_t raw_buttons, const int8_t (*dial_diff)[4],
     const uint8_t rising = raw_buttons & ~prev_raw_buttons;
     prev_raw_buttons = raw_buttons;
 
-#if ENCODER_BANK_TEST_ROTATION
-    // ★ 一時コード。SW5でE1へカウントを積む。バンクは動かさない。
-    _Static_assert(TEST_BURST_COUNTS <= 127, "the backlog is a signed byte");
-    static unsigned test_injected = 0;
-    static int test_remaining = 0;
-    if(rising & (1<<BANK_NEXT_BUTTON_BIT)){
-        if(test_remaining != 0)// 前回を出し切る前に押した。累計と実際がずれるので気付けるようにする
-            ESP_LOGW(TAG, "test: previous burst still has %d counts left", test_remaining);
-        test_remaining = TEST_BURST_COUNTS;
-        test_injected += TEST_BURST_COUNTS;
-        ESP_LOGI(TAG, "test: +%d counts, total %u, pulse %dms gap %dms",
-                 TEST_BURST_COUNTS, test_injected, ACTIVE_PULSE_TICKS*20, ACTIVE_GAP_TICKS*20);
-    }
-    if(rising & (1<<BANK_PREV_BUTTON_BIT)){
-        // 幅を次の設定へ進め、累計と出しかけを捨てる。1周すると元に戻る
-        test_width_index = (test_width_index+1) % (int)(sizeof(test_widths)/sizeof(test_widths[0]));
-        test_injected = 0;
-        test_remaining = 0;
-        clear_pulses();
-        ESP_LOGI(TAG, "test: now pulse %dms gap %dms (%dms per count), total cleared",
-                 ACTIVE_PULSE_TICKS*20, ACTIVE_GAP_TICKS*20,
-                 (ACTIVE_PULSE_TICKS+ACTIVE_GAP_TICKS)*20);
-    }
-    // ★ 保留が空いた時だけ1カウントずつ渡す。まとめて積むとstep_pulseの飽和
-    //   (PENDING_MAX)に切り詰められ、出るのは8カウントだけになる。
-    //   この形なら保留は常に1以下で飽和に触れず、排出の速さはPULSE+GAPが決める。
-    if(test_remaining > 0 && pending[0] == 0){
-        pending[0] = 1;
-        --test_remaining;
-    }
-#else
     // 同時押しは順に処理する。次と前が相殺されて何も起きないだけなので特別扱いしない。
     // 長押しのリピートは作らない(1回押す = 1段)。
     if(rising & (1<<BANK_NEXT_BUTTON_BIT))
         change_bank(+1);
     if(rising & (1<<BANK_PREV_BUTTON_BIT))
         change_bank(-1);
-#endif
 
     // 毎回ゼロから組み直す。バンクが変わるとビット位置が1バンクぶんずれるので、
     // 前回の内容を残すと古いバンクのボタンが押しっぱなしで残る。
@@ -236,12 +183,7 @@ void encoder_bank_update(uint8_t raw_buttons, const int8_t (*dial_diff)[4],
     // ★ step_pulseはパルスとギャップの残り周期を進めるので、ビットを立てるかどうかに
     //   関わらず毎周期4本すべてで呼ぶこと。ここに早期continueを足すとパルスが止まる。
     for(int i=0;i<4;++i){
-#if ENCODER_BANK_TEST_ROTATION
-        const int diff = 0;// ★ 一時コード。浮いたピンのノイズを混ぜない
-#else
-        const int diff = (*dial_diff)[i];
-#endif
-        const int dir = step_pulse(i, diff);
+        const int dir = step_pulse(i, (*dial_diff)[i]);
         if(dir > 0)
             set_button(dst_buttons, base + EXPOSED_BUTTON_NUM + i*2);
         else if(dir < 0)
