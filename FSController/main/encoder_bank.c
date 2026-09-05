@@ -67,6 +67,18 @@ static int8_t pulse_left[4];// パルスの残り周期。符号が向き、絶�
 static uint8_t gap_left[4];// ギャップの残り周期
 static unsigned dropped[4];// 飽和して捨てたカウント数。出し切った時にまとめてログへ
 
+#if ENCODER_BANK_TEST_ROTATION
+// ★ 一時コード: 焼き直さずに幅を変えられるようにする。SW6(IO14)で次の設定へ。
+// 単位はレポート周期(20ms)。{パルス, ギャップ}
+static const int8_t test_widths[][2] = {{1,1}, {2,1}, {3,2}, {4,2}, {6,3}};
+static int test_width_index = 1;// 既定の40ms/20msから始める
+#define ACTIVE_PULSE_TICKS (test_widths[test_width_index][0])
+#define ACTIVE_GAP_TICKS (test_widths[test_width_index][1])
+#else
+#define ACTIVE_PULSE_TICKS PULSE_TICKS
+#define ACTIVE_GAP_TICKS GAP_TICKS
+#endif
+
 static void clear_pulses(void){
     for(int i=0;i<4;++i){
         pending[i] = 0;
@@ -135,10 +147,10 @@ static int step_pulse(int i, int diff){
     if(pulse_left[i]==0 && gap_left[i]==0){
         if(pending[i] > 0){
             --pending[i];
-            pulse_left[i] = PULSE_TICKS;
+            pulse_left[i] = ACTIVE_PULSE_TICKS;
         }else if(pending[i] < 0){
             ++pending[i];
-            pulse_left[i] = -PULSE_TICKS;
+            pulse_left[i] = -ACTIVE_PULSE_TICKS;
         }
     }
 
@@ -146,13 +158,13 @@ static int step_pulse(int i, int diff){
     if(pulse_left[i] > 0){
         --pulse_left[i];
         if(pulse_left[i]==0)
-            gap_left[i] = GAP_TICKS;
+            gap_left[i] = ACTIVE_GAP_TICKS;
         return 1;
     }
     if(pulse_left[i] < 0){
         ++pulse_left[i];
         if(pulse_left[i]==0)
-            gap_left[i] = GAP_TICKS;
+            gap_left[i] = ACTIVE_GAP_TICKS;
         return -1;
     }
     if(gap_left[i] > 0)
@@ -181,12 +193,17 @@ void encoder_bank_update(uint8_t raw_buttons, const int8_t (*dial_diff)[4],
         test_remaining = TEST_BURST_COUNTS;
         test_injected += TEST_BURST_COUNTS;
         ESP_LOGI(TAG, "test: +%d counts, total %u, pulse %dms gap %dms",
-                 TEST_BURST_COUNTS, test_injected, PULSE_TICKS*20, GAP_TICKS*20);
+                 TEST_BURST_COUNTS, test_injected, ACTIVE_PULSE_TICKS*20, ACTIVE_GAP_TICKS*20);
     }
     if(rising & (1<<BANK_PREV_BUTTON_BIT)){
+        // 幅を次の設定へ進め、累計と出しかけを捨てる。1周すると元に戻る
+        test_width_index = (test_width_index+1) % (int)(sizeof(test_widths)/sizeof(test_widths[0]));
         test_injected = 0;
         test_remaining = 0;
-        ESP_LOGI(TAG, "test: total cleared");
+        clear_pulses();
+        ESP_LOGI(TAG, "test: now pulse %dms gap %dms (%dms per count), total cleared",
+                 ACTIVE_PULSE_TICKS*20, ACTIVE_GAP_TICKS*20,
+                 (ACTIVE_PULSE_TICKS+ACTIVE_GAP_TICKS)*20);
     }
     // ★ 保留が空いた時だけ1カウントずつ渡す。まとめて積むとstep_pulseの飽和
     //   (PENDING_MAX)に切り詰められ、出るのは8カウントだけになる。
