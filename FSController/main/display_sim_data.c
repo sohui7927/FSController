@@ -473,8 +473,8 @@ esp_err_t enque_trans_full(uint8_t *buf){
 
 // AP表示領域の3行目(page4,5)を組み立てる。draw_ap_mode()から呼ぶこと。
 // 消去は呼び出し側が済ませている前提(draw_ap_modeがAP領域を毎回全消去する)。
-// ★ 1回で描き切る。以前は「モードを書く → 消してから警告を上書きする」の二段だったが、
-//   後から走る消去が同じ行のバンク番号まで巻き込むので統合した。
+// ★ この行の描画をここ以外に足さないこと。3つの表示が同じ行を分け合っているので、
+//   別の場所で「消してから上書きする」を足すと、同じ行の他の表示まで消える。
 static void draw_ap_row3(uint8_t *frame_buf){
     char text[ALERT_TEXT_MAX+1] = {0};
     if(alert_text[0]!='\0'){
@@ -494,8 +494,8 @@ static void draw_ap_row3(uint8_t *frame_buf){
     print_to_buf_8_16(text, ALERT_TEXT_MAX,
                       frame_buf+(LCD_WIDTH*4+AP_TEXT_AREA_X_OFFSET),
                       frame_buf+(LCD_WIDTH*5+AP_TEXT_AREA_X_OFFSET));
-    char digit[2] = {bank_digit, '\0'};
-    print_to_buf_8_16(digit, 1,
+    // print_to_buf_8_16は長さで打ち切るので、1文字ならNUL終端は要らない
+    print_to_buf_8_16(&bank_digit, 1,
                       frame_buf+(LCD_WIDTH*4+BANK_DIGIT_X),
                       frame_buf+(LCD_WIDTH*5+BANK_DIGIT_X));
 }

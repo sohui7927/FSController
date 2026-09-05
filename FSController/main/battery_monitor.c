@@ -245,11 +245,9 @@ static void battery_task(void *arg){
         invalid_count = 0;
 
         // 常時表示は残量%の3文字。電圧より「あとどれくらい保つか」が読み取れる。
-        // display_set_battery_alert側で3文字に切り詰められるが、コンパイラが
-        // percentの範囲を狭められないため余裕を持たせておく。
-        char alert[16];
-        // 全画面メッセージの3行目は16文字使えるので、こちらは電圧も併記する
-        char alert_full[24];
+        // サイズは -Wformat-truncation が通る最小値(mvの範囲は狭められないので型で決まる)。
+        char alert[5];
+        char alert_full[19];// 全画面メッセージの3行目は16文字使えるので電圧も併記する
         switch(state){
         case BATT_OK:
             if(mv<=BATT_WARN_MV){
