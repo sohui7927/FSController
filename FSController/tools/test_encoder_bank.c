@@ -19,6 +19,15 @@
 static int failures = 0;
 static uint8_t buttons[ENCODER_BANK_BUTTON_BYTES];
 
+// LCDはホストに無いので受け止める。ついでに何を渡されたかを見る。
+static int display_bank_calls = 0;
+static int display_bank_last = -1;
+esp_err_t display_set_bank(uint8_t bank){
+    ++display_bank_calls;
+    display_bank_last = bank;
+    return ESP_OK;
+}
+
 static void check_str(const char *what, const char *got, const char *want){
     if(strcmp(got, want)==0){
         printf("  ok   %-46s %s\n", what, got);
@@ -226,6 +235,19 @@ int main(void){
     check_int("bits set", set_bit_count(), 2);
     check_int("lowest is SW1", first_set_bit(), 0);
     check_int("byte holding E2", buttons[0] & (1<<6), 1<<6);// bank0: n=6 -> bit 6
+
+    printf("\nthe display is told the bank, and only when it changes\n");
+    encoder_bank_init();
+    check_int("told at startup", display_bank_last, 0);
+    encoder_bank_reset();
+    tick(0, 0);
+    display_bank_calls = 0;
+    tick(1<<BANK_NEXT_BUTTON_BIT, 0);
+    check_int("told after a step", display_bank_last, 1);
+    check_int("told once", display_bank_calls, 1);
+    for(int t=0;t<5;++t)
+        tick(1<<BANK_NEXT_BUTTON_BIT, 0);// 押しっぱなし
+    check_int("still once while held", display_bank_calls, 1);
 
     printf("\n%s\n", failures==0 ? "all passed" : "FAILED");
     return failures==0 ? 0 : 1;

@@ -2,6 +2,8 @@
 
 #include <esp_log.h>
 
+#include "display_sim_data.h"
+
 // バンク切り替えに使うタクトSW。read_buttons()のビット位置で指定する(bit0がSW1)。
 // 天面の左側2個(エンコーダに近い側)をSW5/SW6として配線する前提で、奥のSW5が「次」。
 // SW1～SW4がHIDへ公開される4個になる。
@@ -68,6 +70,9 @@ esp_err_t encoder_bank_init(void){
     current_bank = 0;
     prev_raw_buttons = 0;
     clear_pulses();
+    // 起動時からバンク1が見えるようにしておく。battery_monitorが
+    // display_set_battery_alert()を押し込むのと同じ向きの依存。
+    display_set_bank(current_bank);
     ESP_LOGI(TAG, "init: %d banks x %d buttons = %d buttons, pulse %dms gap %dms",
              ENCODER_BANK_NUM, ENCODER_BANK_BUTTONS_PER_BANK, ENCODER_BANK_BUTTON_NUM,
              PULSE_TICKS*20, GAP_TICKS*20);
@@ -91,6 +96,7 @@ static void change_bank(int delta){
     // 残すと切り替え前の対象のカウントを新しい対象へ流し込むことになり、
     // パルスを出したままにすると古いバンクのボタンが押しっぱなしで残る。
     clear_pulses();
+    display_set_bank(current_bank);// 変化した時だけ呼ぶ。50Hzで呼ぶと描画要求を出し続ける
     // 20ms周期のタスクから呼ばれるが、ここは変化した時しか通らないのでINFOでよい
     ESP_LOGI(TAG, "bank %u", current_bank+1);// 表示と揃えて1始まりで出す
 }
