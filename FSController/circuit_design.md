@@ -621,6 +621,10 @@ IO12以外にも3本のStrapping Pinを使っている。**変更は不要**だ�
 | `J_BTN` | J7 | SW1 | SW2 | SW3 | SW4 | SW5 | SW6 | **GND** |
 | `J_LCD` | — | VDD | /CS | /RESET | RS | SCLK | SDI | `GND` |
 
+**★ `SW5`(IO27)と `SW6`(IO14)はバンク切り替え専用で、HIDには出さない。**
+天面では左列(エンコーダに近い側)に置く。配置図は enclosure_design.md
+「タクトスイッチ基板」、扱いは firmware_design_notes/encoder_bank.md。
+
 `J_LCD` は **AE-AQM1248のヘッダ1〜7と同じ並び**にしてある。ケーブルがストレート
 (交差なし)になり、組み立て時に間違えにくいため。/RESETは変換基板上でプルアップ
 済みなので配線しないが、1:1対応を保つためピンは確保する。
