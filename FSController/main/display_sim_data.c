@@ -158,7 +158,14 @@ spi_device_handle_t spi;
 // 既存の再描画通知は eSetValueWithOverwrite なのでシムデータの更新に上書きされうる。
 // そのため表示要求は通知値ではなく下のフラグで渡し、draw_loopがswitchより前に見る。
 #define MSG_LINE_MAX 16// 8x16フォントで128px = 16文字
-#define ALERT_TEXT_MAX 5// AP表示領域の幅(128-86=42px)に収まる文字数
+// AP表示領域3行目の文字割り当て。幅42pxに8x16フォントで5文字入る。
+//   1～3文字目 電池警告、無ければ推力のAPモード(SPD / RPM)
+//   4文字目   空白(区切り)
+//   5文字目   バンク番号。常時表示
+// 警告が奪うのはAPモードの表示であってバンクではない。
+// 詳細は firmware_design_notes/display_layout.md
+#define ALERT_TEXT_MAX 3
+#define BANK_DIGIT_X (AP_TEXT_AREA_X_OFFSET+8*4)// 5文字目の左端。8x16フォントなので1文字8px
 enum MsgRequest{
     MSG_REQ_NONE = 0,
     MSG_REQ_SHOW,   // msg_linesを全画面表示する
@@ -173,6 +180,8 @@ static StaticSemaphore_t msg_done_sem_buf;
 
 // AP表示領域の3行目(本来はSPD/RPM)に重ねる常時表示の警告文字列。空文字なら非表示。
 static char alert_text[ALERT_TEXT_MAX+1] = {0};
+// AP表示領域3行目の5文字目に常時出すバンク番号。1桁に収まらない場合は'?'。
+static char bank_digit = '1';
 
 // draw_taskへ再描画を要求する。
 // 通知をメールボックスとして使っており(eSetValueWithOverwrite)、保留中の要求は
@@ -462,15 +471,33 @@ esp_err_t enque_trans_full(uint8_t *buf){
     return ESP_OK;
 }
 
-// AP表示領域の3行目(page4,5)をバッテリー警告文字列で上書きする。
-// draw_ap_mode()はAP領域を毎回全消去してから描き直すので、必ずその後・転送の前に呼ぶこと。
-static void overwrite_ap_row3_with_alert(uint8_t *frame_buf){
-    if(alert_text[0]=='\0')
-        return;
-    clear_frame_buf(frame_buf, AP_TEXT_AREA_X_OFFSET, LCD_WIDTH, 4, PAGE_NUM);
-    print_to_buf_8_16(alert_text, ALERT_TEXT_MAX,
+// AP表示領域の3行目(page4,5)を組み立てる。draw_ap_mode()から呼ぶこと。
+// 消去は呼び出し側が済ませている前提(draw_ap_modeがAP領域を毎回全消去する)。
+// ★ この行の描画をここ以外に足さないこと。3つの表示が同じ行を分け合っているので、
+//   別の場所で「消してから上書きする」を足すと、同じ行の他の表示まで消える。
+static void draw_ap_row3(uint8_t *frame_buf){
+    char text[ALERT_TEXT_MAX+1] = {0};
+    if(alert_text[0]!='\0'){
+        // 電池が減っている間は推力のモードが見えなくなるが、そちらを優先する
+        snprintf(text, sizeof(text), "%s", alert_text);
+    }else{
+        const uint16_t flag = auto_pilot_mode.mode_flag;
+        // SPDとRPMは排他のはずなので連結しない。両方立つことが実際に起こるのか不明なため、
+        // 起きたらログに残す。draw_ap_modeはモードの変化時にしか呼ばれず周期ログにはならない。
+        if((flag&MODE_FLAG_AIRSPEED_MODE) && (flag&MODE_FLAG_RPM_MODE))
+            ESP_LOGW(TAG, "both airspeed and rpm mode are set, showing SPD");
+        if(flag&MODE_FLAG_AIRSPEED_MODE)
+            snprintf(text, sizeof(text), "SPD");
+        else if(flag&MODE_FLAG_RPM_MODE)
+            snprintf(text, sizeof(text), "RPM");
+    }
+    print_to_buf_8_16(text, ALERT_TEXT_MAX,
                       frame_buf+(LCD_WIDTH*4+AP_TEXT_AREA_X_OFFSET),
                       frame_buf+(LCD_WIDTH*5+AP_TEXT_AREA_X_OFFSET));
+    // print_to_buf_8_16は長さで打ち切るので、1文字ならNUL終端は要らない
+    print_to_buf_8_16(&bank_digit, 1,
+                      frame_buf+(LCD_WIDTH*4+BANK_DIGIT_X),
+                      frame_buf+(LCD_WIDTH*5+BANK_DIGIT_X));
 }
 
 // msg_linesをmsg_bufへ描画する。各行は8x16フォントで中央寄せする。
@@ -556,20 +583,9 @@ void draw_ap_mode(uint8_t *frame_buf){
     // print AP mode controlling heading
     print_to_buf_8_16(str, 5, frame_buf+(LCD_WIDTH*2+AP_TEXT_AREA_X_OFFSET), frame_buf+(LCD_WIDTH*3+AP_TEXT_AREA_X_OFFSET));
     len=0;
-    if(flag&MODE_FLAG_AIRSPEED_MODE){
-        str[len++]='S';
-        str[len++]='P';
-        str[len++]='D';
-    }
-    if(flag&MODE_FLAG_RPM_MODE){
-        str[len++]='R';
-        str[len++]='P';
-        str[len++]='M';
-    }
-    str[len]='\0';
-    str[5]='\0';
-    // print AP mode controlling throttle
-    print_to_buf_8_16(str, 5, frame_buf+(LCD_WIDTH*4+AP_TEXT_AREA_X_OFFSET), frame_buf+(LCD_WIDTH*5+AP_TEXT_AREA_X_OFFSET));
+    // 3行目は推力のAPモードだけではなく、電池警告とバンク番号も同居する。
+    // 組み立ては1か所にまとめてある。
+    draw_ap_row3(frame_buf);
 }
 
 esp_err_t draw_freq_active_stanby(uint8_t *frame_buf, uint32_t bcd32_active, uint32_t bcd32_stanby){
@@ -882,8 +898,7 @@ void draw_loop(void *xParam){
             //Drawing process
             switch(param.screen_layout){
             case LAYOUT_AP_MODE:
-                draw_ap_mode(frame_buf);
-                overwrite_ap_row3_with_alert(frame_buf);// draw_ap_modeの全消去の後に重ねる
+                draw_ap_mode(frame_buf);// 3行目(警告とバンク番号)もこの中で描かれる
                 ret=enque_trans_ap_text_area(frame_buf);
                 if(ret){
                     ESP_LOGE(TAG, "Fail to enque trans:%d", ret);
@@ -989,6 +1004,23 @@ esp_err_t display_set_battery_alert(const char *text){
     snprintf(alert_text, sizeof(alert_text), "%s", text!=NULL ? text : "");
     // AP領域を描き直させる。draw_ap_modeは保持しているauto_pilot_modeから再構成するので、
     // NULLで解除した場合は本来のSPD/RPM表示に戻る。
+    struct LayoutParam p = {.screen_layout=LAYOUT_AP_MODE, .param={0, 0, 0}};
+    notify_draw_task(p);
+    return ESP_OK;
+}
+
+esp_err_t display_set_bank(uint8_t bank){
+    if(draw_task_handle==NULL){
+        ESP_LOGE(TAG, "display is not initialized");
+        return ESP_ERR_INVALID_STATE;
+    }
+    // 表示は1始まり。5文字目の1桁に収まらない場合は'?'を出す
+    if(bank < 9){
+        bank_digit = (char)('1' + bank);
+    }else{
+        ESP_LOGW(TAG, "bank %u does not fit in one digit", bank);
+        bank_digit = '?';
+    }
     struct LayoutParam p = {.screen_layout=LAYOUT_AP_MODE, .param={0, 0, 0}};
     notify_draw_task(p);
     return ESP_OK;

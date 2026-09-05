@@ -244,9 +244,10 @@ static void battery_task(void *arg){
         }
         invalid_count = 0;
 
-        // display_set_battery_alert側で5文字に切り詰められるが、
-        // コンパイラがmvの範囲を狭められないため余裕を持たせておく
-        char alert[16];
+        // 常時表示は残量%の3文字。電圧より「あとどれくらい保つか」が読み取れる。
+        // サイズは -Wformat-truncation が通る最小値(mvの範囲は狭められないので型で決まる)。
+        char alert[5];
+        char alert_full[19];// 全画面メッセージの3行目は16文字使えるので電圧も併記する
         switch(state){
         case BATT_OK:
             if(mv<=BATT_WARN_MV){
@@ -257,8 +258,9 @@ static void battery_task(void *arg){
                     // 遷移した瞬間だけ全画面で知らせる。以後はAP表示領域の常時表示に任せる。
                     // 表示中にシムデータで上書きされないよう、一時的にstickyにしてから
                     // display_restore()で解除する。
-                    snprintf(alert, sizeof(alert), "%d.%02dV", mv/1000, (mv%1000)/10);
-                    display_show_message("BATTERY LOW", "CHARGE SOON", alert, true, 1000);
+                    snprintf(alert, sizeof(alert), "%u%%", percent);
+                    snprintf(alert_full, sizeof(alert_full), "%u%% %d.%02dV", percent, mv/1000, (mv%1000)/10);
+                    display_show_message("BATTERY LOW", "CHARGE SOON", alert_full, true, 1000);
                     vTaskDelay(pdMS_TO_TICKS(5000));
                     display_restore(1000);// stickyを解除して直前の画面へ戻す
                     display_set_battery_alert(alert);
@@ -268,8 +270,8 @@ static void battery_task(void *arg){
             }
             break;
         case BATT_WARN:
-            // AP表示領域3行目の電圧を更新し続ける
-            snprintf(alert, sizeof(alert), "%d.%02dV", mv/1000, (mv%1000)/10);
+            // AP表示領域3行目の残量を更新し続ける
+            snprintf(alert, sizeof(alert), "%u%%", percent);
             display_set_battery_alert(alert);
             // USB接続による上昇は手前の一時停止で処理済みなので、ここに来るのは
             // 電池のまま電圧が戻った場合(負荷が軽くなった、サグから回復した等)。

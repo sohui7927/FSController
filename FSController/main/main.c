@@ -18,6 +18,7 @@
 #include "battery_monitor.h"
 #include "display_sim_data.h"
 #include "inputs.h"
+#include "encoder_bank.h"
 
 #define TAG "FSController"
 // HIDレポートの送信周期。
@@ -30,14 +31,32 @@
 //               BLEの接続間隔(最小7.5ms)も下限になる。
 #define HID_TASK_INTERVAL_MS 20
 
+// ボタン数はバンクの構成で決まる(8バンク × 12個 = 96)。encoder_bank.h を参照。
+// ディスクリプタ側では1バイトのオペランドとして埋め込むので、255を超えないこと。
+_Static_assert(ENCODER_BANK_BUTTON_NUM <= 255,
+               "the report descriptor embeds the button count as a single byte operand");
+
 struct gamepad_report_def{
     int8_t dial_data[4];
     uint8_t slide_data[2];
-    uint8_t button_data;//上位2bitは不使用
+    uint8_t button_data[ENCODER_BANK_BUTTON_BYTES];
 };
+// ディスクリプタとレポート構造体はバイト単位で一致している必要がある(自動生成ではない)。
+// ディスクリプタ側のボタン数はENCODER_BANK_BUTTON_NUMから作るので、残る危険は構造体に
+// パディングが入ることだけ。ここで捕まえる。
+_Static_assert(sizeof(struct gamepad_report_def) == 4 + 2 + ENCODER_BANK_BUTTON_BYTES,
+               "gamepad_report_def has padding; it must match gamepad_report_map byte for byte");
 static struct gamepad_report_def gamepad_report = {0};
 
 static void hid_task(struct hid_task_param *param){
+    // このタスクはPCがReportを購読している間しか存在しないので、ここは
+    // 接続のたびに通る。切断中の状態を持ち込まないよう毎回捨てる。
+    // ★ PCNTはこのタスクが無い間も回り続けるので、最初の読み取りは切断中に
+    //   溜まった差分をまとめて返す(±127で頭打ち)。相対軸ならダイヤルが一瞬跳ぶだけだが、
+    //   ボタンのパルスにすると127回分のクリックが延々と出続ける。1回空読みして捨てる。
+    int8_t discarded_dial[4];
+    read_dials_relative(&discarded_dial);
+    encoder_bank_reset();
     while(true){
         if(param->stop_requested){// ble_shutdown()からの協調的な停止要求
             param->stopped = true;
@@ -51,8 +70,12 @@ static void hid_task(struct hid_task_param *param){
         // gamepad_report.dial_data[3] ^= -3;
         // gamepad_report.slide_data[0] += 1;
         // gamepad_report.slide_data[1] += 5;
-        read_buttons(&gamepad_report.button_data);
+        uint8_t raw_buttons;
+        read_buttons(&raw_buttons);
+        // ダイヤルは相対軸としてそのまま報告し続ける(encoder_bank.md 5-2)。
+        // 同じ差分をバンク側でもボタンのパルスに変換する。
         read_dials_relative(&gamepad_report.dial_data);
+        encoder_bank_update(raw_buttons, &gamepad_report.dial_data, &gamepad_report.button_data);
         read_slides(&gamepad_report.slide_data[0], &gamepad_report.slide_data[1]);
         param->notify_report(param->conn_handle, (uint8_t*)&gamepad_report, sizeof(gamepad_report));
         // バッテリーの読み取りはbattery_monitorへ移動した。
@@ -85,6 +108,8 @@ void app_main(void){
 
     ESP_ERROR_CHECK(inputs_init());
 
+    ESP_ERROR_CHECK(encoder_bank_init());
+
     const uint8_t report_id = 1;// REPORT_ID (1)
     // デバイスの操作報告のレポートの中身について。
     // レポートデータは1バイトのみ。MSBはPadding。その次のビットはButton 7、LSBがButton 1
@@ -108,7 +133,11 @@ void app_main(void){
     // };
     
     //https://hardwaretester.com/gamepad
-    // つまみ4、スライド2、ボタン6   Reportのサイズは8*4+8*2+(6+2) = 56 bits = 7 bytes
+    // つまみ4、スライド2、ボタン96   Reportのサイズは8*4+8*2+96 = 144 bits = 18 bytes
+    // 既定のATT MTU 23でのNotifyの上限は20バイトなので2バイト余る。
+    // (Report IDはReport Referenceディスクリプタ側にあり、Notifyには乗らない)
+    // ★ ディスクリプタを変えるとPCが別デバイスと認識し、再ペアリングと
+    //    MSFSの全再割り当てが発生する。変更は1回で済ませること。
     static const uint8_t gamepad_report_map[] = {
                 0x05, 0x01,                    // USAGE_PAGE (Generic Desktop)
                 0x09, 0x05,                    // USAGE (Game Pad)
@@ -132,15 +161,13 @@ void app_main(void){
                 0x81, 0x02,                    //   INPUT (Data,Var,Abs)
                 0x05, 0x09,                    //   USAGE_PAGE (Button)
                 0x19, 0x01,                    //   USAGE_MINIMUM (Button 1)
-                0x29, 0x06,                    //   USAGE_MAXIMUM (Button 6)
+                0x29, ENCODER_BANK_BUTTON_NUM, //   USAGE_MAXIMUM (Button 96)
                 0x15, 0x00,                    //   LOGICAL_MINIMUM (0)
                 0x25, 0x01,                    //   LOGICAL_MAXIMUM (1)
                 0x75, 0x01,                    //   REPORT_SIZE (1)
-                0x95, 0x06,                    //   REPORT_COUNT (6)
+                0x95, ENCODER_BANK_BUTTON_NUM, //   REPORT_COUNT (96)
                 0x81, 0x02,                    //   INPUT (Data,Var,Abs)
-                0x75, 0x02,                    //   REPORT_SIZE (2)
-                0x95, 0x01,                    //   REPORT_COUNT (1)
-                0x81, 0x01,                    //   INPUT (Cnst,Ary,Abs)
+                                               //   96bitは8の倍数なのでパディングは要らない
                 0xc0                           // END_COLLECTION
             };
     ret = start_ble_hid(hid_task, (uint8_t*)&gamepad_report, report_id, sizeof(gamepad_report), gamepad_report_map, sizeof(gamepad_report_map), interprete_rev_sim_data);

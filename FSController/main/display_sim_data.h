@@ -21,9 +21,17 @@ esp_err_t display_show_message(const char *line1, const char *line2, const char 
 esp_err_t display_restore(uint32_t timeout_ms);
 
 /**
- * AP表示領域の3行目(本来はSPD/RPM)に常時表示する警告文字列を設定する。
+ * AP表示領域の3行目の左3文字(本来はSPD/RPM)に常時表示する警告文字列を設定する。
  * 電池残量の警告のように、シムデータ画面を見ているあいだ出し続けたい情報に使う。
- * @param text 5文字まで。NULLまたは空文字で解除し、本来のSPD/RPM表示に戻る。
+ * 同じ行の5文字目のバンク番号とは競合しない。奪うのはAPモードの表示のほう。
+ * @param text 3文字まで。NULLまたは空文字で解除し、本来のSPD/RPM表示に戻る。
  * @note ブロックしない(描画はdraw_taskが非同期に行う)
  */
 esp_err_t display_set_battery_alert(const char *text);
+
+/**
+ * AP表示領域の3行目の5文字目に常時表示するバンク番号を設定する。
+ * @param bank 0始まり。表示は1始まりで、1桁に収まらなければ'?'を出す。
+ * @note ブロックしない(描画はdraw_taskが非同期に行う)。変化した時だけ呼ぶこと
+ */
+esp_err_t display_set_bank(uint8_t bank);
