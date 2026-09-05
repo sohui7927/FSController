@@ -159,10 +159,6 @@ void encoder_bank_update(uint8_t raw_buttons, const int8_t (*dial_diff)[4],
     if(rising & (1<<BANK_PREV_BUTTON_BIT))
         change_bank(-1);
 
-    int dir[4];
-    for(int i=0;i<4;++i)
-        dir[i] = step_pulse(i, (*dial_diff)[i]);
-
     // 毎回ゼロから組み直す。バンクが変わるとビット位置が1バンクぶんずれるので、
     // 前回の内容を残すと古いバンクのボタンが押しっぱなしで残る。
     for(int i=0;i<ENCODER_BANK_BUTTON_BYTES;++i)
@@ -175,10 +171,13 @@ void encoder_bank_update(uint8_t raw_buttons, const int8_t (*dial_diff)[4],
         if(raw_buttons & (1<<n))
             set_button(dst_buttons, base + n);
     }
+    // ★ step_pulseはパルスとギャップの残り周期を進めるので、ビットを立てるかどうかに
+    //   関わらず毎周期4本すべてで呼ぶこと。ここに早期continueを足すとパルスが止まる。
     for(int i=0;i<4;++i){
-        if(dir[i] > 0)
+        const int dir = step_pulse(i, (*dial_diff)[i]);
+        if(dir > 0)
             set_button(dst_buttons, base + EXPOSED_BUTTON_NUM + i*2);
-        else if(dir[i] < 0)
+        else if(dir < 0)
             set_button(dst_buttons, base + EXPOSED_BUTTON_NUM + i*2 + 1);
     }
 }
