@@ -17,6 +17,8 @@
  .lug{fill:#fff;stroke:#c0392b;stroke-width:1.2}
  .lbl{font-size:12px;fill:#222;text-anchor:middle;font-weight:600}
  .lbl2{font-size:11px;fill:#444;text-anchor:middle}
+ .swn{font-size:10px;fill:#5a3c0c;text-anchor:middle;font-weight:700}
+ .bank{font-size:10px;fill:#8a6020;text-anchor:middle;font-weight:600}
  .axis{font-size:12px;fill:#888} .tick{font-size:9px;fill:#aaa;text-anchor:middle}
 </style>
 <line x1="74" y1="88" x2="74" y2="528" class="g5"/>
@@ -164,14 +166,22 @@
 <text x="499" y="121" class="lbl2">電源SW</text>
 <rect x="686.5" y="148" width="235" height="180" class="board"/>
 <rect x="725" y="190.75" width="31" height="31" class="sw"/>
-<rect x="725" y="254.25" width="31" height="31" class="sw"/>
+<text x="740.5" y="209.75" class="swn">SW5</text>
 <rect x="788.5" y="190.75" width="31" height="31" class="sw"/>
-<rect x="788.5" y="254.25" width="31" height="31" class="sw"/>
+<text x="804" y="209.75" class="swn">SW1</text>
 <rect x="852" y="190.75" width="31" height="31" class="sw"/>
+<text x="867.5" y="209.75" class="swn">SW2</text>
+<rect x="725" y="254.25" width="31" height="31" class="sw"/>
+<text x="740.5" y="273.25" class="swn">SW6</text>
+<rect x="788.5" y="254.25" width="31" height="31" class="sw"/>
+<text x="804" y="273.25" class="swn">SW3</text>
 <rect x="852" y="254.25" width="31" height="31" class="sw"/>
+<text x="867.5" y="273.25" class="swn">SW4</text>
 <circle cx="699" cy="238" r="8.5" class="hole"/>
 <circle cx="909" cy="238" r="8.5" class="hole"/>
 <text x="804" y="140" class="lbl2">タクトSW基板(ステム位置は参考)</text>
+<text x="740.5" y="342" class="bank">バンク切替</text>
+<text x="835.75" y="342" class="bank">HIDへ公開する4個</text>
 <rect x="664" y="370.5" width="270" height="135" class="plate"/>
 <rect x="699" y="380.5" width="200" height="115" class="lcd"/>
 <text x="799" y="443" class="lbl">LCD 40x23</text>

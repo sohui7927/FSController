@@ -65,6 +65,10 @@ TACT_HOLES = [(125.0, 30.0), (167.0, 30.0)]
 TACT_PITCH = (12.7, 12.7)             # 参考。実際は基板の2.54グリッドで決まる
 TACT_BODY = 6.20
 TACT_STEM_D = None                    # 未確定 — DTS-6のステム径の実測待ち
+# 4節 SW番号の並びは特殊。左列(エンコーダ側)の2個がバンク切り替えで、HIDに出す
+# 4個がSW1〜SW4と連番になるよう左列をSW5/SW6にしてある。(列, 行, 番号)
+TACT_LAYOUT = [(-1, -0.5, "SW5"), (0, -0.5, "SW1"), (1, -0.5, "SW2"),
+               (-1, 0.5, "SW6"), (0, 0.5, "SW3"), (1, 0.5, "SW4")]
 
 # 2節/5節 LCD AE-AQM1248
 LCD_PLATE = (118.0, 56.5, 172.0, 83.5)
@@ -125,7 +129,8 @@ def panel_holes():
                  " ".join(f"({x:g}, {y:g})" for x, y in TACT_HOLES),
                  f"φ{D_M3:g} ×2", "基板側はφ3.2、42mm間隔"))
     rows.append(("タクトSW ステム", "基板を型紙にして写す", "**径は未確定**",
-                 "2.54グリッドで決まるので図の位置は参考。**実装後の基板から写すこと**"))
+                 "2.54グリッドで決まるので図の位置は参考。**実装後の基板から写すこと**。"
+                 "**番号の並びは特殊**(左列がSW5/SW6のバンク切替。4節)"))
     rows.append(("LCD押さえ枠 取付",
                  " ".join(f"({x:g}, {y:g})" for x, y in LCD_HOLES),
                  f"φ{D_M2:g} ×2", "M2逃げ。**LCDの窓は開けない**(天面裏に密着させる)"))
@@ -229,6 +234,8 @@ TOP_STYLE = """ text{font-family:"Segoe UI","Yu Gothic UI",sans-serif}
  .lug{fill:#fff;stroke:#c0392b;stroke-width:1.2}
  .lbl{font-size:12px;fill:#222;text-anchor:middle;font-weight:600}
  .lbl2{font-size:11px;fill:#444;text-anchor:middle}
+ .swn{font-size:10px;fill:#5a3c0c;text-anchor:middle;font-weight:700}
+ .bank{font-size:10px;fill:#8a6020;text-anchor:middle;font-weight:600}
  .axis{font-size:12px;fill:#888} .tick{font-size:9px;fill:#aaa;text-anchor:middle}
 """
 
@@ -272,14 +279,18 @@ def top_panel_svg():
     g.box(TACT_BOARD, "board")                            # タクトSW基板
     bcx = (TACT_BOARD[0] + TACT_BOARD[2]) / 2
     bcy = (TACT_BOARD[1] + TACT_BOARD[3]) / 2
-    for i in (-1, 0, 1):
-        for j in (-0.5, 0.5):
-            g.rect(bcx + i * TACT_PITCH[0] - TACT_BODY / 2,
-                   bcy + j * TACT_PITCH[1] - TACT_BODY / 2,
-                   TACT_BODY, TACT_BODY, "sw")
+    for i, j, num in TACT_LAYOUT:
+        sx0 = bcx + i * TACT_PITCH[0]
+        sy0 = bcy + j * TACT_PITCH[1]
+        g.rect(sx0 - TACT_BODY / 2, sy0 - TACT_BODY / 2,
+               TACT_BODY, TACT_BODY, "sw")
+        g.text(sx0, sy0, num, "swn", dy=3.5)
     for hx, hy in TACT_HOLES:
         g.circle(hx, hy, D_M3, "hole")
     g.text(bcx, TACT_BOARD[1], "タクトSW基板(ステム位置は参考)", "lbl2", dy=-8)
+    bank_x = bcx + TACT_LAYOUT[0][0] * TACT_PITCH[0]
+    g.text(bank_x, TACT_BOARD[3], "バンク切替", "bank", dy=14)
+    g.text(bcx + 0.5 * TACT_PITCH[0], TACT_BOARD[3], "HIDへ公開する4個", "bank", dy=14)
 
     g.box(LCD_PLATE, "plate")                             # LCD
     g.box(LCD_MOD, "lcd")
