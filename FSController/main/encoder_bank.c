@@ -8,6 +8,12 @@
 // 配線の前提は encoder_bank_implementation.md 1章(I1/I2)を参照。
 #define BANK_NEXT_BUTTON_BIT 4// SW5 天面の左列 奥
 #define BANK_PREV_BUTTON_BIT 5// SW6 天面の左列 手前
+#define EXPOSED_BUTTON_NUM 4// HIDへ出すタクトSWの数(SW1～SW4)
+
+// 1バンク内の並び。ボタン番号は bank*ENCODER_BANK_BUTTONS_PER_BANK + n + 1。
+//   n = 0～3   タクトSW1～SW4(レベルをそのまま)
+//   n = 4～11  エンコーダE1～E4の2方向。1個あたり2つが隣り合う
+// MSFSの割り当て画面にはバンク単位でまとまって並ぶ(1～12がバンク1、13～24がバンク2…)。
 
 // エンコーダの1カウントをボタンのパルスとして出す。単位はレポート周期(20ms)。
 // パルスとギャップの両方が要る: 連続する2カウントは同じボタンなので、間にLowを
@@ -30,6 +36,12 @@ _Static_assert(PULSE_TICKS >= 1 && PULSE_TICKS <= 127,
                "the remaining pulse count lives in a signed byte whose sign carries the direction");
 _Static_assert(GAP_TICKS >= 1,
                "consecutive counts drive the same button and merge into one press without a gap");
+_Static_assert(EXPOSED_BUTTON_NUM + 4*2 == ENCODER_BANK_BUTTONS_PER_BANK,
+               "the bank layout must account for every button in a bank");
+_Static_assert(BANK_NEXT_BUTTON_BIT >= EXPOSED_BUTTON_NUM && BANK_PREV_BUTTON_BIT >= EXPOSED_BUTTON_NUM,
+               "the bank switches are not reported to the host, so they must sit above the exposed ones");
+_Static_assert(BANK_NEXT_BUTTON_BIT != BANK_PREV_BUTTON_BIT,
+               "one switch cannot be both");
 
 static uint8_t current_bank = 0;
 // 押した瞬間(0->1)だけを拾うための前回値。
@@ -130,6 +142,11 @@ static int step_pulse(int i, int diff){
     return 0;
 }
 
+// HIDのボタンはレポート内でLSBファーストに並ぶ。indexは0始まり(ボタン番号-1)。
+static void set_button(uint8_t (*dst)[ENCODER_BANK_BUTTON_BYTES], int index){
+    (*dst)[index/8] |= (uint8_t)(1 << (index%8));
+}
+
 void encoder_bank_update(uint8_t raw_buttons, const int8_t (*dial_diff)[4],
                          uint8_t (*dst_buttons)[ENCODER_BANK_BUTTON_BYTES]){
     const uint8_t rising = raw_buttons & ~prev_raw_buttons;
@@ -146,9 +163,22 @@ void encoder_bank_update(uint8_t raw_buttons, const int8_t (*dial_diff)[4],
     for(int i=0;i<4;++i)
         dir[i] = step_pulse(i, (*dial_diff)[i]);
 
-    // ビット配置(タクトSW4個 + dir[] をバンクの位置へ)はブロック4で入れる。
-    // それまでは全0を返す。
-    (void)dir;
+    // 毎回ゼロから組み直す。バンクが変わるとビット位置が1バンクぶんずれるので、
+    // 前回の内容を残すと古いバンクのボタンが押しっぱなしで残る。
     for(int i=0;i<ENCODER_BANK_BUTTON_BYTES;++i)
         (*dst_buttons)[i] = 0;
+
+    const int base = current_bank * ENCODER_BANK_BUTTONS_PER_BANK;
+    // タクトSWはレベルのまま渡す。押したままバンクを切り替えると、古いバンクの
+    // ビットが0になり新しいバンクのビットが1になる(離して押し直したように見える)。
+    for(int n=0;n<EXPOSED_BUTTON_NUM;++n){
+        if(raw_buttons & (1<<n))
+            set_button(dst_buttons, base + n);
+    }
+    for(int i=0;i<4;++i){
+        if(dir[i] > 0)
+            set_button(dst_buttons, base + EXPOSED_BUTTON_NUM + i*2);
+        else if(dir[i] < 0)
+            set_button(dst_buttons, base + EXPOSED_BUTTON_NUM + i*2 + 1);
+    }
 }

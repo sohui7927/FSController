@@ -46,10 +46,58 @@ static int tick_dial(int diff){
     return dir;
 }
 
-// 1周期進める。バンク切り替えを含む経路はこちらを通す。
-static void tick(uint8_t raw_buttons, int diff){
-    int8_t d[4] = {(int8_t)diff, 0, 0, 0};
+// 1周期進める。ダイヤルはdial_indexの1本だけ動かす。
+// バンク切り替えとビット配置はこちらの経路でしか見られない。
+static void tick_n(uint8_t raw_buttons, int dial_index, int diff){
+    int8_t d[4] = {0, 0, 0, 0};
+    d[dial_index] = (int8_t)diff;
     encoder_bank_update(raw_buttons, &d, &buttons);
+}
+
+static void tick(uint8_t raw_buttons, int diff){
+    tick_n(raw_buttons, 0, diff);
+}
+
+static int set_bit_count(void){
+    int n = 0;
+    for(int i=0;i<ENCODER_BANK_BUTTON_BYTES;++i)
+        for(int b=0;b<8;++b)
+            if(buttons[i] & (1<<b))
+                ++n;
+    return n;
+}
+
+// 立っているビットの番号(0始まり)。1つも無ければ-1、複数あれば最も小さいもの。
+static int first_set_bit(void){
+    for(int i=0;i<ENCODER_BANK_BUTTON_BYTES;++i)
+        for(int b=0;b<8;++b)
+            if(buttons[i] & (1<<b))
+                return i*8 + b;
+    return -1;
+}
+
+// ちょうど1つだけ、期待する番号のビットが立っていること。
+// 使っていないバンクが0のままであることも、これで一緒に見ている。
+static void check_only_bit(const char *what, int want_index){
+    char label[80];
+    if(first_set_bit()==want_index && set_bit_count()==1){
+        printf("  ok   %-46s button %d\n", what, want_index+1);
+        return;
+    }
+    snprintf(label, sizeof(label), "%s (button %d)", what, want_index+1);
+    check_int(label, first_set_bit(), want_index);
+    check_int("  exactly one bit set", set_bit_count(), 1);
+}
+
+// バンク0から数えてn回進めた状態にする。
+static void goto_bank(int n){
+    encoder_bank_init();
+    encoder_bank_reset();
+    tick(0, 0);// リセット直後の1周期は立ち上がりを作らないので、先に空読みさせる
+    for(int k=0;k<n;++k){
+        tick(1<<BANK_NEXT_BUTTON_BIT, 0);
+        tick(0, 0);
+    }
 }
 
 static char sym(int dir){
@@ -142,6 +190,42 @@ int main(void){
     tick(0, 0);
     tick((1<<BANK_NEXT_BUTTON_BIT)|(1<<BANK_PREV_BUTTON_BIT), 0);
     check_int("bank", current_bank, 0);
+
+    printf("\nbit layout: bank*%d + n\n", ENCODER_BANK_BUTTONS_PER_BANK);
+    goto_bank(0);
+    tick(1<<0, 0);
+    check_only_bit("SW1 in bank 1", 0);
+    goto_bank(0);
+    tick(1<<3, 0);
+    check_only_bit("SW4 in bank 1", 3);
+    goto_bank(0);
+    tick(0, 1);
+    check_only_bit("E1 one way in bank 1", 4);
+    goto_bank(0);
+    tick(0, -1);
+    check_only_bit("E1 the other way sits next to it", 5);
+    goto_bank(3);
+    tick(1<<0, 0);
+    check_only_bit("SW1 in bank 4 moves by three banks", 3*ENCODER_BANK_BUTTONS_PER_BANK);
+    goto_bank(ENCODER_BANK_NUM-1);
+    tick_n(0, 3, -1);
+    check_only_bit("E4 the second way in the last bank is the last button",
+                   ENCODER_BANK_BUTTON_NUM-1);
+
+    printf("\nthe bank switches are not reported\n");
+    goto_bank(0);
+    tick(1<<BANK_NEXT_BUTTON_BIT, 0);
+    check_int("bits set while stepping the bank", set_bit_count(), 0);
+    check_int("bank did step", current_bank, 1);
+    tick(1<<BANK_PREV_BUTTON_BIT, 0);
+    check_int("bits set while stepping back", set_bit_count(), 0);
+
+    printf("\ntwo controls at once\n");
+    goto_bank(0);
+    tick_n(1<<0, 1, 1);// SW1 held while E2 turns
+    check_int("bits set", set_bit_count(), 2);
+    check_int("lowest is SW1", first_set_bit(), 0);
+    check_int("byte holding E2", buttons[0] & (1<<6), 1<<6);// bank0: n=6 -> bit 6
 
     printf("\n%s\n", failures==0 ? "all passed" : "FAILED");
     return failures==0 ? 0 : 1;
