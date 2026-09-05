@@ -12,3 +12,7 @@
 !enclosure_design.md
 !enclosure_design_notes/**
 !enclosure_design_figures/**
+!enclosure_3d/**
+enclosure_3d/**/*.stl
+enclosure_3d/**/*.3mf
+enclosure_3d/**/*.png

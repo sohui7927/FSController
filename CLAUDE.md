@@ -78,6 +78,10 @@ FSController/ 配下のハードウェア設計ドキュメントは、確定事
 - [enclosure_design_notes/](FSController/enclosure_design_notes/) — 筐体まわりの検討過程。
   なお `FSController/.gitignore` は `*` で全除外してから許可リストで拾う方式なので、
   **新しいドキュメントを追加したらここに `!` 行を足すこと**(忘れると追跡されない)。
+- [enclosure_3d/](FSController/enclosure_3d/) — 筐体の3Dプリント部品を **OpenSCAD**(`.scad`)で。
+  規約とビルド方法は [enclosure_3d/README.md](FSController/enclosure_3d/README.md)。
+  **STL等の生成物は追跡しない。** 天面パネル等の2D加工図と穴の一覧は、座標を
+  `FSController/tools/` のスクリプトに1箇所だけ持たせて生成する(表と図の食い違いを防ぐため)。
 - [LTspice/](LTspice/) — 回路シミュレーションによる検証。**テーマごとにディレクトリを分ける**(例: `LTspice/auto_program/`)。回路図(`.asc`)ではなく手書きのSPICEネットリスト(`.cir`)を主とし、検証の目的・結果の考察は各ディレクトリの `README.md` に書く。LTspiceの生成物(`.raw`等)は [LTspice/.gitignore](LTspice/.gitignore) で除外している。
 
 新しい検討を始める際は、まず circuit_design_notes/ に検討ログを書き、結論が出たら
@@ -105,7 +109,7 @@ LTspiceでの検証結果が回路仕様に影響する場合も、同様に cir
 | 接頭辞 | 対象 |
 |---|---|
 | `circuit_design:` | `FSController/circuit_design.md` と `circuit_design_notes/` |
-| `enclosure:` | `FSController/enclosure_design.md` と `enclosure_design_notes/` `enclosure_design_figures/` |
+| `enclosure:` | `FSController/enclosure_design.md` と `enclosure_design_notes/` `enclosure_design_figures/` `enclosure_3d/` |
 | `kicad:` | `KiCad/` 配下(回路図・基板・フットプリント・プロジェクト設定) |
 | `ltspice:` | `LTspice/` 配下 |
 | `firmware:` | `FSController/main/` 配下(コントローラの挙動そのもの) |
