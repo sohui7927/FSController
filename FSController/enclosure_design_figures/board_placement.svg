@@ -1,6 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1210" height="740" viewBox="0 0 1210 740">
-<rect width="100%" height="100%" fill="#fff"/>
-<defs><marker id="ah" markerWidth="9" markerHeight="9" refX="8" refY="3" orient="auto"><path d="M0,0 L8,3 L0,6 z" fill="#c0392b"/></marker></defs>
+<svg xmlns="http://www.w3.org/2000/svg" width="1224.4" height="740.4" viewBox="0 0 1224.4 740.4">
+<rect width="100%" height="100%" fill="#ffffff"/>
 <style>
  text{font-family:"Segoe UI","Yu Gothic UI",sans-serif}
  .g10{stroke:#eceff3;stroke-width:1}
@@ -18,141 +17,144 @@
  .op{fill:none;stroke:#9aa2a9;stroke-width:1.3;stroke-dasharray:4 3}
  .foot{fill:#f0e7dd;stroke:#7a6047;stroke-width:2;stroke-dasharray:5 3}
  .hole{fill:#fff;stroke:#c0392b;stroke-width:2.2}
- .flow{stroke:#c0392b;stroke-width:2}
- .dim{stroke:#1f6f8b;stroke-width:1.4}
- .ttl{font-size:15px;fill:#111;text-anchor:middle;font-weight:700}
+ .open{fill:#fff;stroke:#c0392b;stroke-width:2.2}
  .lbl{font-size:12px;fill:#111;text-anchor:middle;font-weight:600}
  .sml{font-size:10px;fill:#333;text-anchor:middle}
  .cn{font-size:9.5px;fill:#6b4d00;text-anchor:middle;font-weight:600}
  .op2{font-size:9.5px;fill:#7d868d;text-anchor:middle}
- .ft{font-size:10px;fill:#6b5340;text-anchor:middle;font-weight:600}
- .net{font-size:10px;fill:#a5311f;text-anchor:middle;font-weight:700}
  .dm{font-size:10px;fill:#1f6f8b;text-anchor:middle;font-weight:700}
+ .dim{stroke:#1f6f8b;stroke-width:1.4}
  .tick{font-size:9px;fill:#b6bcc2;text-anchor:middle}
 </style>
-<line x1="96.0" y1="112.0" x2="96.0" y2="634.0" class="g10"/>
-<line x1="154.0" y1="112.0" x2="154.0" y2="634.0" class="g10"/>
-<line x1="212.0" y1="112.0" x2="212.0" y2="634.0" class="g10"/>
-<line x1="270.0" y1="112.0" x2="270.0" y2="634.0" class="g10"/>
-<line x1="328.0" y1="112.0" x2="328.0" y2="634.0" class="g10"/>
-<line x1="386.0" y1="112.0" x2="386.0" y2="634.0" class="g10"/>
-<line x1="444.0" y1="112.0" x2="444.0" y2="634.0" class="g10"/>
-<line x1="502.0" y1="112.0" x2="502.0" y2="634.0" class="g10"/>
-<line x1="560.0" y1="112.0" x2="560.0" y2="634.0" class="g10"/>
-<line x1="618.0" y1="112.0" x2="618.0" y2="634.0" class="g10"/>
-<line x1="676.0" y1="112.0" x2="676.0" y2="634.0" class="g10"/>
-<line x1="734.0" y1="112.0" x2="734.0" y2="634.0" class="g10"/>
-<line x1="792.0" y1="112.0" x2="792.0" y2="634.0" class="g10"/>
-<line x1="850.0" y1="112.0" x2="850.0" y2="634.0" class="g10"/>
-<line x1="908.0" y1="112.0" x2="908.0" y2="634.0" class="g10"/>
-<line x1="966.0" y1="112.0" x2="966.0" y2="634.0" class="g10"/>
-<line x1="1024.0" y1="112.0" x2="1024.0" y2="634.0" class="g10"/>
-<line x1="1082.0" y1="112.0" x2="1082.0" y2="634.0" class="g10"/>
-<line x1="1140.0" y1="112.0" x2="1140.0" y2="634.0" class="g10"/>
-<line x1="96.0" y1="112.0" x2="1140.0" y2="112.0" class="g10"/>
-<line x1="96.0" y1="170.0" x2="1140.0" y2="170.0" class="g10"/>
-<line x1="96.0" y1="228.0" x2="1140.0" y2="228.0" class="g10"/>
-<line x1="96.0" y1="286.0" x2="1140.0" y2="286.0" class="g10"/>
-<line x1="96.0" y1="344.0" x2="1140.0" y2="344.0" class="g10"/>
-<line x1="96.0" y1="402.0" x2="1140.0" y2="402.0" class="g10"/>
-<line x1="96.0" y1="460.0" x2="1140.0" y2="460.0" class="g10"/>
-<line x1="96.0" y1="518.0" x2="1140.0" y2="518.0" class="g10"/>
-<line x1="96.0" y1="576.0" x2="1140.0" y2="576.0" class="g10"/>
-<line x1="96.0" y1="634.0" x2="1140.0" y2="634.0" class="g10"/>
-<text x="618.0" y="30.8" class="ttl">SK-13 内部配置案 v4 — 基板 100 × 76mm、ゴム足は四辺から一律12mm</text>
-<rect x="96.0" y="112.0" width="1044.0" height="522.0" class="panel"/>
-<rect x="113.4" y="135.2" width="1009.2" height="475.6" class="inner"/>
-<circle cx="165.6" cy="181.6" r="40.6" class="foot"/>
-<circle cx="165.6" cy="564.4" r="40.6" class="foot"/>
-<circle cx="1070.4" cy="181.6" r="40.6" class="foot"/>
-<circle cx="1070.4" cy="564.4" r="40.6" class="foot"/>
-<text x="165.6" y="83.0" class="ft">ゴム足 12mm</text>
-<text x="1070.4" y="83.0" class="ft">ゴム足 12mm</text>
-<rect x="136.6" y="152.6" width="580.0" height="440.8" class="pcb"/>
-<rect x="223.6" y="138.1" width="63.8" height="145.0" class="blkA"/>
-<rect x="238.1" y="109.1" width="34.8" height="29.0" class="usb"/>
-<text x="255.5" y="199.0" class="sml">CH</text>
-<text x="255.5" y="228.0" class="sml">9102F</text>
-<text x="255.5" y="262.8" class="cn">はみ出しOK</text>
-<rect x="299.0" y="158.4" width="87.0" height="145.0" class="blkA"/>
-<text x="342.5" y="210.6" class="sml">書込回路</text>
-<text x="342.5" y="245.4" class="sml">Q2 Q3 J3</text>
-<rect x="397.6" y="158.4" width="185.6" height="156.6" class="blkB"/>
-<text x="490.4" y="210.6" class="lbl">電源部</text>
-<text x="490.4" y="245.4" class="sml">充電IC・ロードシェア</text>
-<text x="490.4" y="280.2" class="sml">DC-DC・RV1</text>
-<circle cx="560.0" cy="297.6" r="10.4" class="led"/>
-<text x="560.0" y="326.6" class="cn">LED</text>
-<rect x="362.8" y="431.0" width="104.4" height="150.8" class="blkC"/>
-<text x="415.0" y="483.2" class="lbl">ESP32</text>
-<text x="415.0" y="558.6" class="sml">アンテナ</text>
-<polyline points="374.4,605.0 415.0,622.4 455.6,605.0" fill="none" stroke="#5a4bab" stroke-width="2"/>
-<rect x="490.4" y="332.4" width="139.2" height="249.4" class="blkD"/>
-<text x="560.0" y="431.0" class="sml">エンコーダ/</text>
-<text x="560.0" y="465.8" class="sml">ボタンの</text>
-<text x="560.0" y="500.6" class="sml">RCフィルタ</text>
-<text x="560.0" y="378.8" class="cn">R11-R26 C7-C14</text>
-<rect x="583.2" y="164.2" width="69.6" height="34.8" class="conn"/>
-<text x="618.0" y="189.1" class="cn">J2 SW</text>
-<rect x="641.2" y="233.8" width="58.0" height="46.4" class="conn"/>
-<text x="670.2" y="264.5" class="cn">J1 BAT</text>
-<rect x="641.2" y="303.4" width="58.0" height="46.4" class="conn"/>
-<text x="670.2" y="334.1" class="cn">J4 ENC</text>
-<rect x="641.2" y="361.4" width="58.0" height="46.4" class="conn"/>
-<text x="670.2" y="392.1" class="cn">J5 ENC</text>
-<rect x="641.2" y="419.4" width="58.0" height="46.4" class="conn"/>
-<text x="670.2" y="450.1" class="cn">J7 BTN</text>
-<rect x="641.2" y="477.4" width="58.0" height="46.4" class="conn"/>
-<text x="670.2" y="508.1" class="cn">J8 LCD</text>
-<rect x="148.2" y="425.2" width="69.6" height="46.4" class="conn"/>
-<text x="183.0" y="455.9" class="cn">J6 VR</text>
-<rect x="229.4" y="425.2" width="92.8" height="69.6" class="blkB"/>
-<text x="275.8" y="465.8" class="sml">VR分圧</text>
-<line x1="287.4" y1="175.8" x2="391.8" y2="175.8" class="flow" marker-end="url(#ah)"/>
-<text x="339.6" y="164.2" class="net">VUSB</text>
-<line x1="583.2" y1="257.0" x2="635.4" y2="257.0" class="flow" marker-end="url(#ah)"/>
-<text x="612.2" y="245.4" class="net">VBAT</text>
-<line x1="490.4" y1="315.0" x2="426.6" y2="425.2" class="flow" marker-end="url(#ah)"/>
-<text x="484.6" y="384.6" class="net">+3V3</text>
-<circle cx="165.6" cy="181.6" r="9.3" class="hole"/>
-<circle cx="165.6" cy="564.4" r="9.3" class="hole"/>
-<circle cx="687.6" cy="181.6" r="9.3" class="hole"/>
-<circle cx="687.6" cy="564.4" r="9.3" class="hole"/>
-<text x="687.6" y="146.8" class="cn">M3 取付穴 ×4</text>
-<rect x="745.6" y="262.8" width="324.8" height="200.1" class="cell"/>
-<text x="919.6" y="367.2" class="lbl">LiPo セル</text>
-<text x="919.6" y="402.0" class="sml">EEMB 2000mAh 56 × 34.5 × 10.6mm</text>
-<line x1="444.0" y1="135.2" x2="444.0" y2="152.6" class="dim"/><text x="444.0" y="143.9" class="dm">3</text>
-<line x1="444.0" y1="593.4" x2="444.0" y2="610.8" class="dim"/><text x="444.0" y="602.1" class="dm">3</text>
-<rect x="149.4" y="167.1" width="67.3" height="411.8" class="op"/>
-<rect x="294.4" y="167.1" width="67.3" height="411.8" class="op"/>
-<circle cx="502.0" cy="315.0" r="43.5" class="op"/>
-<text x="502.0" y="322.0" class="op2">E1</text>
-<circle cx="676.0" cy="315.0" r="43.5" class="op"/>
-<text x="676.0" y="322.0" class="op2">E3</text>
-<circle cx="502.0" cy="489.0" r="43.5" class="op"/>
-<text x="502.0" y="496.0" class="op2">E2</text>
-<circle cx="676.0" cy="489.0" r="43.5" class="op"/>
-<text x="676.0" y="496.0" class="op2">E4</text>
-<circle cx="589.0" cy="199.0" r="23.2" class="op"/>
+<line x1="96" y1="112" x2="96" y2="622.4" class="g10"/>
+<line x1="154" y1="112" x2="154" y2="622.4" class="g10"/>
+<line x1="212" y1="112" x2="212" y2="622.4" class="g10"/>
+<line x1="270" y1="112" x2="270" y2="622.4" class="g10"/>
+<line x1="328" y1="112" x2="328" y2="622.4" class="g10"/>
+<line x1="386" y1="112" x2="386" y2="622.4" class="g10"/>
+<line x1="444" y1="112" x2="444" y2="622.4" class="g10"/>
+<line x1="502" y1="112" x2="502" y2="622.4" class="g10"/>
+<line x1="560" y1="112" x2="560" y2="622.4" class="g10"/>
+<line x1="618" y1="112" x2="618" y2="622.4" class="g10"/>
+<line x1="676" y1="112" x2="676" y2="622.4" class="g10"/>
+<line x1="734" y1="112" x2="734" y2="622.4" class="g10"/>
+<line x1="792" y1="112" x2="792" y2="622.4" class="g10"/>
+<line x1="850" y1="112" x2="850" y2="622.4" class="g10"/>
+<line x1="908" y1="112" x2="908" y2="622.4" class="g10"/>
+<line x1="966" y1="112" x2="966" y2="622.4" class="g10"/>
+<line x1="1024" y1="112" x2="1024" y2="622.4" class="g10"/>
+<line x1="1082" y1="112" x2="1082" y2="622.4" class="g10"/>
+<line x1="96" y1="112" x2="1128.4" y2="112" class="g10"/>
+<line x1="96" y1="170" x2="1128.4" y2="170" class="g10"/>
+<line x1="96" y1="228" x2="1128.4" y2="228" class="g10"/>
+<line x1="96" y1="286" x2="1128.4" y2="286" class="g10"/>
+<line x1="96" y1="344" x2="1128.4" y2="344" class="g10"/>
+<line x1="96" y1="402" x2="1128.4" y2="402" class="g10"/>
+<line x1="96" y1="460" x2="1128.4" y2="460" class="g10"/>
+<line x1="96" y1="518" x2="1128.4" y2="518" class="g10"/>
+<line x1="96" y1="576" x2="1128.4" y2="576" class="g10"/>
+<rect x="96" y="112" width="1032.4" height="510.4" rx="26.1" class="panel"/>
+<rect x="107.6" y="123.6" width="1009.2" height="487.2" class="inner"/>
+<text x="96" y="104" class="tick">0</text>
+<text x="154" y="104" class="tick">10</text>
+<text x="212" y="104" class="tick">20</text>
+<text x="270" y="104" class="tick">30</text>
+<text x="328" y="104" class="tick">40</text>
+<text x="386" y="104" class="tick">50</text>
+<text x="444" y="104" class="tick">60</text>
+<text x="502" y="104" class="tick">70</text>
+<text x="560" y="104" class="tick">80</text>
+<text x="618" y="104" class="tick">90</text>
+<text x="676" y="104" class="tick">100</text>
+<text x="734" y="104" class="tick">110</text>
+<text x="792" y="104" class="tick">120</text>
+<text x="850" y="104" class="tick">130</text>
+<text x="908" y="104" class="tick">140</text>
+<text x="966" y="104" class="tick">150</text>
+<text x="1024" y="104" class="tick">160</text>
+<text x="1082" y="104" class="tick">170</text>
+<text x="80" y="116" class="tick">0</text>
+<text x="80" y="174" class="tick">10</text>
+<text x="80" y="232" class="tick">20</text>
+<text x="80" y="290" class="tick">30</text>
+<text x="80" y="348" class="tick">40</text>
+<text x="80" y="406" class="tick">50</text>
+<text x="80" y="464" class="tick">60</text>
+<text x="80" y="522" class="tick">70</text>
+<text x="80" y="580" class="tick">80</text>
+<circle cx="159.8" cy="175.8" r="40.6" class="foot"/>
+<circle cx="159.8" cy="558.6" r="40.6" class="foot"/>
+<circle cx="1064.6" cy="175.8" r="40.6" class="foot"/>
+<circle cx="1064.6" cy="558.6" r="40.6" class="foot"/>
+<text x="159.8" y="82" class="cn">ゴム足 11mm</text>
+<text x="1064.6" y="82" class="cn">ゴム足 11mm</text>
+<rect x="130.8" y="146.8" width="580" height="440.8" class="pcb"/>
+<rect x="206.2" y="116.93" width="63.8" height="145" class="blkA"/>
+<text x="238.1" y="163.33" class="sml">CH</text>
+<text x="238.1" y="192.33" class="sml">9102F</text>
+<text x="238.1" y="227.13" class="cn">はみ出しOK</text>
+<rect x="203.3" y="112" width="69.6" height="11.6" class="open"/>
+<text x="238.1" y="98" class="cn">開口 12mm</text>
+<rect x="293.2" y="152.6" width="87" height="145" class="blkA"/>
+<text x="336.7" y="211.7" class="lbl">書込回路</text>
+<text x="336.7" y="246.5" class="sml">Q2 Q3 J3</text>
+<rect x="391.8" y="152.6" width="185.6" height="156.6" class="blkB"/>
+<text x="484.6" y="200.1" class="lbl">電源部</text>
+<text x="484.6" y="234.9" class="sml">充電IC・ロードシェア</text>
+<text x="484.6" y="269.7" class="sml">DC-DC・RV1</text>
+<rect x="357" y="425.2" width="104.4" height="150.8" class="blkC"/>
+<text x="409.2" y="487.2" class="lbl">ESP32</text>
+<text x="409.2" y="522" class="sml">アンテナ</text>
+<rect x="484.6" y="326.6" width="139.2" height="249.4" class="blkD"/>
+<text x="554.2" y="420.5" class="sml">RCフィルタ</text>
+<text x="554.2" y="455.3" class="sml">R11-R26</text>
+<text x="554.2" y="490.1" class="sml">C7-C14</text>
+<rect x="223.6" y="419.4" width="92.8" height="69.6" class="blkB"/>
+<text x="270" y="458.2" class="lbl">VR分圧</text>
+<circle cx="554.2" cy="291.8" r="10.44" class="led"/>
+<text x="554.2" y="319" class="cn">LED</text>
+<rect x="577.4" y="158.4" width="69.6" height="34.8" class="conn"/>
+<text x="612.2" y="179.8" class="cn">J2 SW</text>
+<rect x="635.4" y="228" width="58" height="46.4" class="conn"/>
+<text x="664.4" y="255.2" class="cn">J1 BAT</text>
+<rect x="635.4" y="297.6" width="58" height="46.4" class="conn"/>
+<text x="664.4" y="324.8" class="cn">J4 ENC</text>
+<rect x="635.4" y="355.6" width="58" height="46.4" class="conn"/>
+<text x="664.4" y="382.8" class="cn">J5 ENC</text>
+<rect x="635.4" y="413.6" width="58" height="46.4" class="conn"/>
+<text x="664.4" y="440.8" class="cn">J7 BTN</text>
+<rect x="635.4" y="471.6" width="58" height="46.4" class="conn"/>
+<text x="664.4" y="498.8" class="cn">J8 LCD</text>
+<rect x="142.4" y="419.4" width="69.6" height="46.4" class="conn"/>
+<text x="177.2" y="446.6" class="cn">J6 VR</text>
+<circle cx="159.8" cy="175.8" r="9.28" class="hole"/>
+<circle cx="159.8" cy="558.6" r="9.28" class="hole"/>
+<circle cx="681.8" cy="175.8" r="9.28" class="hole"/>
+<circle cx="681.8" cy="558.6" r="9.28" class="hole"/>
+<text x="681.8" y="163.8" class="cn">M3 取付穴 ×4</text>
+<rect x="710.8" y="123.6" width="406" height="487.2" class="op"/>
+<rect x="751.4" y="267.44" width="324.8" height="200.1" class="cell"/>
+<text x="913.8" y="365.49" class="lbl">LiPo セル</text>
+<text x="913.8" y="406.29" class="sml">EEMB 2000mAh 56 × 34.5 × 10.6mm</text>
+<line x1="536.8" y1="123.6" x2="536.8" y2="146.8" class="dim"/>
+<text x="536.8" y="139.2" class="dm">4</text>
+<line x1="536.8" y1="587.6" x2="536.8" y2="610.8" class="dim"/>
+<text x="536.8" y="603.2" class="dm">4</text>
+<rect x="149.505" y="167.1" width="66.99" height="411.8" class="op"/>
+<rect x="294.505" y="167.1" width="66.99" height="411.8" class="op"/>
+<circle cx="502" cy="315" r="43.5" class="op"/>
+<text x="502" y="319" class="op2">E1</text>
+<circle cx="676" cy="315" r="43.5" class="op"/>
+<text x="676" y="319" class="op2">E3</text>
+<circle cx="502" cy="489" r="43.5" class="op"/>
+<text x="502" y="493" class="op2">E2</text>
+<circle cx="676" cy="489" r="43.5" class="op"/>
+<text x="676" y="493" class="op2">E4</text>
+<circle cx="589" cy="199" r="23.2" class="op"/>
 <rect x="806.5" y="181.6" width="272.6" height="208.8" class="op"/>
-<text x="942.8" y="204.8" class="op2">タクトSW基板</text>
+<text x="942.8" y="208.8" class="op2">タクトSW基板</text>
 <rect x="780.4" y="439.7" width="313.2" height="156.6" class="op"/>
-<text x="937.0" y="462.9" class="op2">LCD</text>
-<text x="96.0" y="652.0" class="tick">0</text>
-<text x="212.0" y="652.0" class="tick">20</text>
-<text x="328.0" y="652.0" class="tick">40</text>
-<text x="444.0" y="652.0" class="tick">60</text>
-<text x="560.0" y="652.0" class="tick">80</text>
-<text x="676.0" y="652.0" class="tick">100</text>
-<text x="792.0" y="652.0" class="tick">120</text>
-<text x="908.0" y="652.0" class="tick">140</text>
-<text x="1024.0" y="652.0" class="tick">160</text>
-<text x="1140.0" y="652.0" class="tick">180</text>
-<text x="78.0" y="116.0" class="tick">0</text>
-<text x="78.0" y="232.0" class="tick">20</text>
-<text x="78.0" y="348.0" class="tick">40</text>
-<text x="78.0" y="464.0" class="tick">60</text>
-<text x="78.0" y="580.0" class="tick">80</text>
-<text x="113.4" y="678.0" class="sml" text-anchor="start">赤丸=M3取付穴(4箇所とも基板端から5mm)　茶破線=ゴム足　左の2本はゴム足と共用　青=内壁との隙間</text>
+<text x="937" y="466.9" class="op2">LCD</text>
+<text x="96" y="44" style="font-size:17px;font-weight:700;fill:#111">SK-13 内部配置(実測 178 × 88)</text>
+<text x="96" y="62" style="font-size:11px;fill:#666">赤丸=M3取付穴(4箇所とも基板端から5mm) / 茶破線=ゴム足 / 左の2本はゴム足と共用 / 灰破線=天面の操作子</text>
 </svg>
