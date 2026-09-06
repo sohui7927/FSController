@@ -16,17 +16,34 @@ SK-13ケースに組み込む3Dプリント部品のソース。**寸法の根�
 これは受け入れる。代わりに **寸法の正は enclosure_design.md 側に置く**
 (この分担は元から)。
 
-## Claudeが中身を見る方法
+## 中身をテキストで見る
 
-`.FCStd` は ZIP で、`Document.xml` にフィーチャーツリーとスケッチの寸法・拘束が
-数値で入っている。取り出して読める:
+`.FCStd` は ZIP で、`Document.xml` にフィーチャーツリー・スプレッドシートの値・
+式による束縛が入っている。**gitの差分が形状を表さないぶん、レビューはこれで行う。**
 
 ```
-python -c "import zipfile;print(zipfile.ZipFile('lipo_cradle.FCStd').read('Document.xml').decode('utf-8'))"
+python dump_model.py lipo_cradle.FCStd
 ```
 
-FreeCADに同梱の **`freecadcmd`**(コンソール版)でヘッドレス実行もできる。
-ツリーの出力、寸法の読み書き、STEP/STLの書き出しをスクリプトから行える。
+[dump_model.py](dump_model.py) がオブジェクト一覧・パラメータ・式・寸法を出す。
+**FreeCADのインストールは不要**(標準ライブラリだけ)。出力の例:
+
+```
+## Dims  (Spreadsheet::Sheet)
+    [param] pocket_x           = 59.4
+## Body  (Part::Box)
+    [expr ] Length             <- Dims.pocket_x
+    [dim  ] Length             = 59.4
+```
+
+**式は評価後の数値と一緒に保存される**ので、「どの寸法がどのパラメータで
+駆動されているか」まで読める(`<Expression path="Length" expression="Dims.pocket_x"/>`)。
+
+より深く触るときは、FreeCAD同梱の **`freecadcmd`**(コンソール版)を使う。
+ドキュメントを開いて寸法を読み書きし、STEP/STLを書き出すところまでスクリプトで動く
+(確認済み。`D:\ProgramFiles\FreeCAD 1.1\bin\freecadcmd.exe`)。
+なお寸法をパラメータに束縛するときは代入ではなく
+`obj.setExpression("Length", "Dims.pocket_x")` を使う。
 
 ## 規約
 
