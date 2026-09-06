@@ -27,7 +27,7 @@
 4. **筐体の3D CAD** ← いまここ
    筐体(SK-13)・天面レイアウト・操作子の実装方式は確定済み
    ([FSController/enclosure_design.md](FSController/enclosure_design.md))。
-   **ツールは決定済み** — 3Dパーツは **OpenSCAD**、2Dの加工図と穴の一覧は
+   **ツールは決定済み** — 3Dパーツは **FreeCAD 1.1**、2Dの加工図と穴の一覧は
    `FSController/tools/` のスクリプトで座標から生成する。規約は
    [FSController/enclosure_3d/README.md](FSController/enclosure_3d/README.md)。
    **1:1の印刷型紙は作らない。** 座標を5mmの倍数に揃えてあるので直接測って
@@ -46,7 +46,7 @@
    - [ ] **LiPoトレイを作る** — 方式は決定済み(enclosure_design.md 8節。
          3Dプリントのトレイ + 2mmフォームの潰し代 + 面ファスナーのストラップ。
          固定は既存のゴム足のねじ2本で、**ケースに追加の穴は開けない**)。
-         残るのは `enclosure_3d/lipo_cradle.scad` の実装と、
+         残るのは `enclosure_3d/lipo_cradle.FCStd` の実装と、
          **フォームの実際の厚みと硬さ**・**ねじの長さ**の現物合わせ
    - [ ] **天面パネルの未確定寸法3つを実測する** — 穴の一覧と2枚の図は
          [FSController/enclosure_design_figures/gen_figures.py](FSController/enclosure_design_figures/gen_figures.py)

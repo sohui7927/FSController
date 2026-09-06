@@ -78,7 +78,7 @@ FSController/ 配下のハードウェア設計ドキュメントは、確定事
 - [enclosure_design_notes/](FSController/enclosure_design_notes/) — 筐体まわりの検討過程。
   なお `FSController/.gitignore` は `*` で全除外してから許可リストで拾う方式なので、
   **新しいドキュメントを追加したらここに `!` 行を足すこと**(忘れると追跡されない)。
-- [enclosure_3d/](FSController/enclosure_3d/) — 筐体の3Dプリント部品を **OpenSCAD**(`.scad`)で。
+- [enclosure_3d/](FSController/enclosure_3d/) — 筐体の3Dプリント部品を **FreeCAD**(`.FCStd`)で。
   規約とビルド方法は [enclosure_3d/README.md](FSController/enclosure_3d/README.md)。
   **STL等の生成物は追跡しない。** 天面パネル等の2D加工図と穴の一覧は、座標を
   `FSController/tools/` のスクリプトに1箇所だけ持たせて生成する(表と図の食い違いを防ぐため)。

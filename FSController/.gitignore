@@ -13,6 +13,11 @@
 !enclosure_design_notes/**
 !enclosure_design_figures/**
 !enclosure_3d/**
+# FreeCADのバックアップと、書き出した生成物は追跡しない
+enclosure_3d/**/*.FCStd1
+enclosure_3d/**/*.FCBak
 enclosure_3d/**/*.stl
 enclosure_3d/**/*.3mf
+enclosure_3d/**/*.step
+enclosure_3d/**/*.stp
 enclosure_3d/**/*.png
