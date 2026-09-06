@@ -1,0 +1,115 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="604" height="426" viewBox="0 0 604 426">
+<rect width="100%" height="100%" fill="#ffffff"/>
+<style>
+ text{font-family:"Segoe UI","Yu Gothic UI",sans-serif}
+ .g1{stroke:#f0f2f5;stroke-width:1} .g5{stroke:#dde3e9;stroke-width:1}
+ .pcb{fill:#eef7ef;stroke:#2f7d4f;stroke-width:2.4}
+ .flat{fill:#cfe8d6;stroke:none;fill-opacity:.55}
+ .ko{fill:#f6d6d0;stroke:#b03030;stroke-width:1.6}
+ .kolbl{font-size:11px;fill:#8a2018;text-anchor:middle;font-weight:600}
+ .flbl{font-size:11px;fill:#2f6d47;text-anchor:middle;font-weight:600}
+ .sock{fill:#3a6ea5;fill-opacity:.14;stroke:#2c5f9e;stroke-width:2;stroke-dasharray:6 4}
+ .socklbl{font-size:11px;fill:#204a7a;text-anchor:middle;font-weight:600}
+ .note{font-size:11px;fill:#555;text-anchor:middle}
+ .tick{font-size:9px;fill:#aaa;text-anchor:middle}
+</style>
+<line x1="62" y1="72" x2="62" y2="348" class="g5"/>
+<line x1="74" y1="72" x2="74" y2="348" class="g1"/>
+<line x1="86" y1="72" x2="86" y2="348" class="g1"/>
+<line x1="98" y1="72" x2="98" y2="348" class="g1"/>
+<line x1="110" y1="72" x2="110" y2="348" class="g1"/>
+<line x1="122" y1="72" x2="122" y2="348" class="g5"/>
+<line x1="134" y1="72" x2="134" y2="348" class="g1"/>
+<line x1="146" y1="72" x2="146" y2="348" class="g1"/>
+<line x1="158" y1="72" x2="158" y2="348" class="g1"/>
+<line x1="170" y1="72" x2="170" y2="348" class="g1"/>
+<line x1="182" y1="72" x2="182" y2="348" class="g5"/>
+<line x1="194" y1="72" x2="194" y2="348" class="g1"/>
+<line x1="206" y1="72" x2="206" y2="348" class="g1"/>
+<line x1="218" y1="72" x2="218" y2="348" class="g1"/>
+<line x1="230" y1="72" x2="230" y2="348" class="g1"/>
+<line x1="242" y1="72" x2="242" y2="348" class="g5"/>
+<line x1="254" y1="72" x2="254" y2="348" class="g1"/>
+<line x1="266" y1="72" x2="266" y2="348" class="g1"/>
+<line x1="278" y1="72" x2="278" y2="348" class="g1"/>
+<line x1="290" y1="72" x2="290" y2="348" class="g1"/>
+<line x1="302" y1="72" x2="302" y2="348" class="g5"/>
+<line x1="314" y1="72" x2="314" y2="348" class="g1"/>
+<line x1="326" y1="72" x2="326" y2="348" class="g1"/>
+<line x1="338" y1="72" x2="338" y2="348" class="g1"/>
+<line x1="350" y1="72" x2="350" y2="348" class="g1"/>
+<line x1="362" y1="72" x2="362" y2="348" class="g5"/>
+<line x1="374" y1="72" x2="374" y2="348" class="g1"/>
+<line x1="386" y1="72" x2="386" y2="348" class="g1"/>
+<line x1="398" y1="72" x2="398" y2="348" class="g1"/>
+<line x1="410" y1="72" x2="410" y2="348" class="g1"/>
+<line x1="422" y1="72" x2="422" y2="348" class="g5"/>
+<line x1="434" y1="72" x2="434" y2="348" class="g1"/>
+<line x1="446" y1="72" x2="446" y2="348" class="g1"/>
+<line x1="458" y1="72" x2="458" y2="348" class="g1"/>
+<line x1="470" y1="72" x2="470" y2="348" class="g1"/>
+<line x1="482" y1="72" x2="482" y2="348" class="g5"/>
+<line x1="494" y1="72" x2="494" y2="348" class="g1"/>
+<line x1="506" y1="72" x2="506" y2="348" class="g1"/>
+<line x1="518" y1="72" x2="518" y2="348" class="g1"/>
+<line x1="530" y1="72" x2="530" y2="348" class="g1"/>
+<line x1="542" y1="72" x2="542" y2="348" class="g5"/>
+<line x1="62" y1="72" x2="542" y2="72" class="g5"/>
+<line x1="62" y1="84" x2="542" y2="84" class="g1"/>
+<line x1="62" y1="96" x2="542" y2="96" class="g1"/>
+<line x1="62" y1="108" x2="542" y2="108" class="g1"/>
+<line x1="62" y1="120" x2="542" y2="120" class="g1"/>
+<line x1="62" y1="132" x2="542" y2="132" class="g5"/>
+<line x1="62" y1="144" x2="542" y2="144" class="g1"/>
+<line x1="62" y1="156" x2="542" y2="156" class="g1"/>
+<line x1="62" y1="168" x2="542" y2="168" class="g1"/>
+<line x1="62" y1="180" x2="542" y2="180" class="g1"/>
+<line x1="62" y1="192" x2="542" y2="192" class="g5"/>
+<line x1="62" y1="204" x2="542" y2="204" class="g1"/>
+<line x1="62" y1="216" x2="542" y2="216" class="g1"/>
+<line x1="62" y1="228" x2="542" y2="228" class="g1"/>
+<line x1="62" y1="240" x2="542" y2="240" class="g1"/>
+<line x1="62" y1="252" x2="542" y2="252" class="g5"/>
+<line x1="62" y1="264" x2="542" y2="264" class="g1"/>
+<line x1="62" y1="276" x2="542" y2="276" class="g1"/>
+<line x1="62" y1="288" x2="542" y2="288" class="g1"/>
+<line x1="62" y1="300" x2="542" y2="300" class="g1"/>
+<line x1="62" y1="312" x2="542" y2="312" class="g5"/>
+<line x1="62" y1="324" x2="542" y2="324" class="g1"/>
+<line x1="62" y1="336" x2="542" y2="336" class="g1"/>
+<line x1="62" y1="348" x2="542" y2="348" class="g1"/>
+<rect x="62" y="72" width="432" height="198" class="flat"/>
+<rect x="62" y="72" width="78" height="276" class="flat"/>
+<rect x="422" y="72" width="72" height="276" class="flat"/>
+<rect x="62" y="72" width="480" height="276" class="pcb"/>
+<rect x="140" y="306" width="264" height="42" class="ko"/>
+<rect x="158" y="276" width="258" height="30" class="ko"/>
+<rect x="494" y="102" width="48" height="222" class="ko"/>
+<text x="272" y="327.6" class="kolbl">はんだ付け部</text>
+<text x="286.4" y="294" class="kolbl">SMD 11点 (R1,R2 + C1-C9)</text>
+<text x="518" y="212.4" class="kolbl">ヘ</text>
+<text x="518" y="234" class="kolbl">ッ</text>
+<text x="518" y="255.6" class="kolbl">ダ</text>
+<rect x="266" y="96" width="228" height="228" class="sock"/>
+<text x="170" y="144" class="flbl">平坦(凹凸なし)</text>
+<text x="170" y="170.4" class="note">ビア2個のみ</text>
+<text x="380" y="198" class="socklbl">L型ソケットの想定占有</text>
+<text x="380" y="222" class="socklbl">x 17〜36(現物合わせ)</text>
+<text x="62" y="64" class="tick">0</text>
+<text x="122" y="64" class="tick">5</text>
+<text x="182" y="64" class="tick">10</text>
+<text x="242" y="64" class="tick">15</text>
+<text x="302" y="64" class="tick">20</text>
+<text x="362" y="64" class="tick">25</text>
+<text x="422" y="64" class="tick">30</text>
+<text x="482" y="64" class="tick">35</text>
+<text x="542" y="64" class="tick">40</text>
+<text x="46" y="76" class="tick">0</text>
+<text x="46" y="136" class="tick">5</text>
+<text x="46" y="196" class="tick">10</text>
+<text x="46" y="256" class="tick">15</text>
+<text x="46" y="316" class="tick">20</text>
+<text x="62" y="34" style="font-size:16px;font-weight:700;fill:#1a1a1a">AE-AQM1248A 裏面の凹凸(40 × 23)</text>
+<text x="62" y="52" style="font-size:11px;fill:#666">上=画面の上 / 右=PIN側 / 赤=凹凸(最大1.55mm) / 緑=平坦 / 青破線=L型ソケットが下に寝る範囲</text>
+<text x="62" y="378" style="font-size:11px;fill:#8a2018;font-weight:600">★ 緑は「平坦」であって「受け面」ではない。青破線の下をソケットが通るため、実際の受け面は周縁の細いリムに限られる。</text>
+</svg>
