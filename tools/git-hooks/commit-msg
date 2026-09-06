@@ -41,7 +41,7 @@ area_of(){
         FSController/main/*|FSController/tools/*)     echo firmware ;;
         FSController/firmware_design_notes/*)         echo firmware_design ;;
         FSController/circuit_design.md|FSController/circuit_design_notes/*) echo circuit_design ;;
-        FSController/enclosure_design.md|FSController/enclosure_design_notes/*|FSController/enclosure_design_figures/*) echo enclosure ;;
+        FSController/enclosure_design.md|FSController/enclosure_design_notes/*|FSController/enclosure_design_figures/*|FSController/enclosure_3d/*) echo enclosure ;;
         KiCad/*)                                      echo kicad ;;
         LTspice/*)                                    echo ltspice ;;
         *)                                            echo docs ;;   # 領域を持たない文書
