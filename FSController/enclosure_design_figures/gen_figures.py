@@ -31,7 +31,7 @@ END = "<!-- END generated -->"
 CASE_W, CASE_D = 178.0, 88.0          # 外形
 CASE_R = 4.5                          # 四隅のR。写真からの概算(±0.5)。図にしか効かない
 WALL = 2.0                            # 壁厚
-INNER = (2.0, 2.0, 176.0, 86.0)       # 内寸 x0,y0,x1,y1
+INNER = (WALL, WALL, CASE_W - WALL, CASE_D - WALL)   # 内寸 = 外形から壁厚を引く
 PANEL_T = 2.2                         # 天面板厚
 
 # 5節 ねじの逃げ穴。樹脂にねじ山は立てず、裏のナットで受ける
@@ -97,16 +97,34 @@ LCD_FLAT = [
     ("縦帯", (30.0, 0.0, 36.0, 23.0)),
 ]
 
-# 8節 内部配置
-PCB = (6.0, 6.0, 106.0, 82.0)         # 本体基板 100 x 76
-PCB_HOLES = [(11.0, 11.0), (11.0, 77.0), (101.0, 11.0), (101.0, 77.0)]
-FEET = [(11.0, 11.0), (11.0, 77.0), (167.0, 11.0), (167.0, 77.0)]
+# 8節 内部配置 — 入力。以下の座標はすべてここと1節の値から計算する。
+# **完成した座標を直書きしないこと。** 丸めた値を打つと、y 26.8〜61.3 のような
+# ずれが紛れ込む(実際に起きた)。
+FOOT_INSET = 11.0                     # d: ゴム足の四辺からの内寄せ(決定)
+HOLE_INSET = 5.0                      # e: 取付穴の基板端からの距離(決定)
+PCB_W, PCB_H = 100.0, 76.0            # 本体基板(発注済み)
+CELL = (56.0, 34.5)                   # セルの長辺・短辺(実測)。長辺をxに置く
 FOOT_D = 14.0
-LIPO_AREA = (106.0, 2.0, 176.0, 86.0)
-LIPO_CELL = (113.0, 26.75, 169.0, 61.25)
-USB_MOD = (19.0, 0.85, 30.0, 25.85)   # 基板は開口へ1.15mm入る
+USB_MOD = (19.0, 0.85, 30.0, 25.85)   # 基板は開口へ1.15mm入る(KiCad の U4 から)
 USB_OPENING = (18.5, 30.5)            # 奥の壁の開口 x範囲
-PCB_GAP = 4.0                         # 内壁との隙間(奥/手前/左)
+
+# 基板の高さは d から決めた(下辺の取付穴もゴム足と一致させるため)。発注済みなので
+# 入力として持ち、関係が崩れていないかだけを見る
+assert PCB_H == CASE_D + 2 * HOLE_INSET - 2 * FOOT_INSET, "基板の高さが d と合わない"
+
+# 8節 内部配置 — 計算
+_pcb0 = FOOT_INSET - HOLE_INSET                                  # 基板の左上 = d - e
+PCB = (_pcb0, _pcb0, _pcb0 + PCB_W, _pcb0 + PCB_H)
+PCB_GAP = _pcb0 - WALL                                           # 内壁との隙間
+PCB_HOLES = [(x, y) for x in (PCB[0] + HOLE_INSET, PCB[2] - HOLE_INSET)
+                    for y in (PCB[1] + HOLE_INSET, PCB[3] - HOLE_INSET)]
+FEET = [(x, y) for x in (FOOT_INSET, CASE_W - FOOT_INSET)
+               for y in (FOOT_INSET, CASE_D - FOOT_INSET)]
+LIPO_AREA = (PCB[2], INNER[1], INNER[2], INNER[3])              # 基板の右端 〜 内寸の右端
+CELL_C = ((LIPO_AREA[0] + LIPO_AREA[2]) / 2,                     # 設置域の中央
+          (LIPO_AREA[1] + LIPO_AREA[3]) / 2)
+LIPO_CELL = (CELL_C[0] - CELL[0] / 2, CELL_C[1] - CELL[1] / 2,
+             CELL_C[0] + CELL[0] / 2, CELL_C[1] + CELL[1] / 2)
 
 # 8節 機能ブロック。既存図の配置を基板の移動(-1mm)に合わせたもの
 BLOCKS = [
@@ -175,6 +193,59 @@ def lcd_keepout_table_md():
             "**周縁の細いリム**だけになる。どのリムをどれだけ使うかは、",
             "**L型ヘッダを現物で合わせてから決める。**",
             "", END]
+    return NL.join(out)
+
+
+def n(v):
+    return f"{v:g}"
+
+
+def _pts(ps):
+    return " ".join(f"({n(x)}, {n(y)})" for x, y in ps)
+
+
+def _rng(b):
+    return f"x {n(b[0])}〜{n(b[2])}、y {n(b[1])}〜{n(b[3])}"
+
+
+def layout_table_md():
+    """8節の寸法表。入力と、そこからの計算を分けて出す。"""
+    cx, cy = CELL_C
+    out = [BEGIN.format("layout"), "",
+           "**入力**(実測・決定。これ以外の値はすべて下の計算で出る)", "",
+           "| 記号 | 項目 | 値 | 出典 |", "|---|---|---|---|",
+           f"| W × D | 外形 | {n(CASE_W)} × {n(CASE_D)} | 実測(1節) |",
+           f"| t | 壁厚 | {n(WALL)} | 実測(1節) |",
+           f"| d | ゴム足の内寄せ | {n(FOOT_INSET)} | 決定(下記「ゴム足を四辺から等距離にする条件」) |",
+           f"| e | 取付穴の基板端からの距離 | {n(HOLE_INSET)} | 決定 |",
+           f"| — | 本体基板 | {n(PCB_W)} × {n(PCB_H)} | 発注済み。高さは D + 2e − 2d として決めた |",
+           f"| — | セル(長辺 × 短辺) | {n(CELL[0])} × {n(CELL[1])} | 実測 |",
+           "", "**計算**", "",
+           "| 項目 | 値 | 導出 |", "|---|---|---|",
+           f"| 内寸 | {_rng(INNER)} | t 〜 W − t、t 〜 D − t |",
+           f"| 本体基板 | {_rng(PCB)} | 左上の角が (d − e, d − e) |",
+           f"| 内壁との隙間 | 奥・手前・左とも {n(PCB_GAP)} | (d − e) − t |",
+           f"| M3取付穴 ×4 | {_pts(PCB_HOLES)} | 基板端から e |",
+           f"| ゴム足 ×4 | {_pts(FEET)} | 四辺から d |",
+           f"| LiPo設置域 | {_rng(LIPO_AREA)} | 基板の右端 〜 内寸の右端 |",
+           f"| セル中心 | ({n(cx)}, {n(cy)}) | 設置域の中央 |",
+           f"| セルの配置 | x {n(cx)} ± {n(CELL[0] / 2)}、y {n(cy)} ± {n(CELL[1] / 2)}"
+           f"({_rng(LIPO_CELL)}) | 中心 ± セル / 2 |",
+           "", END]
+    return NL.join(out)
+
+
+def lipo_margins_md():
+    """セルの四周の余白。"""
+    a, c = LIPO_AREA, LIPO_CELL
+    out = [BEGIN.format("lipo_margins"), "",
+           "| 方向 | 余白 | 導出 |", "|---|---|---|",
+           f"| 左(J1側) | {n(c[0] - a[0])} | セル左端 {n(c[0])} − 設置域左端 {n(a[0])}。"
+           "**ケーブルはこちらへ引き出す** |",
+           f"| 右 | {n(a[2] - c[2])} | {n(a[2])} − {n(c[2])} |",
+           f"| 奥 / 手前 | {n(c[1] - a[1])} / {n(a[3] - c[3])} | "
+           f"(設置域 {n(a[3] - a[1])} − セル {n(CELL[1])}) / 2 |",
+           "", END]
     return NL.join(out)
 
 
@@ -519,6 +590,8 @@ TARGETS = [
 # Markdownへの差し込み先: (ファイル, ブロック名, 本文を作る関数)
 DOC_BLOCKS = [
     (DOC, "panel_holes", holes_table_md),
+    (DOC, "layout", layout_table_md),
+    (DOC, "lipo_margins", lipo_margins_md),
     (DOC, "lcd_keepout", lcd_keepout_table_md),
     (NOTES, "lcd_keepout", lcd_keepout_table_md),
 ]
