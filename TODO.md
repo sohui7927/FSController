@@ -27,7 +27,7 @@
 4. **筐体の3D CAD** ← いまここ
    筐体(SK-13)・天面レイアウト・操作子の実装方式は確定済み
    ([FSController/enclosure_design.md](FSController/enclosure_design.md))。
-   **ツールは決定済み** — 3Dパーツは **OpenSCAD**、2Dの加工図と穴の一覧は
+   **ツールは決定済み** — 3Dパーツは **FreeCAD 1.1**、2Dの加工図と穴の一覧は
    `FSController/tools/` のスクリプトで座標から生成する。規約は
    [FSController/enclosure_3d/README.md](FSController/enclosure_3d/README.md)。
    **1:1の印刷型紙は作らない。** 座標を5mmの倍数に揃えてあるので直接測って
@@ -43,12 +43,11 @@
          **★ 着荷待ち** — LCDモジュールを再発注中。
          着荷・付け替え後に、ソケットが基板裏から下がる量と内側への張り出し長さを
          測ること。現在は直立時の実測19.0mmを流用して x 17〜36 と仮定している
-   - [ ] **LiPoの固定方法を決める** — **現状は床置きで押さえが何も無い。**
-         セルは34.5 × 56.0 × 10.6、設置域は x 112〜177 / y 4〜86(8節)。
-         アルミラミネートのパウチなので、**擦れと突き刺しに弱い**。動かないようにする。
-         ケースにボスもリブも無いので、両面テープ・面ファスナー・3Dプリントの枠のいずれか。
-         **ケーブルはJ1側(左)へ引き出す**前提で、左に5mmの余白を取ってある。
-         決めたら enclosure_design.md 8節に転記する
+   - [ ] **LiPoトレイを作る** — 方式は決定済み(enclosure_design.md 8節。
+         3Dプリントのトレイ + 2mmフォームの潰し代 + 面ファスナーのストラップ。
+         固定は既存のゴム足のねじ2本で、**ケースに追加の穴は開けない**)。
+         残るのは `enclosure_3d/lipo_cradle.FCStd` の実装と、
+         **フォームの実際の厚みと硬さ**・**ねじの長さ**の現物合わせ
    - [ ] **天面パネルの未確定寸法3つを実測する** — 穴の一覧と2枚の図は
          [FSController/enclosure_design_figures/gen_figures.py](FSController/enclosure_design_figures/gen_figures.py)
          が生成するようにした(enclosure_design.md 2節)。残っているのは部品の実測待ちの3つ:
