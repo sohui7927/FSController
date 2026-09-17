@@ -17,6 +17,9 @@
 /ReportMap2.h
 /ReportMap2.hid
 
+# VS Code のワークスペース設定(CMake Tools が絶対パスを書き込むため、環境依存)
+/.vscode/
+
 # SimConnect_FSController (Visual Studio) のビルド生成物・IDEキャッシュ
 SimConnect_FSController/**/.vs/
 SimConnect_FSController/**/x64/
