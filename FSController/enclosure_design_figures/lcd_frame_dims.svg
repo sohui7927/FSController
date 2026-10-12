@@ -63,7 +63,7 @@
 <line x1="357.0" y1="405.0" x2="357.0" y2="454.0" class="ext"/>
 <line x1="763.0" y1="405.0" x2="763.0" y2="454.0" class="ext"/>
 <line x1="357.0" y1="450.0" x2="763.0" y2="450.0" class="dim"/>
-<text x="560.0" y="446.0" class="dl" text-anchor="middle">pocket_x = mod_x + 2*(clear + print_comp) = 40.6</text>
+<text x="560.0" y="446.0" class="dl" text-anchor="middle">pocket_x = mod_x + 2*(clearance + print_comp) = 40.6</text>
 <line x1="360.0" y1="400.0" x2="360.0" y2="486.0" class="ext"/>
 <line x1="400.0" y1="400.0" x2="400.0" y2="486.0" class="ext"/>
 <line x1="360.0" y1="482.0" x2="400.0" y2="482.0" class="dim"/>

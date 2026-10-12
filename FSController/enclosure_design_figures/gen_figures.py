@@ -99,10 +99,10 @@ LCD_FRAME_DIMS = [
     ("mod_x", "40", "モジュール外形(x)"),
     ("mod_y", "23", "モジュール外形(y)"),
     ("mod_t", "3.4", "液晶面〜基板裏(実測。組み立てで変わらない)"),
-    ("clear", "0.1", "ポケットの片側のすきま"),
+    ("clearance", "0.1", "ポケットの片側のすきま"),
     ("print_comp", "0.2", "片側の印刷補正。LiPoトレイで内側が片側0.2小さく出た"),
-    ("pocket_x", "mod_x + 2 * (clear + print_comp)", "ポケット(モジュールが入る)"),
-    ("pocket_y", "mod_y + 2 * (clear + print_comp)", "同"),
+    ("pocket_x", "mod_x + 2 * (clearance + print_comp)", "ポケット(モジュールが入る)"),
+    ("pocket_y", "mod_y + 2 * (clearance + print_comp)", "同"),
     ("z_clear", "0.2", "棚と基板裏のすきま"),
     ("shelf_depth", "mod_t + z_clear", "上面から棚まで"),
     ("shelf_t", "2", "棚の厚み"),
@@ -627,7 +627,7 @@ def lcd_frame_svg():
     mod_x = LF["mod_x"]
     mod_y = LF["mod_y"]
     mod_t = LF["mod_t"]
-    clear = LF["clear"]
+    clearance = LF["clearance"]
     print_comp = LF["print_comp"]
     pocket_x = LF["pocket_x"]
     pocket_y = LF["pocket_y"]
@@ -745,7 +745,7 @@ def lcd_frame_svg():
     hdim(X(HOLES[0]), X(HOLES[1]), Y(PY0) - 34, f"hole_span = {n(hole_span)}", ext_from=Y(CY) - 20)
     hdim(X(PX0), X(PX1), Y(PY0) - 62, f"plate_x = {n(plate_x)}", ext_from=Y(PY0) - 2)
     # 下側: pocket_x、モジュールの左端から測る窓の寸法
-    hdim(X(KX0), X(KX1), Y(PY1) + 30, f"pocket_x = mod_x + 2*(clear + print_comp) = {n(round(pocket_x, 3))}", ext_from=Y(KY1) + 2)
+    hdim(X(KX0), X(KX1), Y(PY1) + 30, f"pocket_x = mod_x + 2*(clearance + print_comp) = {n(round(pocket_x, 3))}", ext_from=Y(KY1) + 2)
     hdim(X(MX0), X(MX0 + hdr_x1), Y(PY1) + 62, f"hdr_x1 = {n(hdr_x1)}", ext_from=Y(MY0 + mod_y))
     hdim(X(MX0), X(MX0 + smd_x0), Y(PY1) + 92, f"smd_x0 = {n(smd_x0)}", ext_from=Y(MY0 + mod_y))
     hdim(X(MX0), X(MX0 + smd_x1), Y(PY1) + 122, f"smd_x1 = {n(smd_x1)}", ext_from=Y(MY0 + mod_y))

@@ -153,10 +153,10 @@ J8へ直進する右を推していた。直立に変えてケーブルがソケ
 | `mod_x` | 40 | — | モジュール外形(x) |
 | `mod_y` | 23 | — | モジュール外形(y) |
 | `mod_t` | 3.4 | — | 液晶面〜基板裏(実測。組み立てで変わらない) |
-| `clear` | 0.1 | — | ポケットの片側のすきま |
+| `clearance` | 0.1 | — | ポケットの片側のすきま |
 | `print_comp` | 0.2 | — | 片側の印刷補正。LiPoトレイで内側が片側0.2小さく出た |
-| `pocket_x` | 40.6 | `mod_x + 2 * (clear + print_comp)` | ポケット(モジュールが入る) |
-| `pocket_y` | 23.6 | `mod_y + 2 * (clear + print_comp)` | 同 |
+| `pocket_x` | 40.6 | `mod_x + 2 * (clearance + print_comp)` | ポケット(モジュールが入る) |
+| `pocket_y` | 23.6 | `mod_y + 2 * (clearance + print_comp)` | 同 |
 | `z_clear` | 0.2 | — | 棚と基板裏のすきま |
 | `shelf_depth` | 3.6 | `mod_t + z_clear` | 上面から棚まで |
 | `shelf_t` | 2 | — | 棚の厚み |
