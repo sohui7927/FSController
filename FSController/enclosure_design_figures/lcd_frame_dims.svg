@@ -33,7 +33,7 @@
 <defs><marker id="a" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,2 L5,5 L0,8" fill="none" stroke="#333" stroke-width="1.4"/></marker></defs>
 <rect width="1180" height="1236" fill="#ffffff"/>
 <text x="270.0" y="45.0" class="h" text-anchor="start">① 上から見た図(天面座標。x→右、y→手前)</text>
-<rect x="270.0" y="150.0" width="580.0" height="270.0" class="plate"/>
+<polygon points="340.0,150.0 780.0,150.0 780.0,240.0 850.0,240.0 850.0,330.0 780.0,330.0 780.0,420.0 340.0,420.0 340.0,330.0 270.0,330.0 270.0,240.0 340.0,240.0" class="plate"/>
 <rect x="357.0" y="167.0" width="406.0" height="236.0" class="pocket"/>
 <rect x="360.0" y="170.0" width="400.0" height="230.0" class="mod"/>
 <rect x="357.0" y="190.0" width="48.0" height="195.0" class="win"/>
@@ -56,8 +56,8 @@
 <line x1="810.0" y1="265.0" x2="810.0" y2="120.0" class="ext"/>
 <line x1="310.0" y1="116.0" x2="810.0" y2="116.0" class="dim"/>
 <text x="560.0" y="112.0" class="dl" text-anchor="middle">hole_span = 50</text>
-<line x1="270.0" y1="148.0" x2="270.0" y2="92.0" class="ext"/>
-<line x1="850.0" y1="148.0" x2="850.0" y2="92.0" class="ext"/>
+<line x1="270.0" y1="238.0" x2="270.0" y2="92.0" class="ext"/>
+<line x1="850.0" y1="238.0" x2="850.0" y2="92.0" class="ext"/>
 <line x1="270.0" y1="88.0" x2="850.0" y2="88.0" class="dim"/>
 <text x="560.0" y="84.0" class="dl" text-anchor="middle">plate_x = 58</text>
 <line x1="357.0" y1="405.0" x2="357.0" y2="454.0" class="ext"/>
@@ -80,10 +80,14 @@
 <line x1="765.0" y1="403.0" x2="884.0" y2="403.0" class="ext"/>
 <line x1="880.0" y1="167.0" x2="880.0" y2="403.0" class="dim"/>
 <text x="885.0" y="289.0" class="dl" text-anchor="start">pocket_y = 23.6</text>
-<line x1="852.0" y1="150.0" x2="1004.0" y2="150.0" class="ext"/>
-<line x1="852.0" y1="420.0" x2="1004.0" y2="420.0" class="ext"/>
-<line x1="1000.0" y1="150.0" x2="1000.0" y2="420.0" class="dim"/>
-<text x="1005.0" y="289.0" class="dl" text-anchor="start">plate_y = 27</text>
+<line x1="852.0" y1="240.0" x2="994.0" y2="240.0" class="ext"/>
+<line x1="852.0" y1="330.0" x2="994.0" y2="330.0" class="ext"/>
+<line x1="990.0" y1="240.0" x2="990.0" y2="330.0" class="dim"/>
+<text x="995.0" y="289.0" class="dl" text-anchor="start">tab_w = 9</text>
+<line x1="782.0" y1="150.0" x2="1084.0" y2="150.0" class="ext"/>
+<line x1="782.0" y1="420.0" x2="1084.0" y2="420.0" class="ext"/>
+<line x1="1080.0" y1="150.0" x2="1080.0" y2="420.0" class="dim"/>
+<text x="1085.0" y="289.0" class="dl" text-anchor="start">plate_y = 27</text>
 <line x1="360.0" y1="170.0" x2="226.0" y2="170.0" class="ext"/>
 <line x1="360.0" y1="195.0" x2="226.0" y2="195.0" class="ext"/>
 <line x1="230.0" y1="170.0" x2="230.0" y2="195.0" class="dim"/>

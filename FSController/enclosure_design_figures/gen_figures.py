@@ -121,6 +121,7 @@ LCD_FRAME_DIMS = [
     ("smd_x0", "10.5", "はんだ・SMDの窓の左端"),
     ("smd_x1", "33.5", "はんだ・SMDの窓の右端"),
     ("smd_y0", "17", "はんだ・SMDの窓の上端(下端はポケットの縁まで)"),
+    ("tab_w", "9", "ねじの耳の幅(y)。四隅を切り取って残す"),
 ]
 LF = {}
 for _a, _e, _ in LCD_FRAME_DIMS:
@@ -147,6 +148,14 @@ _lcx, _lcy = (LCD_MOD[0] + LCD_MOD[2]) / 2, (LCD_MOD[1] + LCD_MOD[3]) / 2
 assert LCD_HOLES[0][1] == LCD_HOLES[1][1] == _lcy
 LCD_PLATE = (_lcx - LF["plate_x"] / 2, _lcy - LF["plate_y"] / 2,
              _lcx + LF["plate_x"] / 2, _lcy + LF["plate_y"] / 2)
+# 外形は本体(ポケット + 壁)の左右に耳が付いた形。xe = 本体の端、xo = 耳の先
+_xe = LF["pocket_x"] / 2 + LF["wall_y"]
+_xo, _yo, _yt = LF["plate_x"] / 2, LF["plate_y"] / 2, LF["tab_w"] / 2
+assert LF["nut_af"] / 3 ** 0.5 < _yt          # ナットの窪みの角が耳から出ない
+assert _xe < LF["hole_span"] / 2 - LF["nut_af"] / 2   # 窪みが本体の壁に掛からない
+LCD_PLATE_OUTLINE = [(_lcx + x, _lcy + y) for x, y in (
+    (-_xe, -_yo), (_xe, -_yo), (_xe, -_yt), (_xo, -_yt), (_xo, _yt), (_xe, _yt),
+    (_xe, _yo), (-_xe, _yo), (-_xe, _yt), (-_xo, _yt), (-_xo, -_yt), (-_xe, -_yt))]
 
 # 8節 内部配置 — 入力。以下の座標はすべてここと1節の値から計算する。
 # **完成した座標を直書きしないこと。** 丸めた値を打つと、y 26.8〜61.3 のような
@@ -351,6 +360,10 @@ class Svg:
     def box(self, b, cls, rx=None):
         self.rect(b[0], b[1], b[2] - b[0], b[3] - b[1], cls, rx)
 
+    def poly(self, pts, cls):
+        p = " ".join(f"{self.X(x):g},{self.Y(y):g}" for x, y in pts)
+        self.add(f'<polygon points="{p}" class="{cls}"/>')
+
     def circle(self, x, y, d, cls):
         self.add(f'<circle cx="{self.X(x):g}" cy="{self.Y(y):g}" '
                  f'r="{self.L(d / 2):g}" class="{cls}"/>')
@@ -464,7 +477,7 @@ def top_panel_svg():
     g.text(bank_x, TACT_BOARD[3], "バンク切替", "bank", dy=14)
     g.text(bcx + 0.5 * TACT_PITCH[0], TACT_BOARD[3], "HIDへ公開する4個", "bank", dy=14)
 
-    g.box(LCD_PLATE, "plate")                             # LCD
+    g.poly(LCD_PLATE_OUTLINE, "plate")                    # LCD
     g.box(LCD_MOD, "lcd")
     g.text((LCD_MOD[0] + LCD_MOD[2]) / 2, (LCD_MOD[1] + LCD_MOD[3]) / 2,
            "LCD 40x23", "lbl", dy=5)
@@ -563,7 +576,7 @@ def board_placement_svg():
     g.box(TACT_BOARD, "op")
     g.text((TACT_BOARD[0] + TACT_BOARD[2]) / 2, TACT_BOARD[1] + 4,
            "タクトSW基板", "op2", dy=4)
-    g.box(LCD_PLATE, "op")
+    g.poly(LCD_PLATE_OUTLINE, "op")
     g.text((LCD_PLATE[0] + LCD_PLATE[2]) / 2, LCD_PLATE[1] + 4, "LCD", "op2", dy=4)
 
     g.raw_text(ox, 44, "SK-13 内部配置(実測 178 × 88)",
@@ -648,6 +661,7 @@ def lcd_frame_svg():
     smd_x0 = LF["smd_x0"]
     smd_x1 = LF["smd_x1"]
     smd_y0 = LF["smd_y0"]
+    tab_w = LF["tab_w"]
     CX, CY = _lcx, _lcy
     PX0, PX1 = CX - plate_x / 2, CX + plate_x / 2
     PY0, PY1 = CY - plate_y / 2, CY + plate_y / 2
@@ -720,7 +734,8 @@ def lcd_frame_svg():
 
 
     text(OX, OY - 105, "① 上から見た図(天面座標。x→右、y→手前)", "h", anchor="start")
-    rect(X(PX0), Y(PY0), X(PX1), Y(PY1), "plate")
+    add('<polygon points="%s" class="plate"/>' % " ".join(
+        f"{X(x):.1f},{Y(y):.1f}" for x, y in LCD_PLATE_OUTLINE))
     rect(X(KX0), Y(KY0), X(KX1), Y(KY1), "pocket")
     rect(X(MX0), Y(MY0), X(MX0 + mod_x), Y(MY0 + mod_y), "mod")
     rect(X(HW[0]), Y(HW[1]), X(HW[2]), Y(HW[3]), "win")
@@ -743,7 +758,7 @@ def lcd_frame_svg():
 
     # 上側: hole_span, plate_x
     hdim(X(HOLES[0]), X(HOLES[1]), Y(PY0) - 34, f"hole_span = {n(hole_span)}", ext_from=Y(CY) - 20)
-    hdim(X(PX0), X(PX1), Y(PY0) - 62, f"plate_x = {n(plate_x)}", ext_from=Y(PY0) - 2)
+    hdim(X(PX0), X(PX1), Y(PY0) - 62, f"plate_x = {n(plate_x)}", ext_from=Y(CY - tab_w / 2) - 2)
     # 下側: pocket_x、モジュールの左端から測る窓の寸法
     hdim(X(KX0), X(KX1), Y(PY1) + 30, f"pocket_x = mod_x + 2*(clearance + print_comp) = {n(round(pocket_x, 3))}", ext_from=Y(KY1) + 2)
     hdim(X(MX0), X(MX0 + hdr_x1), Y(PY1) + 62, f"hdr_x1 = {n(hdr_x1)}", ext_from=Y(MY0 + mod_y))
@@ -751,7 +766,8 @@ def lcd_frame_svg():
     hdim(X(MX0), X(MX0 + smd_x1), Y(PY1) + 122, f"smd_x1 = {n(smd_x1)}", ext_from=Y(MY0 + mod_y))
     # 右側: plate_y, pocket_y
     vdim(Y(KY0), Y(KY1), X(PX1) + 30, f"pocket_y = {n(round(pocket_y, 3))}", ext_from=X(KX1) + 2, side="right")
-    vdim(Y(PY0), Y(PY1), X(PX1) + 150, f"plate_y = {n(round(plate_y, 3))}", ext_from=X(PX1) + 2, side="right")
+    vdim(Y(CY - tab_w / 2), Y(CY + tab_w / 2), X(PX1) + 140, f"tab_w = {n(tab_w)}", ext_from=X(PX1) + 2, side="right")
+    vdim(Y(PY0), Y(PY1), X(PX1) + 230, f"plate_y = {n(round(plate_y, 3))}", ext_from=X(KX1 + wall_y) + 2, side="right")
     # 左側: モジュールの上端から測る窓の寸法
     vdim(Y(MY0), Y(MY0 + hdr_y0), X(PX0) - 40, f"hdr_y0 = {n(hdr_y0)}", ext_from=X(MX0), side="left")
     vdim(Y(MY0), Y(MY0 + hdr_y1), X(PX0) - 110, f"hdr_y1 = {n(hdr_y1)}", ext_from=X(MX0), side="left")

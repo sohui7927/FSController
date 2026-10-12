@@ -153,7 +153,7 @@
 <circle cx="589" cy="199" r="23.2" class="op"/>
 <rect x="806.5" y="181.6" width="272.6" height="208.8" class="op"/>
 <text x="942.8" y="208.8" class="op2">タクトSW基板</text>
-<rect x="768.8" y="439.7" width="336.4" height="156.6" class="op"/>
+<polygon points="809.4,439.7 1064.6,439.7 1064.6,491.9 1105.2,491.9 1105.2,544.1 1064.6,544.1 1064.6,596.3 809.4,596.3 809.4,544.1 768.8,544.1 768.8,491.9 809.4,491.9" class="op"/>
 <text x="937" y="466.9" class="op2">LCD</text>
 <text x="96" y="44" style="font-size:17px;font-weight:700;fill:#111">SK-13 内部配置(実測 178 × 88)</text>
 <text x="96" y="62" style="font-size:11px;fill:#666">赤丸=M3取付穴(4箇所とも基板端から5mm) / 茶破線=ゴム足 / 左の2本はゴム足と共用 / 灰破線=天面の操作子</text>
