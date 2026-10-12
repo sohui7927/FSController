@@ -182,7 +182,7 @@
 <text x="804" y="140" class="lbl2">タクトSW基板(ステム位置は参考)</text>
 <text x="740.5" y="342" class="bank">バンク切替</text>
 <text x="835.75" y="342" class="bank">HIDへ公開する4個</text>
-<rect x="664" y="370.5" width="270" height="135" class="plate"/>
+<rect x="654" y="370.5" width="290" height="135" class="plate"/>
 <rect x="699" y="380.5" width="200" height="115" class="lcd"/>
 <text x="799" y="443" class="lbl">LCD 40x23</text>
 <circle cx="674" cy="438" r="6" class="hole"/>

@@ -1,0 +1,161 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1180" height="1236" viewBox="0 0 1180 1236">
+<style>
+ text{font-family:"Segoe UI","Yu Gothic UI","Noto Sans JP",sans-serif}
+ .h{font-size:15px;font-weight:700;fill:#1a1a1a}
+ .plate{fill:#c9d8ea;stroke:#2c5f9e;stroke-width:2}
+ .pocket{fill:#eef4fb;stroke:#2c5f9e;stroke-width:1.4}
+ .mod{fill:none;stroke:#888;stroke-width:1;stroke-dasharray:3 3}
+ .win{fill:#ffffff;stroke:#b03030;stroke-width:1.6}
+ .wl{font-size:11px;fill:#8a2018;font-weight:600}
+ .sl{font-size:12px;fill:#2c5f9e;font-weight:600}
+ .sl2{font-size:10px;fill:#2c5f9e}
+ .hole{fill:#fff;stroke:#1a1a1a;stroke-width:1.4}
+ .nut{fill:none;stroke:#1a1a1a;stroke-width:1.2;stroke-dasharray:4 3}
+ .cut{stroke:#7a3fa0;stroke-width:1.2;stroke-dasharray:10 4 2 4}
+ .cutl{font-size:14px;font-weight:700;fill:#7a3fa0}
+ .dim{stroke:#333;stroke-width:1;marker-start:url(#a);marker-end:url(#a)}
+ .ext{stroke:#999;stroke-width:.7}
+ .dl{font-size:11px;fill:#1a1a1a;font-family:Consolas,monospace}
+ .nl{font-size:11px;fill:#444}
+ .nl2{font-size:10px;fill:#777}
+ .note{font-size:11.5px;fill:#8a2018;font-weight:600}
+ .panel{fill:#e6e6e6;stroke:#999;stroke-width:1}
+ .frame{fill:#9fb9d9;stroke:#2c5f9e;stroke-width:1.4}
+ .void{fill:#ffffff;stroke:#2c5f9e;stroke-width:1}
+ .screw{fill:#b5b5b5;stroke:#555;stroke-width:.8}
+ .nutc{fill:#777;stroke:#333;stroke-width:.8}
+ .modc{fill:#f3e3b5;stroke:#a08030;stroke-width:1}
+ .ml{font-size:11px;fill:#6a5010;text-anchor:middle}
+ .hdr{fill:#333}
+ .sock{fill:#555;stroke:#222;stroke-width:.8}
+ .bump{fill:#d98a80;stroke:#b03030;stroke-width:.8}
+</style>
+<defs><marker id="a" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,2 L5,5 L0,8" fill="none" stroke="#333" stroke-width="1.4"/></marker></defs>
+<rect width="1180" height="1236" fill="#ffffff"/>
+<text x="270.0" y="45.0" class="h" text-anchor="start">① 上から見た図(天面座標。x→右、y→手前)</text>
+<rect x="270.0" y="150.0" width="580.0" height="270.0" class="plate"/>
+<rect x="357.0" y="167.0" width="406.0" height="236.0" class="pocket"/>
+<rect x="360.0" y="170.0" width="400.0" height="230.0" class="mod"/>
+<rect x="357.0" y="190.0" width="48.0" height="195.0" class="win"/>
+<rect x="460.0" y="335.0" width="240.0" height="68.0" class="win"/>
+<text x="381.0" y="279.0" class="wl" text-anchor="middle">ヘッダ</text>
+<text x="381.0" y="293.0" class="wl" text-anchor="middle">の窓</text>
+<text x="580.0" y="373.0" class="wl" text-anchor="middle">はんだ・SMDの窓</text>
+<text x="580.0" y="245.0" class="sl" text-anchor="middle">棚(受け面)</text>
+<text x="580.0" y="275.0" class="sl2" text-anchor="middle">モジュールの基板裏がここに乗る</text>
+<polygon points="310.0,259.0 287.5,272.0 287.5,298.0 310.0,311.0 332.5,298.0 332.5,272.0" class="nut"/>
+<circle cx="310.0" cy="285.0" r="14.0" class="hole"/>
+<polygon points="810.0,259.0 787.5,272.0 787.5,298.0 810.0,311.0 832.5,298.0 832.5,272.0" class="nut"/>
+<circle cx="810.0" cy="285.0" r="14.0" class="hole"/>
+<line x1="252.0" y1="285.0" x2="868.0" y2="285.0" class="cut"/>
+<text x="248.0" y="289.0" class="cutl" text-anchor="end">A</text>
+<text x="872.0" y="289.0" class="cutl" text-anchor="start">A</text>
+<line x1="580.0" y1="136.0" x2="580.0" y2="434.0" class="cut"/>
+<text x="580.0" y="132.0" class="cutl" text-anchor="middle">B</text>
+<line x1="310.0" y1="265.0" x2="310.0" y2="120.0" class="ext"/>
+<line x1="810.0" y1="265.0" x2="810.0" y2="120.0" class="ext"/>
+<line x1="310.0" y1="116.0" x2="810.0" y2="116.0" class="dim"/>
+<text x="560.0" y="112.0" class="dl" text-anchor="middle">hole_span = 50</text>
+<line x1="270.0" y1="148.0" x2="270.0" y2="92.0" class="ext"/>
+<line x1="850.0" y1="148.0" x2="850.0" y2="92.0" class="ext"/>
+<line x1="270.0" y1="88.0" x2="850.0" y2="88.0" class="dim"/>
+<text x="560.0" y="84.0" class="dl" text-anchor="middle">plate_x = 58</text>
+<line x1="357.0" y1="405.0" x2="357.0" y2="454.0" class="ext"/>
+<line x1="763.0" y1="405.0" x2="763.0" y2="454.0" class="ext"/>
+<line x1="357.0" y1="450.0" x2="763.0" y2="450.0" class="dim"/>
+<text x="560.0" y="446.0" class="dl" text-anchor="middle">pocket_x = mod_x + 2*(clear + print_comp) = 40.6</text>
+<line x1="360.0" y1="400.0" x2="360.0" y2="486.0" class="ext"/>
+<line x1="400.0" y1="400.0" x2="400.0" y2="486.0" class="ext"/>
+<line x1="360.0" y1="482.0" x2="400.0" y2="482.0" class="dim"/>
+<text x="380.0" y="478.0" class="dl" text-anchor="middle">hdr_x1 = 4</text>
+<line x1="360.0" y1="400.0" x2="360.0" y2="516.0" class="ext"/>
+<line x1="465.0" y1="400.0" x2="465.0" y2="516.0" class="ext"/>
+<line x1="360.0" y1="512.0" x2="465.0" y2="512.0" class="dim"/>
+<text x="412.5" y="508.0" class="dl" text-anchor="middle">smd_x0 = 10.5</text>
+<line x1="360.0" y1="400.0" x2="360.0" y2="546.0" class="ext"/>
+<line x1="695.0" y1="400.0" x2="695.0" y2="546.0" class="ext"/>
+<line x1="360.0" y1="542.0" x2="695.0" y2="542.0" class="dim"/>
+<text x="527.5" y="538.0" class="dl" text-anchor="middle">smd_x1 = 33.5</text>
+<line x1="765.0" y1="167.0" x2="884.0" y2="167.0" class="ext"/>
+<line x1="765.0" y1="403.0" x2="884.0" y2="403.0" class="ext"/>
+<line x1="880.0" y1="167.0" x2="880.0" y2="403.0" class="dim"/>
+<text x="885.0" y="289.0" class="dl" text-anchor="start">pocket_y = 23.6</text>
+<line x1="852.0" y1="150.0" x2="1004.0" y2="150.0" class="ext"/>
+<line x1="852.0" y1="420.0" x2="1004.0" y2="420.0" class="ext"/>
+<line x1="1000.0" y1="150.0" x2="1000.0" y2="420.0" class="dim"/>
+<text x="1005.0" y="289.0" class="dl" text-anchor="start">plate_y = 27</text>
+<line x1="360.0" y1="170.0" x2="226.0" y2="170.0" class="ext"/>
+<line x1="360.0" y1="195.0" x2="226.0" y2="195.0" class="ext"/>
+<line x1="230.0" y1="170.0" x2="230.0" y2="195.0" class="dim"/>
+<text x="225.0" y="186.5" class="dl" text-anchor="end">hdr_y0 = 2.5</text>
+<line x1="360.0" y1="170.0" x2="156.0" y2="170.0" class="ext"/>
+<line x1="360.0" y1="380.0" x2="156.0" y2="380.0" class="ext"/>
+<line x1="160.0" y1="170.0" x2="160.0" y2="380.0" class="dim"/>
+<text x="155.0" y="279.0" class="dl" text-anchor="end">hdr_y1 = 21</text>
+<line x1="360.0" y1="170.0" x2="91.0" y2="170.0" class="ext"/>
+<line x1="360.0" y1="340.0" x2="91.0" y2="340.0" class="ext"/>
+<line x1="95.0" y1="170.0" x2="95.0" y2="340.0" class="dim"/>
+<text x="90.0" y="259.0" class="dl" text-anchor="end">smd_y0 = 17</text>
+<text x="814.0" y="142.0" class="nl" text-anchor="start">hole_d = 2.8(貫通)</text>
+<text x="814.0" y="434.0" class="nl" text-anchor="start">nut_af = 4.5(破線 = 下面のナットの窪み)</text>
+<text x="756.0" y="196.0" class="nl2" text-anchor="end">細破線 = モジュール外形 mod_x × mod_y = 40 × 23</text>
+<text x="270.0" y="580.0" class="note" text-anchor="start">★ 窓の寸法は、天面上の位置ではなくモジュールの左端・上端から測る(動かないものが基準)。窓は各寸法から win_margin = 0.5 ずつ広げる。</text>
+<text x="270.0" y="600.0" class="note" text-anchor="start">★ ヘッダの窓は左端をポケットの縁まで、はんだ・SMDの窓は下端をポケットの縁まで開ける。</text>
+<text x="270.0" y="660.0" class="h" text-anchor="start">② A-A 断面(y = 70。上が天面、下が床。印刷もこの向き = ナットの窪みがベッド側)</text>
+<rect x="230.0" y="708.0" width="660.0" height="22.0" class="panel"/>
+<text x="894.0" y="723.0" class="nl" text-anchor="start">天面 2.2</text>
+<rect x="270.0" y="730.0" width="87.0" height="56.0" class="frame"/>
+<rect x="763.0" y="730.0" width="87.0" height="56.0" class="frame"/>
+<rect x="405.0" y="766.0" width="358.0" height="20.0" class="frame"/>
+<rect x="296.0" y="730.0" width="28.0" height="56.0" class="void"/>
+<rect x="287.5" y="768.0" width="45.0" height="18.0" class="void"/>
+<rect x="302.0" y="695.0" width="16.0" height="89.0" class="screw"/>
+<rect x="292.0" y="695.0" width="36.0" height="13.0" class="screw"/>
+<rect x="290.0" y="768.0" width="40.0" height="16.0" class="nutc"/>
+<rect x="796.0" y="730.0" width="28.0" height="56.0" class="void"/>
+<rect x="787.5" y="768.0" width="45.0" height="18.0" class="void"/>
+<rect x="802.0" y="695.0" width="16.0" height="89.0" class="screw"/>
+<rect x="792.0" y="695.0" width="36.0" height="13.0" class="screw"/>
+<rect x="790.0" y="768.0" width="40.0" height="16.0" class="nutc"/>
+<rect x="360.0" y="730.0" width="400.0" height="34.0" class="modc"/>
+<text x="600.0" y="751.0" class="ml" text-anchor="middle">LCDモジュール(液晶面〜基板裏 3.4)</text>
+<rect x="367.5" y="764.0" width="25.0" height="25.0" class="hdr"/>
+<rect x="365.0" y="789.0" width="30.0" height="141.0" class="sock"/>
+<text x="380.0" y="952.0" class="nl" text-anchor="middle">ソケット(液晶面から約20)</text>
+<line x1="763.0" y1="730.0" x2="914.0" y2="730.0" class="ext"/>
+<line x1="763.0" y1="766.0" x2="914.0" y2="766.0" class="ext"/>
+<line x1="910.0" y1="730.0" x2="910.0" y2="766.0" class="dim"/>
+<text x="915.0" y="752.0" class="dl" text-anchor="start">shelf_depth = 3.6</text>
+<line x1="763.0" y1="766.0" x2="914.0" y2="766.0" class="ext"/>
+<line x1="763.0" y1="786.0" x2="914.0" y2="786.0" class="ext"/>
+<line x1="910.0" y1="766.0" x2="910.0" y2="786.0" class="dim"/>
+<text x="915.0" y="780.0" class="dl" text-anchor="start">shelf_t = 2</text>
+<line x1="850.0" y1="730.0" x2="1054.0" y2="730.0" class="ext"/>
+<line x1="850.0" y1="786.0" x2="1054.0" y2="786.0" class="ext"/>
+<line x1="1050.0" y1="730.0" x2="1050.0" y2="786.0" class="dim"/>
+<text x="1055.0" y="762.0" class="dl" text-anchor="start">frame_t = 5.6</text>
+<line x1="287.5" y1="768.0" x2="236.0" y2="768.0" class="ext"/>
+<line x1="287.5" y1="786.0" x2="236.0" y2="786.0" class="ext"/>
+<line x1="240.0" y1="768.0" x2="240.0" y2="786.0" class="dim"/>
+<text x="235.0" y="781.0" class="dl" text-anchor="end">nut_depth = 1.8</text>
+<text x="417.0" y="822.0" class="nl" text-anchor="start">← ヘッダの窓(棚を貫通)</text>
+<text x="810.0" y="822.0" class="nl" text-anchor="middle">M2 × 8(天面2.2 + 枠5.6 = 7.8)</text>
+<text x="270.0" y="1010.0" class="h" text-anchor="start">③ B-B 断面(x = 147。左が奥、右が手前)</text>
+<rect x="350.0" y="1088.0" width="330.0" height="22.0" class="panel"/>
+<rect x="380.0" y="1110.0" width="17.0" height="56.0" class="frame"/>
+<rect x="633.0" y="1110.0" width="17.0" height="56.0" class="frame"/>
+<rect x="397.0" y="1146.0" width="168.0" height="20.0" class="frame"/>
+<rect x="400.0" y="1110.0" width="230.0" height="34.0" class="modc"/>
+<rect x="570.0" y="1144.0" width="60.0" height="15.5" class="bump"/>
+<text x="600.0" y="1187.5" class="nl" text-anchor="middle">はんだ・SMD(基板裏から最大1.55)</text>
+<text x="485.0" y="1131.0" class="ml" text-anchor="middle">LCDモジュール</text>
+<line x1="397.0" y1="1110.0" x2="397.0" y2="1070.0" class="ext"/>
+<line x1="633.0" y1="1110.0" x2="633.0" y2="1070.0" class="ext"/>
+<line x1="397.0" y1="1066.0" x2="633.0" y2="1066.0" class="dim"/>
+<text x="515.0" y="1062.0" class="dl" text-anchor="middle">pocket_y = 23.6</text>
+<line x1="380.0" y1="1110.0" x2="380.0" y2="1042.0" class="ext"/>
+<line x1="650.0" y1="1110.0" x2="650.0" y2="1042.0" class="ext"/>
+<line x1="380.0" y1="1038.0" x2="650.0" y2="1038.0" class="dim"/>
+<text x="515.0" y="1034.0" class="dl" text-anchor="middle">plate_y = 27</text>
+<text x="376.0" y="1186.0" class="nl" text-anchor="start">wall_y = 1.7</text>
+</svg>
