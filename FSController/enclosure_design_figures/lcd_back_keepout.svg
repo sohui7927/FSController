@@ -8,8 +8,6 @@
  .ko{fill:#f6d6d0;stroke:#b03030;stroke-width:1.6}
  .kolbl{font-size:11px;fill:#8a2018;text-anchor:middle;font-weight:600}
  .flbl{font-size:11px;fill:#2f6d47;text-anchor:middle;font-weight:600}
- .sock{fill:#3a6ea5;fill-opacity:.14;stroke:#2c5f9e;stroke-width:2;stroke-dasharray:6 4}
- .socklbl{font-size:11px;fill:#204a7a;text-anchor:middle;font-weight:600}
  .note{font-size:11px;fill:#555;text-anchor:middle}
  .tick{font-size:9px;fill:#aaa;text-anchor:middle}
 </style>
@@ -90,11 +88,8 @@
 <text x="518" y="212.4" class="kolbl">ヘ</text>
 <text x="518" y="234" class="kolbl">ッ</text>
 <text x="518" y="255.6" class="kolbl">ダ</text>
-<rect x="266" y="96" width="228" height="228" class="sock"/>
 <text x="170" y="144" class="flbl">平坦(凹凸なし)</text>
 <text x="170" y="170.4" class="note">ビア2個のみ</text>
-<text x="380" y="198" class="socklbl">L型ソケットの想定占有</text>
-<text x="380" y="222" class="socklbl">x 17〜36(現物合わせ)</text>
 <text x="62" y="64" class="tick">0</text>
 <text x="122" y="64" class="tick">5</text>
 <text x="182" y="64" class="tick">10</text>
@@ -110,6 +105,6 @@
 <text x="46" y="256" class="tick">15</text>
 <text x="46" y="316" class="tick">20</text>
 <text x="62" y="34" style="font-size:16px;font-weight:700;fill:#1a1a1a">AE-AQM1248A 裏面の凹凸(40 × 23)</text>
-<text x="62" y="52" style="font-size:11px;fill:#666">上=画面の上 / 右=PIN側 / 赤=凹凸(最大1.55mm) / 緑=平坦 / 青破線=L型ソケットが下に寝る範囲</text>
-<text x="62" y="378" style="font-size:11px;fill:#8a2018;font-weight:600">★ 緑は「平坦」であって「受け面」ではない。青破線の下をソケットが通るため、実際の受け面は周縁の細いリムに限られる。</text>
+<text x="62" y="52" style="font-size:11px;fill:#666">上=画面の上 / 右=PIN側 / 赤=凹凸(最大1.55mm) / 緑=平坦(受け面に使える)</text>
+<text x="62" y="378" style="font-size:11px;fill:#8a2018;font-weight:600">ヘッダは直立。ソケットは真下へ下りる(裏から見て右 = 天面上では左の x 125〜129)。</text>
 </svg>

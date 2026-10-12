@@ -83,14 +83,9 @@ LCD_BACK = (40.0, 23.0)
 LCD_KEEPOUT = [
     ("はんだ付け部", (6.5, 19.5, 28.5, 23.0), "最大1.55"),
     ("SMD 11点 (R1,R2 + C1-C9)", (8.0, 17.0, 29.5, 19.5), "約1.0〜1.2"),
-    ("7ピンヘッダ", (36.0, 2.5, 40.0, 21.0), "L型化後は要再測"),
+    ("7ピンヘッダ + ソケット(直立)", (36.0, 2.5, 40.0, 21.0), "約16.6"),
 ]
-# 凹凸の無い領域。**受け面の候補であって受け面そのものではない** —
-# L型ソケットが基板の下(おおむね x 17〜36)に寝るため、実際に使えるのは
-# 周縁の細いリムだけになる。確定はL型ヘッダを現物で合わせてから(5節)
-# L型ソケットの想定占有域。QIソケット19.0mmをヘッダから内側へ寝かせた場合。
-# **現物合わせで確定させること**(5節)
-LCD_SOCKET = (17.0, 2.0, 36.0, 21.0)
+# 凹凸の無い領域。ヘッダは直立でソケットが真下へ下りるので、そのまま受け面に使える(5節)
 LCD_FLAT = [
     ("上辺の帯", (0.0, 0.0, 36.0, 16.5)),
     ("左辺", (0.0, 0.0, 6.5, 23.0)),
@@ -188,10 +183,9 @@ def lcd_keepout_table_md():
     for name, (x0, y0, x1, y1) in LCD_FLAT:
         out.append(f"| **平坦 — {name}** | x {x0:g}〜{x1:g}、y {y0:g}〜{y1:g} | 0(凹凸なし) |")
     out += ["",
-            "**平坦域は受け面の「候補」であって受け面そのものではない。**",
-            "L型ソケットが基板の下(おおむね x 17〜36)に寝るため、実際に使えるのは",
-            "**周縁の細いリム**だけになる。どのリムをどれだけ使うかは、",
-            "**L型ヘッダを現物で合わせてから決める。**",
+            "**平坦域はそのまま受け面に使える。** ヘッダは直立で、ソケットは真下へ下りる",
+            "(高さは液晶面からの実測約20mmから基板裏の3.4を引いた値)。",
+            "ヘッダ・はんだ・SMDの領域は押さえ板の窓として抜く。",
             "", END]
     return NL.join(out)
 
@@ -521,8 +515,6 @@ LCD_STYLE = """ text{font-family:"Segoe UI","Yu Gothic UI",sans-serif}
  .ko{fill:#f6d6d0;stroke:#b03030;stroke-width:1.6}
  .kolbl{font-size:11px;fill:#8a2018;text-anchor:middle;font-weight:600}
  .flbl{font-size:11px;fill:#2f6d47;text-anchor:middle;font-weight:600}
- .sock{fill:#3a6ea5;fill-opacity:.14;stroke:#2c5f9e;stroke-width:2;stroke-dasharray:6 4}
- .socklbl{font-size:11px;fill:#204a7a;text-anchor:middle;font-weight:600}
  .note{font-size:11px;fill:#555;text-anchor:middle}
  .tick{font-size:9px;fill:#aaa;text-anchor:middle}
 """
@@ -546,11 +538,8 @@ def lcd_back_svg():
     g.text(38.0, 11.7, "ヘ", "kolbl")
     g.text(38.0, 13.5, "ッ", "kolbl")
     g.text(38.0, 15.3, "ダ", "kolbl")
-    g.box(LCD_SOCKET, "sock")               # L型ソケットの想定占有域
     g.text(9.0, 6.0, "平坦(凹凸なし)", "flbl")
     g.text(9.0, 8.2, "ビア2個のみ", "note")
-    g.text(26.5, 10.5, "L型ソケットの想定占有", "socklbl")
-    g.text(26.5, 12.5, "x 17〜36(現物合わせ)", "socklbl")
     for mm in range(0, int(w) + 1, 5):
         g.add(f'<text x="{g.X(mm):g}" y="{oy - 8:g}" class="tick">{mm}</text>')
     for mm in range(0, int(h) + 1, 5):
@@ -558,11 +547,10 @@ def lcd_back_svg():
     g.raw_text(ox, 34, "AE-AQM1248A 裏面の凹凸(40 × 23)",
                "font-size:16px;font-weight:700;fill:#1a1a1a")
     g.raw_text(ox, 52, "上=画面の上 / 右=PIN側 / 赤=凹凸(最大1.55mm) / "
-                       "緑=平坦 / 青破線=L型ソケットが下に寝る範囲",
+                       "緑=平坦(受け面に使える)",
                "font-size:11px;fill:#666")
     g.raw_text(ox, oy + h * sc + 30,
-               "★ 緑は「平坦」であって「受け面」ではない。青破線の下をソケットが通るため、"
-               "実際の受け面は周縁の細いリムに限られる。",
+               "ヘッダは直立。ソケットは真下へ下りる(裏から見て右 = 天面上では左の x 125〜129)。",
                "font-size:11px;fill:#8a2018;font-weight:600")
     return g.render(LCD_STYLE)
 
