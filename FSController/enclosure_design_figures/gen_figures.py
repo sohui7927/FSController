@@ -12,6 +12,7 @@ GEOMETRY 節だけに置き、SVG も Markdown の表もそこから作る。
 """
 
 import argparse
+import math
 import sys
 from pathlib import Path
 
@@ -73,7 +74,6 @@ TACT_LAYOUT = [(-1, -0.5, "SW5"), (0, -0.5, "SW1"), (1, -0.5, "SW2"),
                (-1, 0.5, "SW6"), (0, 0.5, "SW3"), (1, 0.5, "SW4")]
 
 # 2節/5節 LCD AE-AQM1248
-LCD_PLATE = (118.0, 56.5, 172.0, 83.5)
 LCD_MOD = (125.0, 58.5, 165.0, 81.5)  # 40 x 23
 LCD_HOLES = [(120.0, 70.0), (170.0, 70.0)]
 
@@ -91,6 +91,71 @@ LCD_FLAT = [
     ("左辺", (0.0, 0.0, 6.5, 23.0)),
     ("縦帯", (30.0, 0.0, 36.0, 23.0)),
 ]
+
+# 5節 LCD押さえ枠の Dims。**enclosure_3d/lcd_frame.FCStd の Dims と同じ alias・式にすること。**
+# 式は前の行の alias だけを参照する。窓の位置はモジュールの左端・上端から測る
+# (表から見た向き。裏面の座標 LCD_KEEPOUT を左右反転した値で、下の assert で照合する)。
+LCD_FRAME_DIMS = [
+    ("mod_x", "40", "モジュール外形(x)"),
+    ("mod_y", "23", "モジュール外形(y)"),
+    ("mod_t", "3.4", "液晶面〜基板裏(実測。組み立てで変わらない)"),
+    ("clearance", "0.1", "ポケットの片側のすきま"),
+    ("print_comp", "0.2", "片側の印刷補正。LiPoトレイで内側が片側0.2小さく出た"),
+    ("pocket_x", "mod_x + 2 * (clearance + print_comp)", "ポケット(モジュールが入る)"),
+    ("pocket_y", "mod_y + 2 * (clearance + print_comp)", "同"),
+    ("z_clear", "0.2", "棚と基板裏のすきま"),
+    ("shelf_depth", "mod_t + z_clear", "上面から棚まで"),
+    ("shelf_t", "2", "棚の厚み"),
+    ("frame_t", "shelf_depth + shelf_t", "枠の全厚"),
+    ("wall_y", "1.7", "奥・手前の壁"),
+    ("plate_x", "58", "外形(x)。ナットの窪みの角が端から出ない幅"),
+    ("plate_y", "pocket_y + 2 * wall_y", "外形(y)"),
+    ("hole_span", "50", "ねじの間隔(天面の穴と同じ)"),
+    ("hole_d", "2.4 + 2 * print_comp", "M2の通し穴"),
+    ("nut_af", "4.1 + 2 * print_comp", "ナットの窪みの二面幅(M2ナット4.0 + すきま0.1)"),
+    ("nut_depth", "1.8", "ナットの窪みの深さ(M2ナット厚1.6)"),
+    ("win_margin", "0.5", "窓を各寸法から広げる量"),
+    ("hdr_x1", "4", "ヘッダの窓の右端(左端はポケットの縁まで)"),
+    ("hdr_y0", "2.5", "ヘッダの窓の上端"),
+    ("hdr_y1", "21", "ヘッダの窓の下端"),
+    ("smd_x0", "10.5", "はんだ・SMDの窓の左端"),
+    ("smd_x1", "33.5", "はんだ・SMDの窓の右端"),
+    ("smd_y0", "17", "はんだ・SMDの窓の上端(下端はポケットの縁まで)"),
+    ("tab_w", "9", "ねじの耳の幅(y)。四隅を切り取って残す"),
+]
+LF = {}
+for _a, _e, _ in LCD_FRAME_DIMS:
+    LF[_a] = eval(_e, {"__builtins__": {}}, dict(LF))
+
+
+def _front(b):
+    """裏面の座標 (x0, y0, x1, y1) を表から見た座標に直す(左右反転)。"""
+    return (LCD_BACK[0] - b[2], b[1], LCD_BACK[0] - b[0], b[3])
+
+
+_ko = {name: _front(b) for name, b, _ in LCD_KEEPOUT}
+_hdr = _ko["7ピンヘッダ + ソケット(直立)"]
+_smd = (min(_ko["はんだ付け部"][0], _ko["SMD 11点 (R1,R2 + C1-C9)"][0]),
+        min(_ko["はんだ付け部"][1], _ko["SMD 11点 (R1,R2 + C1-C9)"][1]),
+        max(_ko["はんだ付け部"][2], _ko["SMD 11点 (R1,R2 + C1-C9)"][2]),
+        max(_ko["はんだ付け部"][3], _ko["SMD 11点 (R1,R2 + C1-C9)"][3]))
+assert (LF["mod_x"], LF["mod_y"]) == LCD_BACK
+assert _hdr[0] == 0 and (LF["hdr_x1"], LF["hdr_y0"], LF["hdr_y1"]) == (_hdr[2], _hdr[1], _hdr[3])
+assert (LF["smd_x0"], LF["smd_y0"], LF["smd_x1"]) == (_smd[0], _smd[1], _smd[2])
+assert _smd[3] == LCD_BACK[1]                 # 下端はモジュールの縁まで
+assert LF["hole_span"] == LCD_HOLES[1][0] - LCD_HOLES[0][0]
+_lcx, _lcy = (LCD_MOD[0] + LCD_MOD[2]) / 2, (LCD_MOD[1] + LCD_MOD[3]) / 2
+assert LCD_HOLES[0][1] == LCD_HOLES[1][1] == _lcy
+LCD_PLATE = (_lcx - LF["plate_x"] / 2, _lcy - LF["plate_y"] / 2,
+             _lcx + LF["plate_x"] / 2, _lcy + LF["plate_y"] / 2)
+# 外形は本体(ポケット + 壁)の左右に耳が付いた形。xe = 本体の端、xo = 耳の先
+_xe = LF["pocket_x"] / 2 + LF["wall_y"]
+_xo, _yo, _yt = LF["plate_x"] / 2, LF["plate_y"] / 2, LF["tab_w"] / 2
+assert LF["nut_af"] / 3 ** 0.5 < _yt          # ナットの窪みの角が耳から出ない
+assert _xe < LF["hole_span"] / 2 - LF["nut_af"] / 2   # 窪みが本体の壁に掛からない
+LCD_PLATE_OUTLINE = [(_lcx + x, _lcy + y) for x, y in (
+    (-_xe, -_yo), (_xe, -_yo), (_xe, -_yt), (_xo, -_yt), (_xo, _yt), (_xe, _yt),
+    (_xe, _yo), (-_xe, _yo), (-_xe, _yt), (-_xo, _yt), (-_xo, -_yt), (-_xe, -_yt))]
 
 # 8節 内部配置 — 入力。以下の座標はすべてここと1節の値から計算する。
 # **完成した座標を直書きしないこと。** 丸めた値を打つと、y 26.8〜61.3 のような
@@ -190,6 +255,16 @@ def lcd_keepout_table_md():
     return NL.join(out)
 
 
+def lcd_frame_dims_md():
+    out = [BEGIN.format("lcd_frame_dims"), "",
+           "| alias | 値 | 式 | 意味 |", "|---|---|---|---|"]
+    for a, e, m in LCD_FRAME_DIMS:
+        v = f"{round(LF[a], 3):g}"
+        out.append(f"| `{a}` | {v} | {'—' if e == v else '`' + e + '`'} | {m} |")
+    out += ["", END]
+    return NL.join(out)
+
+
 def n(v):
     return f"{v:g}"
 
@@ -284,6 +359,10 @@ class Svg:
 
     def box(self, b, cls, rx=None):
         self.rect(b[0], b[1], b[2] - b[0], b[3] - b[1], cls, rx)
+
+    def poly(self, pts, cls):
+        p = " ".join(f"{self.X(x):g},{self.Y(y):g}" for x, y in pts)
+        self.add(f'<polygon points="{p}" class="{cls}"/>')
 
     def circle(self, x, y, d, cls):
         self.add(f'<circle cx="{self.X(x):g}" cy="{self.Y(y):g}" '
@@ -398,7 +477,7 @@ def top_panel_svg():
     g.text(bank_x, TACT_BOARD[3], "バンク切替", "bank", dy=14)
     g.text(bcx + 0.5 * TACT_PITCH[0], TACT_BOARD[3], "HIDへ公開する4個", "bank", dy=14)
 
-    g.box(LCD_PLATE, "plate")                             # LCD
+    g.poly(LCD_PLATE_OUTLINE, "plate")                    # LCD
     g.box(LCD_MOD, "lcd")
     g.text((LCD_MOD[0] + LCD_MOD[2]) / 2, (LCD_MOD[1] + LCD_MOD[3]) / 2,
            "LCD 40x23", "lbl", dy=5)
@@ -497,7 +576,7 @@ def board_placement_svg():
     g.box(TACT_BOARD, "op")
     g.text((TACT_BOARD[0] + TACT_BOARD[2]) / 2, TACT_BOARD[1] + 4,
            "タクトSW基板", "op2", dy=4)
-    g.box(LCD_PLATE, "op")
+    g.poly(LCD_PLATE_OUTLINE, "op")
     g.text((LCD_PLATE[0] + LCD_PLATE[2]) / 2, LCD_PLATE[1] + 4, "LCD", "op2", dy=4)
 
     g.raw_text(ox, 44, "SK-13 内部配置(実測 178 × 88)",
@@ -555,6 +634,266 @@ def lcd_back_svg():
     return g.render(LCD_STYLE)
 
 
+def lcd_frame_svg():
+    """LCD押さえ枠の形と Dims(上から見た図・A-A・B-B 断面)。10px/mm。"""
+    S = 10.0
+    mod_x = LF["mod_x"]
+    mod_y = LF["mod_y"]
+    mod_t = LF["mod_t"]
+    clearance = LF["clearance"]
+    print_comp = LF["print_comp"]
+    pocket_x = LF["pocket_x"]
+    pocket_y = LF["pocket_y"]
+    shelf_depth = LF["shelf_depth"]
+    shelf_t = LF["shelf_t"]
+    frame_t = LF["frame_t"]
+    wall_y = LF["wall_y"]
+    plate_x = LF["plate_x"]
+    plate_y = LF["plate_y"]
+    hole_span = LF["hole_span"]
+    hole_d = LF["hole_d"]
+    nut_af = LF["nut_af"]
+    nut_depth = LF["nut_depth"]
+    win_margin = LF["win_margin"]
+    hdr_x1 = LF["hdr_x1"]
+    hdr_y0 = LF["hdr_y0"]
+    hdr_y1 = LF["hdr_y1"]
+    smd_x0 = LF["smd_x0"]
+    smd_x1 = LF["smd_x1"]
+    smd_y0 = LF["smd_y0"]
+    tab_w = LF["tab_w"]
+    CX, CY = _lcx, _lcy
+    PX0, PX1 = CX - plate_x / 2, CX + plate_x / 2
+    PY0, PY1 = CY - plate_y / 2, CY + plate_y / 2
+    KX0, KX1 = CX - pocket_x / 2, CX + pocket_x / 2
+    KY0, KY1 = CY - pocket_y / 2, CY + pocket_y / 2
+    MX0, MY0 = CX - mod_x / 2, CY - mod_y / 2          # モジュールの左上 (125, 58.5)
+    HW = (KX0, MY0 + hdr_y0 - win_margin, MX0 + hdr_x1 + win_margin, MY0 + hdr_y1 + win_margin)
+    SW = (MX0 + smd_x0 - win_margin, MY0 + smd_y0 - win_margin, MX0 + smd_x1 + win_margin, KY1)
+    HOLES = [CX - hole_span / 2, CX + hole_span / 2]
+
+    out = []
+
+
+    def add(s):
+        out.append(s)
+
+
+    def rect(x0, y0, x1, y1, cls):
+        add(f'<rect x="{x0:.1f}" y="{y0:.1f}" width="{x1 - x0:.1f}" height="{y1 - y0:.1f}" class="{cls}"/>')
+
+
+    def line(x0, y0, x1, y1, cls):
+        add(f'<line x1="{x0:.1f}" y1="{y0:.1f}" x2="{x1:.1f}" y2="{y1:.1f}" class="{cls}"/>')
+
+
+    def text(x, y, s, cls, anchor="middle", rot=None):
+        t = f' transform="rotate({rot} {x:.1f} {y:.1f})"' if rot else ""
+        add(f'<text x="{x:.1f}" y="{y:.1f}" class="{cls}" text-anchor="{anchor}"{t}>{s}</text>')
+
+
+    def hdim(x0, x1, y, label, ext_from=None):
+        """水平寸法線。x0,x1,y は px。ext_from: 引出線の始点 y(px)。"""
+        if ext_from is not None:
+            line(x0, ext_from, x0, y + 4, "ext")
+            line(x1, ext_from, x1, y + 4, "ext")
+        line(x0, y, x1, y, "dim")
+        text((x0 + x1) / 2, y - 4, label, "dl")
+
+
+    def vdim(y0, y1, x, label, ext_from=None, side="left"):
+        if ext_from is not None:
+            line(ext_from, y0, x + (-4 if side == "left" else 4), y0, "ext")
+            line(ext_from, y1, x + (-4 if side == "left" else 4), y1, "ext")
+        line(x, y0, x, y1, "dim")
+        if side == "left":
+            text(x - 5, (y0 + y1) / 2 + 4, label, "dl", anchor="end")
+        else:
+            text(x + 5, (y0 + y1) / 2 + 4, label, "dl", anchor="start")
+
+
+    def hexagon(cx, cy, af, cls):
+        r = af / math.sqrt(3)            # 中心〜角
+        pts = []
+        for k in range(6):               # 二面が ±x を向く(角は ±y)
+            a = math.radians(90 + 60 * k)
+            pts.append(f"{cx + r * S * math.cos(a):.1f},{cy - r * S * math.sin(a):.1f}")
+        add(f'<polygon points="{" ".join(pts)}" class="{cls}"/>')
+
+
+    # =================== 平面図 ===================
+    OX, OY = 270.0, 150.0
+
+
+    def X(x):
+        return OX + (x - PX0) * S
+
+
+    def Y(y):
+        return OY + (y - PY0) * S
+
+
+    text(OX, OY - 105, "① 上から見た図(天面座標。x→右、y→手前)", "h", anchor="start")
+    add('<polygon points="%s" class="plate"/>' % " ".join(
+        f"{X(x):.1f},{Y(y):.1f}" for x, y in LCD_PLATE_OUTLINE))
+    rect(X(KX0), Y(KY0), X(KX1), Y(KY1), "pocket")
+    rect(X(MX0), Y(MY0), X(MX0 + mod_x), Y(MY0 + mod_y), "mod")
+    rect(X(HW[0]), Y(HW[1]), X(HW[2]), Y(HW[3]), "win")
+    rect(X(SW[0]), Y(SW[1]), X(SW[2]), Y(SW[3]), "win")
+    text(X((HW[0] + HW[2]) / 2), Y(CY) - 6, "ヘッダ", "wl")
+    text(X((HW[0] + HW[2]) / 2), Y(CY) + 8, "の窓", "wl")
+    text(X((SW[0] + SW[2]) / 2), Y((SW[1] + SW[3]) / 2) + 4, "はんだ・SMDの窓", "wl")
+    text(X(CX + 2), Y(CY - 4), "棚(受け面)", "sl")
+    text(X(CX + 2), Y(CY - 1), "モジュールの基板裏がここに乗る", "sl2")
+    for hx in HOLES:
+        hexagon(X(hx), Y(CY), nut_af, "nut")
+        add(f'<circle cx="{X(hx):.1f}" cy="{Y(CY):.1f}" r="{hole_d / 2 * S:.1f}" class="hole"/>')
+    # 断面位置
+    line(X(PX0) - 18, Y(CY), X(PX1) + 18, Y(CY), "cut")
+    text(X(PX0) - 22, Y(CY) + 4, "A", "cutl", anchor="end")
+    text(X(PX1) + 22, Y(CY) + 4, "A", "cutl", anchor="start")
+    BX = CX + 2.0
+    line(X(BX), Y(PY0) - 14, X(BX), Y(PY1) + 14, "cut")
+    text(X(BX), Y(PY0) - 18, "B", "cutl")
+
+    # 上側: hole_span, plate_x
+    hdim(X(HOLES[0]), X(HOLES[1]), Y(PY0) - 34, f"hole_span = {n(hole_span)}", ext_from=Y(CY) - 20)
+    hdim(X(PX0), X(PX1), Y(PY0) - 62, f"plate_x = {n(plate_x)}", ext_from=Y(CY - tab_w / 2) - 2)
+    # 下側: pocket_x、モジュールの左端から測る窓の寸法
+    hdim(X(KX0), X(KX1), Y(PY1) + 30, f"pocket_x = mod_x + 2*(clearance + print_comp) = {n(round(pocket_x, 3))}", ext_from=Y(KY1) + 2)
+    hdim(X(MX0), X(MX0 + hdr_x1), Y(PY1) + 62, f"hdr_x1 = {n(hdr_x1)}", ext_from=Y(MY0 + mod_y))
+    hdim(X(MX0), X(MX0 + smd_x0), Y(PY1) + 92, f"smd_x0 = {n(smd_x0)}", ext_from=Y(MY0 + mod_y))
+    hdim(X(MX0), X(MX0 + smd_x1), Y(PY1) + 122, f"smd_x1 = {n(smd_x1)}", ext_from=Y(MY0 + mod_y))
+    # 右側: plate_y, pocket_y
+    vdim(Y(KY0), Y(KY1), X(PX1) + 30, f"pocket_y = {n(round(pocket_y, 3))}", ext_from=X(KX1) + 2, side="right")
+    vdim(Y(CY - tab_w / 2), Y(CY + tab_w / 2), X(PX1) + 140, f"tab_w = {n(tab_w)}", ext_from=X(PX1) + 2, side="right")
+    vdim(Y(PY0), Y(PY1), X(PX1) + 230, f"plate_y = {n(round(plate_y, 3))}", ext_from=X(KX1 + wall_y) + 2, side="right")
+    # 左側: モジュールの上端から測る窓の寸法
+    vdim(Y(MY0), Y(MY0 + hdr_y0), X(PX0) - 40, f"hdr_y0 = {n(hdr_y0)}", ext_from=X(MX0), side="left")
+    vdim(Y(MY0), Y(MY0 + hdr_y1), X(PX0) - 110, f"hdr_y1 = {n(hdr_y1)}", ext_from=X(MX0), side="left")
+    vdim(Y(MY0), Y(MY0 + smd_y0), X(PX0) - 175, f"smd_y0 = {n(smd_y0)}", ext_from=X(MX0), side="left")
+    # 引出し
+    text(X(HOLES[1]) + 4, Y(PY0) - 8, f"hole_d = {n(round(hole_d, 3))}(貫通)", "nl", anchor="start")
+    text(X(HOLES[1]) + 4, Y(PY1) + 14, f"nut_af = {n(round(nut_af, 3))}(破線 = 下面のナットの窪み)", "nl", anchor="start")
+    text(X(MX0 + mod_x) - 4, Y(MY0) + 26, f"細破線 = モジュール外形 mod_x × mod_y = {n(mod_x)} × {n(mod_y)}", "nl2", anchor="end")
+    text(OX, Y(PY1) + 160,
+         "★ 窓の寸法は、天面上の位置ではなくモジュールの左端・上端から測る(動かないものが基準)。"
+         f"窓は各寸法から win_margin = {n(win_margin)} ずつ広げる。", "note", anchor="start")
+    text(OX, Y(PY1) + 180,
+         "★ ヘッダの窓は左端をポケットの縁まで、はんだ・SMDの窓は下端をポケットの縁まで開ける。", "note", anchor="start")
+
+    top_bottom = Y(PY1) + 190
+
+    # =================== A-A 断面 ===================
+    AY = top_bottom + 120          # z=0(天面裏 = 枠の上面)の px
+
+
+    def Z(z):
+        return AY - z * S
+
+
+    text(OX, AY - 70, f"② A-A 断面(y = {n(CY)}。上が天面、下が床。印刷もこの向き = ナットの窪みがベッド側)", "h", anchor="start")
+    # 天面
+    rect(X(PX0) - 40, Z(PANEL_T), X(PX1) + 40, Z(0), "panel")
+    text(X(PX1) + 44, Z(1.1) + 4, f"天面 {n(PANEL_T)}", "nl", anchor="start")
+    # 枠の断面(実体部分を塗る)
+    segs = [(PX0, KX0), (KX1, PX1)]
+    for a, b in segs:                                   # 両端の壁(全厚)
+        rect(X(a), Z(0), X(b), Z(-frame_t), "frame")
+    rect(X(HW[2]), Z(-shelf_depth), X(KX1), Z(-frame_t), "frame")   # 棚(ヘッダの窓より右)
+    # ねじ穴・ナットの窪みを白抜き
+    for hx in HOLES:
+        rect(X(hx - hole_d / 2), Z(0), X(hx + hole_d / 2), Z(-frame_t), "void")
+        rect(X(hx - nut_af / 2), Z(-frame_t + nut_depth), X(hx + nut_af / 2), Z(-frame_t), "void")
+        rect(X(hx - 0.8), Z(PANEL_T + 1.3), X(hx + 0.8), Z(-frame_t + 0.2), "screw")
+        rect(X(hx - 1.8), Z(PANEL_T + 1.3), X(hx + 1.8), Z(PANEL_T), "screw")
+        rect(X(hx - 2.0), Z(-frame_t + nut_depth), X(hx + 2.0), Z(-frame_t + nut_depth - 1.6), "nutc")
+    # モジュール
+    rect(X(MX0), Z(0), X(MX0 + mod_x), Z(-mod_t), "modc")
+    text(X(CX + 4), Z(-mod_t / 2) + 4, f"LCDモジュール(液晶面〜基板裏 {n(mod_t)})", "ml")
+    # ヘッダとソケット
+    rect(X(MX0 + 0.75), Z(-mod_t), X(MX0 + 3.25), Z(-mod_t - 2.5), "hdr")
+    rect(X(MX0 + 0.5), Z(-mod_t - 2.5), X(MX0 + 3.5), Z(-20.0), "sock")
+    text(X(MX0 + 2), Z(-21.0) + 12, "ソケット(液晶面から約20)", "nl")
+    # 寸法
+    vdim(Z(0), Z(-shelf_depth), X(PX1) + 60, f"shelf_depth = {n(round(shelf_depth, 3))}", ext_from=X(KX1), side="right")
+    vdim(Z(-shelf_depth), Z(-frame_t), X(PX1) + 60, f"shelf_t = {n(shelf_t)}", ext_from=X(KX1), side="right")
+    vdim(Z(0), Z(-frame_t), X(PX1) + 200, f"frame_t = {n(round(frame_t, 3))}", ext_from=X(PX1), side="right")
+    vdim(Z(-frame_t + nut_depth), Z(-frame_t), X(PX0) - 30, f"nut_depth = {n(nut_depth)}", ext_from=X(HOLES[0] - nut_af / 2), side="left")
+    text(X(KX0) + 60, Z(-frame_t) + 36, "← ヘッダの窓(棚を貫通)", "nl", anchor="start")
+    text(X(HOLES[1]), Z(-frame_t) + 36, f"M2 × 8(天面{n(PANEL_T)} + 枠{n(round(frame_t, 3))} = {n(round(PANEL_T + frame_t, 3))})", "nl")
+
+    a_bottom = Z(-21.0) + 30
+
+    # =================== B-B 断面 ===================
+    BY = a_bottom + 140
+    BOX = OX + 110          # B-B は y を横軸にとる
+
+
+    def YB(y):
+        return BOX + (y - PY0) * S
+
+
+    def ZB(z):
+        return BY - z * S
+
+
+    text(OX, BY - 100, f"③ B-B 断面(x = {n(BX)}。左が奥、右が手前)", "h", anchor="start")
+    rect(YB(PY0) - 30, ZB(PANEL_T), YB(PY1) + 30, ZB(0), "panel")
+    rect(YB(PY0), ZB(0), YB(KY0), ZB(-frame_t), "frame")            # 奥の壁
+    rect(YB(KY1), ZB(0), YB(PY1), ZB(-frame_t), "frame")            # 手前の壁
+    rect(YB(KY0), ZB(-shelf_depth), YB(SW[1]), ZB(-frame_t), "frame")  # 棚(はんだ・SMDの窓より奥)
+    rect(YB(MY0), ZB(0), YB(MY0 + mod_y), ZB(-mod_t), "modc")
+    rect(YB(MY0 + smd_y0), ZB(-mod_t), YB(MY0 + mod_y), ZB(-mod_t - 1.55), "bump")
+    text(YB(MY0 + 20), ZB(-mod_t - 1.55) + 28, "はんだ・SMD(基板裏から最大1.55)", "nl")
+    text(YB(CY - 3), ZB(-mod_t / 2) + 4, "LCDモジュール", "ml")
+    hdim(YB(KY0), YB(KY1), ZB(PANEL_T) - 22, f"pocket_y = {n(round(pocket_y, 3))}", ext_from=ZB(0))
+    hdim(YB(PY0), YB(PY1), ZB(PANEL_T) - 50, f"plate_y = {n(round(plate_y, 3))}", ext_from=ZB(0))
+    text(YB(PY0) - 4, ZB(-frame_t) + 20, f"wall_y = {n(wall_y)}", "nl", anchor="start")
+
+    H = int(ZB(-frame_t) + 70)
+    W = int(X(PX1) + 330)
+
+    svg = [f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}">',
+           "<style>",
+           ' text{font-family:"Segoe UI","Yu Gothic UI","Noto Sans JP",sans-serif}',
+           " .h{font-size:15px;font-weight:700;fill:#1a1a1a}",
+           " .plate{fill:#c9d8ea;stroke:#2c5f9e;stroke-width:2}",
+           " .pocket{fill:#eef4fb;stroke:#2c5f9e;stroke-width:1.4}",
+           " .mod{fill:none;stroke:#888;stroke-width:1;stroke-dasharray:3 3}",
+           " .win{fill:#ffffff;stroke:#b03030;stroke-width:1.6}",
+           " .wl{font-size:11px;fill:#8a2018;font-weight:600}",
+           " .sl{font-size:12px;fill:#2c5f9e;font-weight:600}",
+           " .sl2{font-size:10px;fill:#2c5f9e}",
+           " .hole{fill:#fff;stroke:#1a1a1a;stroke-width:1.4}",
+           " .nut{fill:none;stroke:#1a1a1a;stroke-width:1.2;stroke-dasharray:4 3}",
+           " .cut{stroke:#7a3fa0;stroke-width:1.2;stroke-dasharray:10 4 2 4}",
+           " .cutl{font-size:14px;font-weight:700;fill:#7a3fa0}",
+           " .dim{stroke:#333;stroke-width:1;marker-start:url(#a);marker-end:url(#a)}",
+           " .ext{stroke:#999;stroke-width:.7}",
+           " .dl{font-size:11px;fill:#1a1a1a;font-family:Consolas,monospace}",
+           " .nl{font-size:11px;fill:#444}",
+           " .nl2{font-size:10px;fill:#777}",
+           " .note{font-size:11.5px;fill:#8a2018;font-weight:600}",
+           " .panel{fill:#e6e6e6;stroke:#999;stroke-width:1}",
+           " .frame{fill:#9fb9d9;stroke:#2c5f9e;stroke-width:1.4}",
+           " .void{fill:#ffffff;stroke:#2c5f9e;stroke-width:1}",
+           " .screw{fill:#b5b5b5;stroke:#555;stroke-width:.8}",
+           " .nutc{fill:#777;stroke:#333;stroke-width:.8}",
+           " .modc{fill:#f3e3b5;stroke:#a08030;stroke-width:1}",
+           " .ml{font-size:11px;fill:#6a5010;text-anchor:middle}",
+           " .hdr{fill:#333}",
+           " .sock{fill:#555;stroke:#222;stroke-width:.8}",
+           " .bump{fill:#d98a80;stroke:#b03030;stroke-width:.8}",
+           "</style>",
+           '<defs><marker id="a" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">'
+           '<path d="M0,2 L5,5 L0,8" fill="none" stroke="#333" stroke-width="1.4"/></marker></defs>',
+           f'<rect width="{W}" height="{H}" fill="#ffffff"/>']
+    svg += out
+    svg.append("</svg>")
+    return NL.join(svg) + NL
+
+
 # --------------------------------------------------------------------------
 
 def replace_block(path, text, name, body):
@@ -573,6 +912,7 @@ TARGETS = [
     ("top_panel_layout.svg", top_panel_svg),
     ("board_placement.svg", board_placement_svg),
     ("lcd_back_keepout.svg", lcd_back_svg),
+    ("lcd_frame_dims.svg", lcd_frame_svg),
 ]
 
 # Markdownへの差し込み先: (ファイル, ブロック名, 本文を作る関数)
@@ -582,6 +922,7 @@ DOC_BLOCKS = [
     (DOC, "lipo_margins", lipo_margins_md),
     (DOC, "lcd_keepout", lcd_keepout_table_md),
     (NOTES, "lcd_keepout", lcd_keepout_table_md),
+    (NOTES, "lcd_frame_dims", lcd_frame_dims_md),
 ]
 
 
