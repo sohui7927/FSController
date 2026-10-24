@@ -135,13 +135,13 @@
 <text x="58" y="492" class="tick">80</text>
 <rect x="120.125" y="135.5" width="57.75" height="355" class="sweep"/>
 <rect x="126.5" y="163" width="45" height="300" class="body"/>
-<rect x="146.5" y="188" width="5" height="250" rx="2.5" class="slot"/>
+<rect x="144" y="183" width="10" height="260" rx="5" class="slot"/>
 <circle cx="149" cy="166.75" r="6" class="hole"/>
 <circle cx="149" cy="459.25" r="6" class="hole"/>
 <text x="149" y="118" class="lbl2">VR2</text>
 <rect x="245.125" y="135.5" width="57.75" height="355" class="sweep"/>
 <rect x="251.5" y="163" width="45" height="300" class="body"/>
-<rect x="271.5" y="188" width="5" height="250" rx="2.5" class="slot"/>
+<rect x="269" y="183" width="10" height="260" rx="5" class="slot"/>
 <circle cx="274" cy="166.75" r="6" class="hole"/>
 <circle cx="274" cy="459.25" r="6" class="hole"/>
 <text x="274" y="118" class="lbl2">VR1</text>
@@ -163,6 +163,7 @@
 <text x="574" y="418" class="lbl">E4</text>
 <rect x="467.25" y="145.85" width="63.5" height="34.3" class="body"/>
 <circle cx="499" cy="163" r="15.875" class="hole"/>
+<circle cx="468.5" cy="163" r="5.95" class="hole"/>
 <text x="499" y="121" class="lbl2">電源SW</text>
 <rect x="686.5" y="148" width="235" height="180" class="board"/>
 <rect x="725" y="190.75" width="31" height="31" class="sw"/>
