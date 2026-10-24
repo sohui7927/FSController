@@ -32,13 +32,8 @@
    [FSController/enclosure_3d/README.md](FSController/enclosure_3d/README.md)。
    **1:1の印刷型紙は作らない。** 座標を5mmの倍数に揃えてあるので直接測って
    罫書けるほうが早く、印刷の縮尺ずれという事故要因も持ち込まずに済む
-   (5mmの倍数でないのはスライドVRの取付穴 y=15.75 / 74.25 だけ。
+   (5mmの倍数でないのはスライドVRの取付穴とスロットの端、電源SWの回り止めの小穴だけ。
    タクトSWの6穴は実装後の基板を型紙にして写し取る)。
-   - [ ] **天面パネルの未確定寸法3つを実測する** — 穴の一覧と2枚の図は
-         [FSController/enclosure_design_figures/gen_figures.py](FSController/enclosure_design_figures/gen_figures.py)
-         が生成するようにした(enclosure_design.md 2節)。残っているのは部品の実測待ちの3つ:
-         **スロット幅**(SL4515Nのレバー厚)、**ステム穴径**(DTS-6のステム径)、
-         **電源SWの回り止めの要否**。実測したらスクリプトの GEOMETRY を直して実行する
    - [ ] **側面のUSB開口の加工** — 実測の壁厚2.0mmに対しコネクタの張り出しが
          1.35mmしかないため、**モジュール基板ごと通る開口(12 × 約5mm、x 18.5〜30.5)**を
          開け、コネクタ先端がケース外面から0.5mm突出するまで押し込む。

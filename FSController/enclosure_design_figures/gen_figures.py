@@ -40,9 +40,14 @@ D_M2, D_M3 = 2.4, 3.4
 
 # 2節 スライドボリューム SL4515N + つまみ CS-52
 VR = [("VR2", 15.0), ("VR1", 40.0)]
-VR_SLOT_Y = (20.0, 70.0)              # レバーが通るスロット
-VR_SLOT_W = None                      # 未確定 — レバー厚の実測待ち
-VR_HOLE_Y = (15.75, 74.25)            # 取付穴 2-M2、スパン58.5
+VR_HOLE_Y = (15.75, 74.25)            # 取付穴 2-M2(本体側はタップ穴)、スパン58.5
+VR_STROKE = 45.0
+VR_LEVER = (1.2, 5.0)                 # レバーの厚み・移動方向の幅(根元。先は4.12)。データシート
+VR_SLOT_CLEAR = (0.4, 1.0)            # スロットの余裕: 幅方向は片側、長さ方向は両端それぞれ
+_vr_c = (VR_HOLE_Y[0] + VR_HOLE_Y[1]) / 2
+_vr_h = (VR_STROKE + VR_LEVER[1]) / 2 + VR_SLOT_CLEAR[1]
+VR_SLOT_Y = (_vr_c - _vr_h, _vr_c + _vr_h)   # レバーが通るスロット
+VR_SLOT_W = VR_LEVER[0] + 2 * VR_SLOT_CLEAR[0]
 VR_BODY_Y = (15.0, 75.0)              # 本体60mm
 VR_SWEEP_Y = (9.5, 80.5)              # つまみの掃引
 VR_SWEEP_W, VR_BODY_W = 11.55, 9.0
@@ -60,14 +65,18 @@ ENC_LUG_DIR = (0.0, -1.0)             # 奥向き。4個とも揃えること
 SW_POS = (85.0, 15.0)
 SW_HOLE_D = 6.35
 SW_BODY = (12.70, 6.86)
-SW_KEY = None                         # 回り止め φ2.38 を6.10離して。要否は未確定
+# 回り止め: 付属の locking ring の爪が入る小穴。中心から6.10、レバーが倒れる向き(x)の線上。
+# 左右どちらでもよい(ONの向きは配線する端子で決まる)ので左に置く
+SW_KEY = (SW_POS[0] - 6.10, SW_POS[1])
+SW_KEY_D = 2.38
 
 # 2節/4節 タクトSW基板 AE-D-TH + DTS-6 x6
 TACT_BOARD = (122.5, 12.0, 169.5, 48.0)
 TACT_HOLES = [(125.0, 30.0), (167.0, 30.0)]
 TACT_PITCH = (12.7, 12.7)             # 参考。実際は基板の2.54グリッドで決まる
 TACT_BODY = 6.20
-TACT_STEM_D = None                    # 未確定 — DTS-6のステム径の実測待ち
+TACT_STEM = 3.5                       # DTS-6 のステム径(データシート。実測3.4)
+TACT_STEM_D = TACT_STEM + 2 * 0.5     # 片側0.5。穴位置は基板から手で写すので±0.3ほどずれる
 # 4節 SW番号の並びは特殊。左列(エンコーダ側)の2個がバンク切り替えで、HIDに出す
 # 4個がSW1〜SW4と連番になるよう左列をSW5/SW6にしてある。(列, 行, 番号)
 TACT_LAYOUT = [(-1, -0.5, "SW5"), (0, -0.5, "SW1"), (1, -0.5, "SW2"),
@@ -212,11 +221,13 @@ def panel_holes():
         rows.append((f"スライド{name} 取付",
                      f"({cx:g}, {VR_HOLE_Y[0]:g}) ({cx:g}, {VR_HOLE_Y[1]:g})",
                      f"φ{D_M2:g} ×2",
-                     "M2逃げ。スパン58.5、**5mmの倍数でない唯一の穴**"))
+                     "M2逃げ(VR本体側はM2のタップ穴)。スパン58.5で、y は5mmの倍数でない"))
         rows.append((f"スライド{name} スロット",
                      f"x={cx:g}, y {VR_SLOT_Y[0]:g}〜{VR_SLOT_Y[1]:g}",
-                     "**幅は未確定**",
-                     "レバーが通る長穴。長さ50(ストローク45 + 前後2.5)"))
+                     f"幅 {VR_SLOT_W:g}",
+                     f"レバーが通る長穴。長さ {n(VR_SLOT_Y[1] - VR_SLOT_Y[0])} = ストローク{n(VR_STROKE)}"
+                     f" + レバー根元{n(VR_LEVER[1])} + 両端{n(VR_SLOT_CLEAR[1])}。"
+                     f"幅 = レバー厚{n(VR_LEVER[0])} + 片側{n(VR_SLOT_CLEAR[0])}"))
     coords = " ".join(f"({x:g}, {y:g})" for _, x, y in ENC)
     rows.append(("エンコーダ 軸", coords, f"φ{ENC_SHAFT_D:g} ×4",
                  "ブッシング M9×0.75(ねじ山の外径φ9.0)"))
@@ -224,11 +235,16 @@ def panel_holes():
                  f"{ENC_LUG[0]:g} × {ENC_LUG[1]:g} ×4",
                  "規定は 2.5×0.4。**向きは4個で揃える**(図は奥向き)"))
     rows.append(("電源SW", f"({SW_POS[0]:g}, {SW_POS[1]:g})", f"φ{SW_HOLE_D:g}",
-                 "ねじ 1/4-40 UNS-2A。回り止めφ2.38を6.10離す案は**要否未確定**"))
+                 "ねじ 1/4-40 UNS-2A"))
+    rows.append(("電源SW 回り止め", f"({n(round(SW_KEY[0], 2))}, {n(SW_KEY[1])})",
+                 f"φ{SW_KEY_D:g}",
+                 "付属の locking ring の爪が入る(φ2.5のドリルでよい)。**電源SWの中心から左へ6.10**"
+                 "で、レバーが倒れる向きの線上"))
     rows.append(("タクトSW基板 取付",
                  " ".join(f"({x:g}, {y:g})" for x, y in TACT_HOLES),
                  f"φ{D_M3:g} ×2", "基板側はφ3.2、42mm間隔"))
-    rows.append(("タクトSW ステム", "基板を型紙にして写す", "**径は未確定**",
+    rows.append(("タクトSW ステム", "基板を型紙にして写す", f"φ{TACT_STEM_D:g} ×6",
+                 f"ステムφ{n(TACT_STEM)}に片側0.5。"
                  "2.54グリッドで決まるので図の位置は参考。**実装後の基板から写すこと**。"
                  "**番号の並びは特殊**(左列がSW5/SW6のバンク切替。4節)"))
     rows.append(("LCD押さえ枠 取付",
@@ -326,10 +342,6 @@ def holes_table_md():
     out += ["",
             "**充電ステータスLEDに天面の穴は要らない。** 基板上に置き、透明ケース越しに",
             "見る(2節・8節)。**LCDの窓も開けない**(5節)。",
-            "",
-            "未確定の3項目は、いずれも手元の部品を実測すれば決まる:",
-            "**スロット幅**(SL4515Nのレバー厚)、**ステム穴径**(DTS-6のステム径)、",
-            "**電源SWの回り止めの要否**。",
             "", END]
     return "\n".join(out)
 
@@ -441,7 +453,7 @@ def top_panel_svg():
                VR_SWEEP_Y[1] - VR_SWEEP_Y[0], "sweep")
         g.rect(cx - VR_BODY_W / 2, VR_BODY_Y[0], VR_BODY_W,
                VR_BODY_Y[1] - VR_BODY_Y[0], "body")
-        w = VR_SLOT_W if VR_SLOT_W else 1.0               # 未確定なので細く描く
+        w = VR_SLOT_W
         g.rect(cx - w / 2, VR_SLOT_Y[0], w, VR_SLOT_Y[1] - VR_SLOT_Y[0],
                "slot", rx=w / 2)
         for hy in VR_HOLE_Y:
@@ -459,6 +471,7 @@ def top_panel_svg():
     sx, sy = SW_POS                                       # 電源SW
     g.rect(sx - SW_BODY[0] / 2, sy - SW_BODY[1] / 2, *SW_BODY, "body")
     g.circle(sx, sy, SW_HOLE_D, "hole")
+    g.circle(SW_KEY[0], SW_KEY[1], SW_KEY_D, "hole")
     g.text(sx, sy, "電源SW", "lbl2", dy=-42)
 
     g.box(TACT_BOARD, "board")                            # タクトSW基板
