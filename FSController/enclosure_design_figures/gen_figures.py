@@ -91,8 +91,9 @@ TACT_PIN_SPAN = (3, 2)
 # 4個がSW1〜SW4と連番になるよう左列をSW5/SW6にしてある。
 # (番号, 左の端子の j, 奥の端子の k)。間隔は縦横とも5ピッチ(12.7)。
 # 端子の間隔が奇数ピッチなので、x は基板の中心から半ピッチ(1.27)右にずれる。
-TACT_SW = [("SW5", 2, 3), ("SW1", 7, 3), ("SW2", 12, 3),
-           ("SW6", 2, 8), ("SW3", 7, 8), ("SW4", 12, 8)]
+# 列ごとに2個ずつ番号を振る(左列 SW5/SW6、中央 SW3/SW4、右列 SW1/SW2)。
+TACT_SW = [("SW5", 2, 3), ("SW3", 7, 3), ("SW1", 12, 3),
+           ("SW6", 2, 8), ("SW4", 7, 8), ("SW2", 12, 8)]
 
 
 def tact_xy(j, k):
@@ -112,15 +113,15 @@ TACT_NODES = {}                        # 番号 -> (信号の k, GND の k)
 for _n, _j, _k in TACT_SW:
     _k1 = _k + TACT_PIN_SPAN[1]
     TACT_NODES[_n] = (_k, _k1) if _k1 < _kc else (_k1, _k)
-assert {TACT_NODES[nm][1] for nm in ("SW5", "SW1", "SW2")} == {5}
-assert {TACT_NODES[nm][1] for nm in ("SW6", "SW3", "SW4")} == {8}
+assert {TACT_NODES[nm][1] for nm in ("SW5", "SW3", "SW1")} == {5}
+assert {TACT_NODES[nm][1] for nm in ("SW6", "SW4", "SW2")} == {8}
 # 裏面の配線(はんだ面)。バス = 裸線、線 = 被覆線。座標はランド (j, k)
 # 被覆線は基板の左端から出す。取付穴の裏のM3ナット(y 27〜33)を避けて、奥と手前の2束にする。
 TACT_GND_BUS = [((5, 5), (12, 5)), ((5, 8), (12, 8)), ((5, 5), (5, 8))]
 # 被覆線: (信号名, 始点のランド, 束の通り道の y)。遠いスイッチほど外側(基板の端寄り)を通す
-TACT_WIRES = [("SW5", (2, 3), 17.5), ("SW1", (7, 3), 16.0), ("SW2", (12, 3), 14.5),
-              ("SW6", (2, 10), 41.5), ("GND", (6, 8), 43.0), ("SW3", (7, 10), 44.5),
-              ("SW4", (12, 10), 46.0)]
+TACT_WIRES = [("SW5", (2, 3), 17.5), ("SW3", (7, 3), 16.0), ("SW1", (12, 3), 14.5),
+              ("SW6", (2, 10), 41.5), ("GND", (6, 8), 43.0), ("SW4", (7, 10), 44.5),
+              ("SW2", (12, 10), 46.0)]
 for _n, (_j, _k), _ in TACT_WIRES:
     if _n != "GND":
         assert _k == TACT_NODES[_n][0] and _j == dict((a, b) for a, b, _ in TACT_SW)[_n]
@@ -531,7 +532,7 @@ def top_panel_svg():
         g.circle(hx, hy, D_M3, "hole")
     g.text(bcx, TACT_BOARD[1], "タクトSW基板(ステム位置は参考)", "lbl2", dy=-8)
     g.text(stems["SW5"][0], TACT_BOARD[3], "バンク切替", "bank", dy=14)
-    g.text((stems["SW1"][0] + stems["SW2"][0]) / 2, TACT_BOARD[3], "HIDへ公開する4個", "bank", dy=14)
+    g.text((stems["SW3"][0] + stems["SW1"][0]) / 2, TACT_BOARD[3], "HIDへ公開する4個", "bank", dy=14)
 
     g.poly(LCD_PLATE_OUTLINE, "plate")                    # LCD
     g.box(LCD_MOD, "lcd")

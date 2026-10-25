@@ -295,19 +295,19 @@
 <text x="294.84" y="253.8" class="swn">SW5</text>
 <rect x="410.04" y="212.6" width="74.4" height="74.4" class="sw"/>
 <circle cx="447.24" cy="249.8" r="21" class="stem"/>
-<text x="447.24" y="253.8" class="swn">SW1</text>
+<text x="447.24" y="253.8" class="swn">SW3</text>
 <rect x="562.44" y="212.6" width="74.4" height="74.4" class="sw"/>
 <circle cx="599.64" cy="249.8" r="21" class="stem"/>
-<text x="599.64" y="253.8" class="swn">SW2</text>
+<text x="599.64" y="253.8" class="swn">SW1</text>
 <rect x="257.64" y="365" width="74.4" height="74.4" class="sw"/>
 <circle cx="294.84" cy="402.2" r="21" class="stem"/>
 <text x="294.84" y="406.2" class="swn">SW6</text>
 <rect x="410.04" y="365" width="74.4" height="74.4" class="sw"/>
 <circle cx="447.24" cy="402.2" r="21" class="stem"/>
-<text x="447.24" y="406.2" class="swn">SW3</text>
+<text x="447.24" y="406.2" class="swn">SW4</text>
 <rect x="562.44" y="365" width="74.4" height="74.4" class="sw"/>
 <circle cx="599.64" cy="402.2" r="21" class="stem"/>
-<text x="599.64" y="406.2" class="swn">SW4</text>
+<text x="599.64" y="406.2" class="swn">SW2</text>
 <circle cx="249.12" cy="219.32" r="9" class="sig"/>
 <circle cx="249.12" cy="280.28" r="9" class="gnd"/>
 <circle cx="340.56" cy="219.32" r="9" class="sig"/>
@@ -605,32 +605,32 @@
 <rect x="257.64" y="947" width="74.4" height="74.4" class="swo"/>
 <text x="294.84" y="988.2" class="swn">SW5</text>
 <rect x="410.04" y="947" width="74.4" height="74.4" class="swo"/>
-<text x="447.24" y="988.2" class="swn">SW1</text>
+<text x="447.24" y="988.2" class="swn">SW3</text>
 <rect x="562.44" y="947" width="74.4" height="74.4" class="swo"/>
-<text x="599.64" y="988.2" class="swn">SW2</text>
+<text x="599.64" y="988.2" class="swn">SW1</text>
 <rect x="257.64" y="794.6" width="74.4" height="74.4" class="swo"/>
 <text x="294.84" y="835.8" class="swn">SW6</text>
 <rect x="410.04" y="794.6" width="74.4" height="74.4" class="swo"/>
-<text x="447.24" y="835.8" class="swn">SW3</text>
+<text x="447.24" y="835.8" class="swn">SW4</text>
 <rect x="562.44" y="794.6" width="74.4" height="74.4" class="swo"/>
-<text x="599.64" y="835.8" class="swn">SW4</text>
+<text x="599.64" y="835.8" class="swn">SW2</text>
 <line x1="340.56" y1="953.72" x2="553.92" y2="953.72" class="bus"/>
 <line x1="340.56" y1="862.28" x2="553.92" y2="862.28" class="bus"/>
 <line x1="340.56" y1="953.72" x2="340.56" y2="862.28" class="bus"/>
 <polyline points="249.1,1014.7 249.1,1058.0 102.0,1058.0" class="wire" stroke="#c0392b"/>
 <text x="96" y="1061.5" class="wl" fill="#c0392b">SW5</text>
-<polyline points="401.5,1014.7 401.5,1076.0 102.0,1076.0" class="wire" stroke="#1f5fa8"/>
-<text x="96" y="1079.5" class="wl" fill="#1f5fa8">SW1</text>
-<polyline points="553.9,1014.7 553.9,1094.0 102.0,1094.0" class="wire" stroke="#7b3fa0"/>
-<text x="96" y="1097.5" class="wl" fill="#7b3fa0">SW2</text>
+<polyline points="401.5,1014.7 401.5,1076.0 102.0,1076.0" class="wire" stroke="#0f8a8a"/>
+<text x="96" y="1079.5" class="wl" fill="#0f8a8a">SW3</text>
+<polyline points="553.9,1014.7 553.9,1094.0 102.0,1094.0" class="wire" stroke="#1f5fa8"/>
+<text x="96" y="1097.5" class="wl" fill="#1f5fa8">SW1</text>
 <polyline points="249.1,801.3 249.1,770.0 102.0,770.0" class="wire" stroke="#d0497a"/>
 <text x="96" y="773.5" class="wl" fill="#d0497a">SW6</text>
 <polyline points="371.0,862.3 371.0,752.0 102.0,752.0" class="wire" stroke="#1a1a1a"/>
 <text x="96" y="755.5" class="wl" fill="#1a1a1a">GND</text>
-<polyline points="401.5,801.3 401.5,734.0 102.0,734.0" class="wire" stroke="#0f8a8a"/>
-<text x="96" y="737.5" class="wl" fill="#0f8a8a">SW3</text>
-<polyline points="553.9,801.3 553.9,716.0 102.0,716.0" class="wire" stroke="#b8650a"/>
-<text x="96" y="719.5" class="wl" fill="#b8650a">SW4</text>
+<polyline points="401.5,801.3 401.5,734.0 102.0,734.0" class="wire" stroke="#b8650a"/>
+<text x="96" y="737.5" class="wl" fill="#b8650a">SW4</text>
+<polyline points="553.9,801.3 553.9,716.0 102.0,716.0" class="wire" stroke="#7b3fa0"/>
+<text x="96" y="719.5" class="wl" fill="#7b3fa0">SW2</text>
 <circle cx="249.12" cy="1014.68" r="9" class="sig"/>
 <circle cx="249.12" cy="953.72" r="9" class="gnd"/>
 <circle cx="340.56" cy="1014.68" r="9" class="sig"/>

@@ -169,15 +169,15 @@
 <rect x="731.35" y="190.75" width="31" height="31" class="sw"/>
 <text x="746.85" y="209.75" class="swn">SW5</text>
 <rect x="794.85" y="190.75" width="31" height="31" class="sw"/>
-<text x="810.35" y="209.75" class="swn">SW1</text>
+<text x="810.35" y="209.75" class="swn">SW3</text>
 <rect x="858.35" y="190.75" width="31" height="31" class="sw"/>
-<text x="873.85" y="209.75" class="swn">SW2</text>
+<text x="873.85" y="209.75" class="swn">SW1</text>
 <rect x="731.35" y="254.25" width="31" height="31" class="sw"/>
 <text x="746.85" y="273.25" class="swn">SW6</text>
 <rect x="794.85" y="254.25" width="31" height="31" class="sw"/>
-<text x="810.35" y="273.25" class="swn">SW3</text>
+<text x="810.35" y="273.25" class="swn">SW4</text>
 <rect x="858.35" y="254.25" width="31" height="31" class="sw"/>
-<text x="873.85" y="273.25" class="swn">SW4</text>
+<text x="873.85" y="273.25" class="swn">SW2</text>
 <circle cx="699" cy="238" r="8.5" class="hole"/>
 <circle cx="909" cy="238" r="8.5" class="hole"/>
 <text x="804" y="140" class="lbl2">タクトSW基板(ステム位置は参考)</text>
