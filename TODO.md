@@ -41,7 +41,7 @@
 
    **5-2. 組立の前に作っておくもの**
 
-   - [ ] **タクトSW基板を作る** — AE-D-TH(47 × 36)にDTS-6を6個。J7へ7芯(SW1〜6 + GND)。
+   - [ ] **タクトSW基板を作る** — AE-D1(47 × 36、片面)にDTS-6を6個。J7へ7芯(SW1〜6 + GND)。
          **ケーブルは基板に直付け**(コネクタは付けない)。ランド・GNDバス・電線の位置は
          [FSController/enclosure_design_notes/tact_board.md](FSController/enclosure_design_notes/tact_board.md)。
          **GNDは裸線のバスで数珠つなぎにする**こと
