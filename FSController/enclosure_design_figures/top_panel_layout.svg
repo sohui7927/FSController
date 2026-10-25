@@ -166,23 +166,23 @@
 <circle cx="468.5" cy="163" r="5.95" class="hole"/>
 <text x="499" y="121" class="lbl2">電源SW</text>
 <rect x="686.5" y="148" width="235" height="180" class="board"/>
-<rect x="725" y="190.75" width="31" height="31" class="sw"/>
-<text x="740.5" y="209.75" class="swn">SW5</text>
-<rect x="788.5" y="190.75" width="31" height="31" class="sw"/>
-<text x="804" y="209.75" class="swn">SW1</text>
-<rect x="852" y="190.75" width="31" height="31" class="sw"/>
-<text x="867.5" y="209.75" class="swn">SW2</text>
-<rect x="725" y="254.25" width="31" height="31" class="sw"/>
-<text x="740.5" y="273.25" class="swn">SW6</text>
-<rect x="788.5" y="254.25" width="31" height="31" class="sw"/>
-<text x="804" y="273.25" class="swn">SW3</text>
-<rect x="852" y="254.25" width="31" height="31" class="sw"/>
-<text x="867.5" y="273.25" class="swn">SW4</text>
+<rect x="731.35" y="190.75" width="31" height="31" class="sw"/>
+<text x="746.85" y="209.75" class="swn">SW5</text>
+<rect x="794.85" y="190.75" width="31" height="31" class="sw"/>
+<text x="810.35" y="209.75" class="swn">SW1</text>
+<rect x="858.35" y="190.75" width="31" height="31" class="sw"/>
+<text x="873.85" y="209.75" class="swn">SW2</text>
+<rect x="731.35" y="254.25" width="31" height="31" class="sw"/>
+<text x="746.85" y="273.25" class="swn">SW6</text>
+<rect x="794.85" y="254.25" width="31" height="31" class="sw"/>
+<text x="810.35" y="273.25" class="swn">SW3</text>
+<rect x="858.35" y="254.25" width="31" height="31" class="sw"/>
+<text x="873.85" y="273.25" class="swn">SW4</text>
 <circle cx="699" cy="238" r="8.5" class="hole"/>
 <circle cx="909" cy="238" r="8.5" class="hole"/>
 <text x="804" y="140" class="lbl2">タクトSW基板(ステム位置は参考)</text>
-<text x="740.5" y="342" class="bank">バンク切替</text>
-<text x="835.75" y="342" class="bank">HIDへ公開する4個</text>
+<text x="746.85" y="342" class="bank">バンク切替</text>
+<text x="842.1" y="342" class="bank">HIDへ公開する4個</text>
 <polygon points="689,370.5 909,370.5 909,415.5 944,415.5 944,460.5 909,460.5 909,505.5 689,505.5 689,460.5 654,460.5 654,415.5 689,415.5" class="plate"/>
 <rect x="699" y="380.5" width="200" height="115" class="lcd"/>
 <text x="799" y="443" class="lbl">LCD 40x23</text>
