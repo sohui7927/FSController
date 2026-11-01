@@ -3,7 +3,7 @@
 	(generator "pcbnew")
 	(generator_version "8.0")
 	(layer "F.Cu")
-	(descr "秋月電子 AE-XC9306-3V3 昇降圧DC-DCモジュール(基板8.5x7.6mm)。端面スルーホール(φ0.8、穴の中心は基板の縁の上)を本体基板へ直付けする実装。パッド1-3=下段 VOUT/GND/VIN、4-6=上段 TRIM/GND_S/CE(いずれも上面から見て左→右)。寸法はデータシートの寸法図のベクター座標から起こした。")
+	(descr "秋月電子 AE-XC9306-3V3 昇降圧DC-DCモジュール(基板8.5x7.6mm)。端面スルーホール(φ0.8、穴の中心は基板の縁の上)を本体基板へ直付けする実装。パッド1-3=下段 VOUT/GND/VIN、4-6=上段 TRIM/GND_S/CE(いずれもシルク面から見て左→右。部品面を上にすると左右逆になるので、実装は KiCad/u2_mounting.md を参照)。寸法はデータシートの寸法図のベクター座標から起こした。")
 	(tags "akizuki module dc-dc castellated xc9306")
 	(property "Reference" "REF**"
 		(at 0 -6.6 0)
