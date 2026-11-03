@@ -1,0 +1,133 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="820" height="1292" viewBox="0 0 820 1292">
+<style>
+ text{font-family:"Segoe UI","Yu Gothic UI","Noto Sans JP",sans-serif}
+ .h{font-size:15px;font-weight:700;fill:#1a1a1a}
+ .wall{fill:#c9d8ea;stroke:#2c5f9e;stroke-width:1.4}
+ .panel{fill:#eef4fb;stroke:#2c5f9e;stroke-width:1.4}
+ .inner{stroke:#7a9cc6;stroke-width:1;stroke-dasharray:6 4}
+ .pcb{fill:#eef7ef;stroke:#2f7d4f;stroke-width:1.6}
+ .mod{fill:#f3e3b5;stroke:#a08030;stroke-width:1.2}
+ .pin{fill:#444}
+ .hdr{fill:#333}
+ .conn{fill:#b5b5b5;stroke:#555;stroke-width:1}
+ .behind{fill:none;stroke:#888;stroke-width:1;stroke-dasharray:4 3}
+ .ghost{fill:none;stroke:#a08030;stroke-width:1;stroke-dasharray:4 3}
+ .win{fill:#ffffff;stroke:#b03030;stroke-width:1.8}
+ .hole{fill:#fff;stroke:#b03030;stroke-width:1.4}
+ .wl{font-size:11px;fill:#8a2018;font-weight:600}
+ .ml{font-size:11px;fill:#6a5010;text-anchor:middle}
+ .cl{font-size:10px;fill:#222}
+ .dim{stroke:#333;stroke-width:1;marker-start:url(#a);marker-end:url(#a)}
+ .ext{stroke:#999;stroke-width:.7}
+ .dl{font-size:11px;fill:#1a1a1a;font-family:Consolas,monospace}
+ .nl{font-size:11px;fill:#444}
+ .nl2{font-size:10px;fill:#777}
+ .note{font-size:11.5px;fill:#8a2018;font-weight:600}
+</style>
+<defs><marker id="a" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,2 L5,5 L0,8" fill="none" stroke="#333" stroke-width="1.4"/></marker></defs>
+<rect width="820" height="1292" fill="#ffffff"/>
+<text x="30.0" y="40.0" class="h" text-anchor="start">① 上から見た図(天面座標。原点はケースの奥-左の角、x→右、y→手前)</text>
+<rect x="90.0" y="170.0" width="183.0" height="20.0" class="wall"/>
+<rect x="395.0" y="170.0" width="155.0" height="20.0" class="wall"/>
+<rect x="90.0" y="170.0" width="20.0" height="360.0" class="wall"/>
+<rect x="150.0" y="230.0" width="400.0" height="300.0" class="pcb"/>
+<circle cx="200.0" cy="280.0" r="16.0" class="hole"/>
+<text x="200.0" y="310.0" class="nl" text-anchor="middle">M3取付穴 (11, 11)</text>
+<rect x="278.0" y="181.5" width="112.0" height="250.0" class="mod"/>
+<rect x="293.9" y="383.5" width="6.0" height="6.0" class="pin"/>
+<rect x="293.9" y="408.9" width="6.0" height="6.0" class="pin"/>
+<rect x="319.3" y="383.5" width="6.0" height="6.0" class="pin"/>
+<rect x="319.3" y="408.9" width="6.0" height="6.0" class="pin"/>
+<rect x="344.7" y="383.5" width="6.0" height="6.0" class="pin"/>
+<rect x="344.7" y="408.9" width="6.0" height="6.0" class="pin"/>
+<rect x="370.1" y="383.5" width="6.0" height="6.0" class="pin"/>
+<rect x="370.1" y="408.9" width="6.0" height="6.0" class="pin"/>
+<rect x="289.0" y="168.0" width="90.0" height="70.0" class="conn"/>
+<text x="334.0" y="207.0" class="cl" text-anchor="middle">USB-C</text>
+<text x="334.0" y="314.0" class="ml" text-anchor="middle">CH9102F</text>
+<text x="470.0" y="330.0" class="ml" text-anchor="middle">本体基板</text>
+<line x1="90.0" y1="170.0" x2="90.0" y2="126.0" class="ext"/>
+<line x1="273.0" y1="170.0" x2="273.0" y2="126.0" class="ext"/>
+<line x1="90.0" y1="130.0" x2="273.0" y2="130.0" class="dim"/>
+<text x="181.5" y="126.0" class="dl" text-anchor="middle">18.3</text>
+<line x1="90.0" y1="170.0" x2="90.0" y2="86.0" class="ext"/>
+<line x1="395.0" y1="170.0" x2="395.0" y2="86.0" class="ext"/>
+<line x1="90.0" y1="90.0" x2="395.0" y2="90.0" class="dim"/>
+<text x="242.5" y="86.0" class="dl" text-anchor="middle">30.5</text>
+<line x1="150.0" y1="431.5" x2="150.0" y2="484.0" class="ext"/>
+<line x1="278.0" y1="431.5" x2="278.0" y2="484.0" class="ext"/>
+<line x1="150.0" y1="480.0" x2="278.0" y2="480.0" class="dim"/>
+<text x="214.0" y="476.0" class="dl" text-anchor="middle">12.8(実測)</text>
+<line x1="278.0" y1="431.5" x2="278.0" y2="514.0" class="ext"/>
+<line x1="390.0" y1="431.5" x2="390.0" y2="514.0" class="ext"/>
+<line x1="278.0" y1="510.0" x2="390.0" y2="510.0" class="dim"/>
+<text x="334.0" y="506.0" class="dl" text-anchor="middle">11.2(実測)</text>
+<line x1="395.0" y1="170.0" x2="444.0" y2="170.0" class="ext"/>
+<line x1="395.0" y1="190.0" x2="444.0" y2="190.0" class="ext"/>
+<line x1="440.0" y1="170.0" x2="440.0" y2="190.0" class="dim"/>
+<text x="445.0" y="184.0" class="dl" text-anchor="start">奥の壁 2</text>
+<line x1="395.0" y1="190.0" x2="444.0" y2="190.0" class="ext"/>
+<line x1="395.0" y1="230.0" x2="444.0" y2="230.0" class="ext"/>
+<line x1="440.0" y1="190.0" x2="440.0" y2="230.0" class="dim"/>
+<text x="445.0" y="214.0" class="dl" text-anchor="start">4</text>
+<line x1="379.0" y1="168.0" x2="524.0" y2="168.0" class="ext"/>
+<line x1="379.0" y1="230.0" x2="524.0" y2="230.0" class="ext"/>
+<line x1="520.0" y1="168.0" x2="520.0" y2="230.0" class="dim"/>
+<text x="525.0" y="203.0" class="dl" text-anchor="start">6.2(実測)</text>
+<text x="30.0" y="556.0" class="note" text-anchor="start">★ 端子の先端はケースの外面から 0.2 出る(狙いは0.5)。モジュール基板は壁へ 0.85 入る。</text>
+<text x="30.0" y="574.0" class="nl2" text-anchor="start">USB-C端子の幅と奥行きは図のための概算。</text>
+<text x="30.0" y="616.0" class="h" text-anchor="start">② 側面の断面(x = 24.4。左が奥 = ケースの外。高さは床から)</text>
+<rect x="190.0" y="820.0" width="340.0" height="17.0" class="wall"/>
+<rect x="190.0" y="736.0" width="20.0" height="101.0" class="wall"/>
+<rect x="190.0" y="640.0" width="20.0" height="38.0" class="wall"/>
+<rect x="272.5" y="770.0" width="55.0" height="50.0" class="behind"/>
+<text x="332.0" y="799.0" class="nl2" text-anchor="start">スペーサー(x = 11。この断面には無い)</text>
+<rect x="250.0" y="754.0" width="280.0" height="16.0" class="pcb"/>
+<rect x="393.8" y="731.0" width="50.8" height="23.0" class="hdr"/>
+<rect x="201.5" y="713.0" width="250.0" height="18.0" class="mod"/>
+<rect x="188.0" y="683.0" width="70.0" height="30.0" class="conn"/>
+<text x="200.0" y="634.0" class="nl" text-anchor="middle">奥の壁</text>
+<text x="390.0" y="832.5" class="nl" text-anchor="middle">底 1.7</text>
+<line x1="530.0" y1="770.0" x2="550.0" y2="770.0" class="ext"/>
+<text x="555.0" y="774.0" class="dl" text-anchor="start">5  基板の下面(スペーサー 5。未購入)</text>
+<line x1="451.5" y1="731.0" x2="550.0" y2="731.0" class="ext"/>
+<text x="555.0" y="735.0" class="dl" text-anchor="start">8.9  モジュール基板の下面(基板の下面から 3.9)</text>
+<line x1="451.5" y1="713.0" x2="550.0" y2="713.0" class="ext"/>
+<text x="555.0" y="717.0" class="dl" text-anchor="start">10.7  モジュール基板の上面(同 5.7)</text>
+<line x1="258.0" y1="683.0" x2="550.0" y2="683.0" class="ext"/>
+<text x="555.0" y="687.0" class="dl" text-anchor="start">13.7  USB-C端子の上面(同 8.7)</text>
+<line x1="160.0" y1="736.0" x2="190.0" y2="736.0" class="ext"/>
+<text x="155.0" y="740.0" class="wl" text-anchor="end">開口の下端 8.4</text>
+<line x1="160.0" y1="678.0" x2="190.0" y2="678.0" class="ext"/>
+<text x="155.0" y="682.0" class="wl" text-anchor="end">開口の上端 14.2</text>
+<line x1="160.0" y1="837.0" x2="190.0" y2="837.0" class="ext"/>
+<text x="155.0" y="841.0" class="wl" text-anchor="end">外底 -1.7</text>
+<text x="30.0" y="867.0" class="note" text-anchor="start">★ 床からの高さはスペーサー 5 としての値。実寸が違えば、その差をそのまま足す。</text>
+<text x="30.0" y="923.0" class="h" text-anchor="start">③ 奥の壁を外から見た図(左右が逆になる。右端がケースの左側面 x = 0。高さは外底から)</text>
+<rect x="130.0" y="947.0" width="480.0" height="220.0" class="panel"/>
+<line x1="130.0" y1="1150.0" x2="610.0" y2="1150.0" class="inner"/>
+<text x="140.0" y="1146.0" class="nl2" text-anchor="start">床(内側。外底から 1.7)</text>
+<rect x="305.0" y="1008.0" width="122.0" height="58.0" class="win"/>
+<rect x="310.0" y="1043.0" width="112.0" height="18.0" class="ghost"/>
+<rect x="321.0" y="1013.0" width="90.0" height="30.0" class="ghost"/>
+<text x="366.0" y="1000.0" class="wl" text-anchor="middle">開口 12.2 × 5.8</text>
+<text x="610.0" y="941.0" class="nl" text-anchor="middle">左側面</text>
+<line x1="427.0" y1="1066.0" x2="427.0" y2="1196.0" class="ext"/>
+<line x1="610.0" y1="1066.0" x2="610.0" y2="1196.0" class="ext"/>
+<line x1="427.0" y1="1192.0" x2="610.0" y2="1192.0" class="dim"/>
+<text x="518.5" y="1188.0" class="dl" text-anchor="middle">18.3</text>
+<line x1="305.0" y1="1066.0" x2="305.0" y2="1226.0" class="ext"/>
+<line x1="610.0" y1="1066.0" x2="610.0" y2="1226.0" class="ext"/>
+<line x1="305.0" y1="1222.0" x2="610.0" y2="1222.0" class="dim"/>
+<text x="457.5" y="1218.0" class="dl" text-anchor="middle">30.5</text>
+<line x1="427.0" y1="1066.0" x2="639.0" y2="1066.0" class="ext"/>
+<line x1="427.0" y1="1167.0" x2="639.0" y2="1167.0" class="ext"/>
+<line x1="635.0" y1="1066.0" x2="635.0" y2="1167.0" class="dim"/>
+<text x="640.0" y="1120.5" class="dl" text-anchor="start">10.1</text>
+<line x1="427.0" y1="1008.0" x2="689.0" y2="1008.0" class="ext"/>
+<line x1="427.0" y1="1167.0" x2="689.0" y2="1167.0" class="ext"/>
+<line x1="685.0" y1="1008.0" x2="685.0" y2="1167.0" class="dim"/>
+<text x="690.0" y="1091.5" class="dl" text-anchor="start">15.9</text>
+<text x="30.0" y="1257.0" class="note" text-anchor="start">★ 左側面と外底から測って罫書く。外底からの値は、底の外面が平らなときのもの。</text>
+<text x="30.0" y="1275.0" class="nl" text-anchor="start">左側面の角はR約4.5なので、スコヤは側面の平らな部分に当てる。破線はモジュール基板とUSB-C端子(透明なケース越しに見える位置)。</text>
+</svg>

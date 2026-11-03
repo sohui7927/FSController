@@ -89,12 +89,12 @@
 <text x="159.8" y="82" class="cn">ゴム足 11mm</text>
 <text x="1064.6" y="82" class="cn">ゴム足 11mm</text>
 <rect x="130.8" y="146.8" width="580" height="440.8" class="pcb"/>
-<rect x="206.2" y="116.93" width="63.8" height="145" class="blkA"/>
-<text x="238.1" y="163.33" class="sml">CH</text>
-<text x="238.1" y="192.33" class="sml">9102F</text>
-<text x="238.1" y="227.13" class="cn">はみ出しOK</text>
-<rect x="203.3" y="112" width="69.6" height="11.6" class="open"/>
-<text x="238.1" y="98" class="cn">開口 12mm</text>
+<rect x="205.04" y="118.67" width="64.96" height="145" class="blkA"/>
+<text x="237.52" y="165.07" class="sml">CH</text>
+<text x="237.52" y="194.07" class="sml">9102F</text>
+<text x="237.52" y="228.87" class="cn">はみ出しOK</text>
+<rect x="202.14" y="112" width="70.76" height="11.6" class="open"/>
+<text x="237.52" y="98" class="cn">開口 12.2mm</text>
 <rect x="293.2" y="152.6" width="87" height="145" class="blkA"/>
 <text x="336.7" y="211.7" class="lbl">書込回路</text>
 <text x="336.7" y="246.5" class="sml">Q2 Q3 J3</text>
