@@ -42,14 +42,20 @@ D_M2, D_M3 = 2.4, 3.4
 
 # 2節 スライドボリューム SL4515N + つまみ CS-52
 VR = [("VR2", 15.0), ("VR1", 40.0)]
-VR_HOLE_Y = (15.75, 74.25)            # 取付穴 2-M2(本体側はタップ穴)、スパン58.5
+# 取付穴 2-M2(本体側はタップ穴)、スパン56(データシートの上面図。実測も56)。
+# 同じ図の58.5は基板に挿す足の間隔で、パネル実装では使わない(以前これと取り違えていた)
+VR_HOLE_Y = (17.0, 73.0)
 VR_STROKE = 45.0
 VR_LEVER = (1.2, 5.0)                 # レバーの厚み・移動方向の幅(根元。先は4.12)。データシート
-VR_SLOT_CLEAR = (0.4, 1.0)            # スロットの余裕: 幅方向は片側、長さ方向は両端それぞれ
+# スロットの余裕: 幅方向は片側、長さ方向は両端それぞれ。長さ方向は取付穴との間の
+# 細い部分を残すため0.5(穴の中心〜レバーの端は実測約3、計算では3.0)
+VR_SLOT_CLEAR = (0.4, 0.5)
 _vr_c = (VR_HOLE_Y[0] + VR_HOLE_Y[1]) / 2
 _vr_h = (VR_STROKE + VR_LEVER[1]) / 2 + VR_SLOT_CLEAR[1]
 VR_SLOT_Y = (_vr_c - _vr_h, _vr_c + _vr_h)   # レバーが通るスロット
 VR_SLOT_W = VR_LEVER[0] + 2 * VR_SLOT_CLEAR[0]
+VR_SLOT_WEB = round(VR_SLOT_Y[0] - (VR_HOLE_Y[0] + D_M2 / 2), 3)   # 取付穴の縁〜スロットの端
+assert VR_SLOT_WEB >= 1.0, "スロットの端と取付穴の間が細すぎる(ポリスチレンが割れる)"
 VR_BODY_Y = (15.0, 75.0)              # 本体60mm
 VR_SWEEP_Y = (9.5, 80.5)              # つまみの掃引
 VR_SWEEP_W, VR_BODY_W = 11.55, 9.0
@@ -293,13 +299,15 @@ def panel_holes():
         rows.append((f"スライド{name} 取付",
                      f"({cx:g}, {VR_HOLE_Y[0]:g}) ({cx:g}, {VR_HOLE_Y[1]:g})",
                      f"φ{D_M2:g} ×2",
-                     "M2逃げ(VR本体側はM2のタップ穴)。スパン58.5で、y は5mmの倍数でない"))
+                     f"M2逃げ(VR本体側はM2のタップ穴)。スパン{n(VR_HOLE_Y[1] - VR_HOLE_Y[0])}で、"
+                     "y は5mmの倍数でない"))
         rows.append((f"スライド{name} スロット",
                      f"x={cx:g}, y {VR_SLOT_Y[0]:g}〜{VR_SLOT_Y[1]:g}",
                      f"幅 {VR_SLOT_W:g}",
                      f"レバーが通る長穴。長さ {n(VR_SLOT_Y[1] - VR_SLOT_Y[0])} = ストローク{n(VR_STROKE)}"
                      f" + レバー根元{n(VR_LEVER[1])} + 両端{n(VR_SLOT_CLEAR[1])}。"
-                     f"幅 = レバー厚{n(VR_LEVER[0])} + 片側{n(VR_SLOT_CLEAR[0])}"))
+                     f"幅 = レバー厚{n(VR_LEVER[0])} + 片側{n(VR_SLOT_CLEAR[0])}。"
+                     f"**端と取付穴の縁の間は{n(VR_SLOT_WEB)}しかない**ので、割らないよう端は最後に慎重に仕上げる"))
     coords = " ".join(f"({x:g}, {y:g})" for _, x, y in ENC)
     rows.append(("エンコーダ 軸", coords, f"φ{ENC_SHAFT_D:g} ×4",
                  "ブッシング M9×0.75(ねじ山の外径φ9.0)"))
