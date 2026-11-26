@@ -138,13 +138,13 @@
 <rect x="144" y="185.5" width="10" height="255" rx="5" class="slot"/>
 <circle cx="149" cy="173" r="6" class="hole"/>
 <circle cx="149" cy="453" r="6" class="hole"/>
-<text x="149" y="118" class="lbl2">VR2</text>
+<text x="149" y="118" class="lbl2">VR1</text>
 <rect x="245.125" y="135.5" width="57.75" height="355" class="sweep"/>
 <rect x="251.5" y="163" width="45" height="300" class="body"/>
 <rect x="269" y="185.5" width="10" height="255" rx="5" class="slot"/>
 <circle cx="274" cy="173" r="6" class="hole"/>
 <circle cx="274" cy="453" r="6" class="hole"/>
-<text x="274" y="118" class="lbl2">VR1</text>
+<text x="274" y="118" class="lbl2">VR2</text>
 <circle cx="424" cy="263" r="37.5" class="knob"/>
 <circle cx="424" cy="263" r="23.75" class="hole"/>
 <rect x="417" y="226" width="14" height="4" class="lug"/>
