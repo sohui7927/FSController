@@ -237,7 +237,7 @@ USB_MOD_Z = (3.9, 5.7)                # 基板の下面 〜 モジュール基�
 USB_TOP_Z = 8.7                       # 基板の下面 〜 USB-C端子の上面
 USB_MOD_LEN = 25.0                    # モジュール基板の長さ(KiCad の外形。図にしか効かない)
 USB_CONN = (9.0, 7.0)                 # USB-C端子の幅・奥行き(概算。図にしか効かない)
-SPACER = 5.0                          # 床 〜 基板の下面。**未購入。実物を測って直すこと**
+SPACER = 6.0                          # 床 〜 基板の下面。M3両メスのスペーサー6mm(実物)
 FLOOR_T = 1.7                         # 底板厚(実測)
 PCB_T = 1.6
 OPEN_MARGIN = 0.5                     # 開口の片側の逃げ。上下は基板を傾けて差し込むぶん
@@ -1137,7 +1137,7 @@ def usb_opening_svg():
     text(X2(20), Z2(-FLOOR_T / 2) + 4, f"底 {n(FLOOR_T)}", "nl")
     # 右: 各部の高さ
     levels = [
-        (SPACER, 34, f"{n(SPACER)}  基板の下面(スペーサー {n(SPACER)}。未購入)"),
+        (SPACER, 34, f"{n(SPACER)}  基板の下面(スペーサー {n(SPACER)})"),
         (USB_MOD_FZ[0], USB_MOD[3], f"{n(USB_MOD_FZ[0])}  モジュール基板の下面(基板の下面から {n(USB_MOD_Z[0])})"),
         (USB_MOD_FZ[1], USB_MOD[3], f"{n(USB_MOD_FZ[1])}  モジュール基板の上面(同 {n(USB_MOD_Z[1])})"),
         (USB_TOP_FZ, USB_TIP_Y + cl, f"{n(USB_TOP_FZ)}  USB-C端子の上面(同 {n(USB_TOP_Z)})"),
@@ -1151,7 +1151,7 @@ def usb_opening_svg():
         line(X2(-3), Z2(z), X2(0), Z2(z), "ext")
         text(X2(-3.5), Z2(z) + 4, label, "wl", anchor="end")
     text(30, Z2(-FLOOR_T) + 30,
-         f"★ 床からの高さはスペーサー {n(SPACER)} としての値。実寸が違えば、その差をそのまま足す。",
+         f"★ 開口は基板を当てて現物から写した。この値は確かめ用。",
          "note", anchor="start")
 
     # =================== 外から見た図 ===================
