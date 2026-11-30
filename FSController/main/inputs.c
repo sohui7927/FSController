@@ -18,7 +18,9 @@
 // 公称値は分圧比の逆数 (R1+R2)/R2 = (10k+10k)/10k = 2.0。
 // 抵抗の±5%誤差は固定のゲイン誤差なので、実機での1点校正で補正する。
 // 新しい値 = 現在の値 × (テスターでの実測mV) / (ログに出るmV)。詳細は design_document.md 参照。
-#define BATTERY_VOLTAGE_SCALE 2.0f
+// 校正済み(2026-11-30): USB接続中に SYS_SW 4.62V / ログ 4718mV → 2.0 × 4620 / 4718。
+// 分圧比の実測は2.009で、ずれの大半はADC側(約+2.6%)だった(KiCad/bringup_log.md)。
+#define BATTERY_VOLTAGE_SCALE 1.958f
 #define RAW_HISTORY_SIZE 4 // 下のマスクのために2のべき乗であること
 #define RAW_HISTORY_INDEX_MASK (RAW_HISTORY_SIZE-1)
 #define DIAL1_GPIO_A 34// PIN6 IO34
