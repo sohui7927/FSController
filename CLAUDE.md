@@ -56,6 +56,10 @@ Visual Studio 2022 (PlatformToolset v143) で [SimConnect_FSController.sln](SimC
    PC→ESP32方向のWRITEのみ。書き込まれたデータは `sim_data_cb`(`interprete_rev_sim_data` in [display_sim_data.c](FSController/main/display_sim_data.c))に渡り、タグ付きバイナリストリームとしてパースされ、SPI接続の128x48モノクロLCD(ST7565系コントローラ、[lcd_manager.c](FSController/main/lcd_manager.c))に独自ビットマップフォント([font.c](FSController/main/font.c))で描画される。描画は差分更新方式で、パース結果からどの画面レイアウト(周波数/プロペラ・ミクスチャ/トリム/フラップ/AP変数/APモード)を再描画するかを判定し、`draw_loop` タスクへ通知する。
 
 3. その他の標準GATTサービス: Device Information([ble_device_info.c](FSController/main/ble_device_info.c))、Battery([ble_battery.c](FSController/main/ble_battery.c))。
+   Batteryには標準の残量%に加え、独自UUID(`da21bd9d-...`)の電池電圧[mV]があり、
+   [tools/battery_log.py](FSController/tools/battery_log.py) がPCで購読してCSVに記録する。
+   **GATTの構成を変えたら、Windowsでペアリングし直す**(WindowsはペアリングしたときのGATT構成を
+   キャッシュし続け、HID接続中の機器には問い直しもできないため、新しいキャラクタリスティックが見えない)。
 
 ピン配置(LCD, スライドボリューム, ロータリーエンコーダ, ボタン)は各Cファイル冒頭の `#define` コメントと [design_document.md](FSController/design_document.md)(スライドボリュームのADC減衰・分圧設計の日本語メモ)に記載されている。
 

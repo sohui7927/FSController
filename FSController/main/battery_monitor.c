@@ -192,6 +192,8 @@ static void battery_task(void *arg){
             continue;
         }
 
+        set_battery_voltage(mv);// 放電カーブの記録用(tools/battery_log.py)。USB接続中も送る
+
         // 校正手順(design_document.md)がこのログに依存しているので、文言と30秒周期を変えないこと
         if(log_count==0)
             ESP_LOGI(TAG, "battery: %d mV (%u%%)", mv, percent);
