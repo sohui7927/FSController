@@ -55,10 +55,9 @@
          記録し、実測に基づいて調整する。電池だけで動かすのでログは読めないため、
          **BLEで届く電圧を `uv run FSController/tools/battery_log.py <出力.csv>` で記録する**
          (10秒ごと)。記録の最初の値をテスターと比べれば、電池の範囲での校正の確かめにもなる
-   - [ ] **過放電保護の有効化** — 1点校正(済)を電池の範囲で確かめたら
-         `FSController/main/battery_monitor.c` の `BATTERY_PROTECTION_ACTION_ENABLED` を
-         1にする。それまでは読み取り値が信用できず、誤ってシャットダウンすると
-         開発が止まるため0にしてある。有効化の前に以下も確認する:
+   - [ ] **過放電保護の確認** — `FSController/main/battery_monitor.c` の
+         `BATTERY_PROTECTION_ACTION_ENABLED` は、放電カーブを無人で記録するため1にした
+         (1点校正は済み)。**有効のまま残す前に**、3200mVで実際に止まったかと、以下を確認する:
          - `battery_curve` の実測調整後、しきい値(3500/3200mV)が妥当か
          - 送信時のサグが max-of-3 のサンプリングで除去できているか
          - ディープスリープ時の実測電流(1〜4mA想定、エンコーダのプルアップ次第)
