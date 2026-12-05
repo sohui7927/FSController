@@ -89,25 +89,27 @@ static int history_index_ch2 = 0;
 
 static int dial_prev_values[4];
 
-// リチウムポリマー1セルの放電カーブ(暫定値)。電圧の降順に並べること。
-// 実動作時の負荷をかけた状態で電圧の推移を記録し、実測に基づいて調整すること。
+// 電池電圧[mV](負荷時)と残量[%]の対応。電圧の降順に並べること。
+// 実機の放電を記録して決めた(2026-12-03、EEMB 2000mAh、BLE接続・LCD表示で約60mA)。
+// 記録・グラフ・数値の出し方は firmware_design_notes/battery_discharge.md。
+// 0%は過放電保護が止める電圧(battery_monitor.c の BATT_SHUTDOWN_MV)に合わせてある。
 struct battery_curve_point{
     int mv;
     uint8_t percent;
 };
 static const struct battery_curve_point battery_curve[] = {
-    {4200, 100},
-    {4060,  90},
-    {3980,  80},
-    {3920,  70},
-    {3870,  60},
-    {3820,  50},
-    {3790,  40},
-    {3770,  30},
-    {3740,  20},
-    {3680,  10},
-    {3450,   5},
-    {3000,   0},
+    {4133, 100},
+    {4013,  90},
+    {3914,  80},
+    {3818,  70},
+    {3728,  60},
+    {3653,  50},
+    {3612,  40},
+    {3585,  30},
+    {3540,  20},
+    {3463,  10},
+    {3378,   5},// 記録が無く外挿した点
+    {3200,   0},
 };
 
 esp_err_t init_adc(void){
