@@ -53,17 +53,10 @@
    - [ ] **放電カーブの終わり(3430mV以下)を記録する** — `battery_curve` は実測で決めたが、
          記録が3430mVで途切れたので、10%と5%の点は仮定と外挿による
          ([firmware_design_notes/battery_discharge.md](FSController/firmware_design_notes/battery_discharge.md) 3節・7節)。
-         次に電池を使い切るとき `uv run FSController/tools/battery_log.py <出力.csv>` で記録する
-         (**Windows Updateを一時停止しておく**)
-   - [ ] **過放電保護の確認** — `FSController/main/battery_monitor.c` の
-         `BATTERY_PROTECTION_ACTION_ENABLED` は、放電カーブを無人で記録するため1にした。
-         3200mVで実際に止まること(LCDの最終メッセージ)と、しきい値が妥当なことは確認済み
-         (battery_discharge.md 5節)。**有効のまま残す前に**、以下を確認する:
-         - 送信時のサグが max-of-3 のサンプリングで除去できているか
-         - ディープスリープ時の実測電流(1〜4mA想定、エンコーダのプルアップ次第)
-         - **放電カーブの実測はUSBを抜いた電池のみの状態で行うこと**
-           (USB接続中は電池ではなく `SYS_SW` ≒ 4.7V を読むため。
-           ファームウェアはこれを検出して保護を一時停止する実装済み)
+         **満充電からでなくてよい**(手順は同7節)。
+         `uv run FSController/tools/battery_log.py <出力.csv>` で記録する。
+         **USBを抜いた電池のみで**(USB接続中は `SYS_SW` ≒ 4.7V を読むため)、
+         **Windows Updateを一時停止しておく**
    - [ ] **R_PROG(充電電流設定抵抗)の最終値の見直し** — 暫定6.8kΩ(約150mA)。
          PTCヒューズ経由の実測電流・筐体内温度を確認して調整する。
          RV1(GF063P)で5.1k〜15.1kΩ(66〜196mA)の範囲に収まる
