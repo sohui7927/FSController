@@ -50,15 +50,15 @@
    > 規定されていない。Lowだと**ROMブートローダの起動ログが出なくなる**。
    > J4を抜けばIO15が3.3Vに確定する(circuit_design.md の★参照)。
 
-   - [ ] **放電カーブの調整** — `FSController/main/inputs.c` の `battery_curve` は
-         一般的な1S LiPoのカーブに基づく暫定値。実使用の負荷をかけた状態で電圧の推移を
-         記録し、実測に基づいて調整する。電池だけで動かすのでログは読めないため、
-         **BLEで届く電圧を `uv run FSController/tools/battery_log.py <出力.csv>` で記録する**
-         (10秒ごと)。記録の最初の値をテスターと比べれば、電池の範囲での校正の確かめにもなる
+   - [ ] **放電カーブの終わり(3430mV以下)を記録する** — `battery_curve` は実測で決めたが、
+         記録が3430mVで途切れたので、10%と5%の点は仮定と外挿による
+         ([firmware_design_notes/battery_discharge.md](FSController/firmware_design_notes/battery_discharge.md) 3節・7節)。
+         次に電池を使い切るとき `uv run FSController/tools/battery_log.py <出力.csv>` で記録する
+         (**Windows Updateを一時停止しておく**)
    - [ ] **過放電保護の確認** — `FSController/main/battery_monitor.c` の
-         `BATTERY_PROTECTION_ACTION_ENABLED` は、放電カーブを無人で記録するため1にした
-         (1点校正は済み)。**有効のまま残す前に**、3200mVで実際に止まったかと、以下を確認する:
-         - `battery_curve` の実測調整後、しきい値(3500/3200mV)が妥当か
+         `BATTERY_PROTECTION_ACTION_ENABLED` は、放電カーブを無人で記録するため1にした。
+         3200mVで実際に止まること(LCDの最終メッセージ)と、しきい値が妥当なことは確認済み
+         (battery_discharge.md 5節)。**有効のまま残す前に**、以下を確認する:
          - 送信時のサグが max-of-3 のサンプリングで除去できているか
          - ディープスリープ時の実測電流(1〜4mA想定、エンコーダのプルアップ次第)
          - **放電カーブの実測はUSBを抜いた電池のみの状態で行うこと**

@@ -123,6 +123,8 @@ async def main() -> None:
                 except ValueError as e:
                     print(f"warning: {e}", file=sys.stderr)
                     continue
+                if mv == 0:
+                    continue  # 起動直後、ESP32がまだ1回も測っていない(初期値)
                 now = datetime.datetime.now().isoformat(timespec="seconds")
                 elapsed = round(time.monotonic() - t0)
                 w.writerow([now, elapsed, mv])
