@@ -50,13 +50,6 @@
    > 規定されていない。Lowだと**ROMブートローダの起動ログが出なくなる**。
    > J4を抜けばIO15が3.3Vに確定する(circuit_design.md の★参照)。
 
-   - [ ] **放電カーブの終わり(3430mV以下)を記録する** — `battery_curve` は実測で決めたが、
-         記録が3430mVで途切れたので、10%と5%の点は仮定と外挿による
-         ([firmware_design_notes/battery_discharge.md](FSController/firmware_design_notes/battery_discharge.md) 3節・7節)。
-         **満充電からでなくてよい**(手順は同7節)。
-         `uv run FSController/tools/battery_log.py <出力.csv>` で記録する。
-         **USBを抜いた電池のみで**(USB接続中は `SYS_SW` ≒ 4.7V を読むため)、
-         **Windows Updateを一時停止しておく**
    - [ ] **スライドVRの両端にデッドゾーンを付ける** — 端で0と255が出るのは最初だけ。
          `read_slides()` が観測した最小・最大で範囲を広げるので、ノイズの外れ値が端になり、
          以後は端に寄せても届かない(KiCad/bringup_log.md)。範囲の数%を両端で張り付け、

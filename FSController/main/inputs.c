@@ -91,6 +91,7 @@ static int dial_prev_values[4];
 
 // 電池電圧[mV](負荷時)と残量[%]の対応。電圧の降順に並べること。
 // 実機の放電を記録して決めた(2026-12-03、EEMB 2000mAh、BLE接続・LCD表示で約60mA)。
+// 途切れた3430mV以下は、部分充電してから止まるまで記録してつないだ(2026-12-05)。
 // 記録・グラフ・数値の出し方は firmware_design_notes/battery_discharge.md。
 // 0%は過放電保護が止める電圧(battery_monitor.c の BATT_SHUTDOWN_MV)に合わせてある。
 struct battery_curve_point{
@@ -99,16 +100,16 @@ struct battery_curve_point{
 };
 static const struct battery_curve_point battery_curve[] = {
     {4133, 100},
-    {4013,  90},
+    {4011,  90},
     {3914,  80},
-    {3818,  70},
-    {3728,  60},
-    {3653,  50},
+    {3816,  70},
+    {3726,  60},
+    {3651,  50},
     {3612,  40},
     {3585,  30},
-    {3540,  20},
-    {3463,  10},
-    {3378,   5},// 記録が無く外挿した点
+    {3538,  20},
+    {3459,  10},
+    {3408,   5},
     {3200,   0},
 };
 

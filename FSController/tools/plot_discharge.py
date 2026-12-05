@@ -6,12 +6,19 @@
 # ///
 """放電の記録(battery_log.py のCSV)から、グラフと battery_curve の候補を作る。
 
-    uv run plot_discharge.py ../firmware_design_notes/battery_discharge_20261203.csv --total-hours 31.5
+    uv run plot_discharge.py ../firmware_design_notes/battery_discharge_20261203.csv         --tail ../firmware_design_notes/battery_discharge_20261205_tail.csv
+
+負荷はほぼ定電流(ESP32はLDO経由で、電池の電圧によらず同じ電流を引く)なので、
+経過時間の割合をそのまま残量の割合とみなす。
+
+`--tail` は、記録が途中で途切れたときに、残りを別に取った記録。部分充電してから
+保護が止めるまで記録したものを想定している。前後5分の中央値が、本体の記録の
+終わりと同じ電圧になった時刻で、本体の記録の終わりにつなぐ(それより前は捨てる。
+充電直後の電圧が高めに出る区間を含むため)。
 
 `--total-hours` は「満充電から保護が止める電圧(SHUTDOWN_MV)に届くまでの時間」。
-負荷はほぼ定電流(ESP32はLDO経由で、電池の電圧によらず同じ電流を引く)なので、
-経過時間の割合をそのまま残量の割合とみなす。記録が SHUTDOWN_MV まで届いていない
-ときは、この値を外挿で決めて渡す(届かなかった区間は表に「外挿」と出る)。
+記録(つないだ後)が SHUTDOWN_MV まで届いていれば、記録の終わりの時刻を使うので要らない。
+届いていないときは外挿で決めて渡す(届かなかった区間は表に「外挿」と出る)。
 
 CSVと同じ場所に、同じ名前の .svg を書き出し、battery_curve の候補を標準出力に出す。
 """
@@ -49,6 +56,19 @@ def median_at(t, v, center):
     return round(statistics.median(s)) if s else None
 
 
+def splice(t, v, tt, tv):
+    """tail の記録 (tt, tv) を (t, v) の終わりにつなぐ。つないだ時刻と電圧も返す"""
+    join_h = t[-1] - WINDOW_H / 2
+    join_mv = median_at(t, v, join_h)
+    cross = next((c for c in tt if c >= tt[0] + WINDOW_H / 2 and median_at(tt, tv, c) <= join_mv),
+                 None)
+    if cross is None:
+        sys.exit(f"tail never reaches {join_mv} mV (end of the main record)")
+    offset = join_h - cross
+    rest = [(c + offset, vv) for c, vv in zip(tt, tv) if c + offset > t[-1]]
+    return t + [c for c, _ in rest], v + [vv for _, vv in rest], join_h, join_mv
+
+
 def curve(t, v, total_h):
     """[(mv, percent, measured)]。記録の範囲外は mv=None"""
     out = []
@@ -74,7 +94,7 @@ def binned(t, v, width_h):
     return xs, ys
 
 
-def plot(t, v, total_h, pts, out: Path):
+def plot(t, v, total_h, pts, out: Path, join_h=None):
     plt.rcParams.update({
         "font.family": ["Yu Gothic", "Meiryo", "MS Gothic", "sans-serif"],
         "svg.fonttype": "none",  # 文字は文字のまま(小さく、差分も読める)
@@ -83,9 +103,16 @@ def plot(t, v, total_h, pts, out: Path):
     fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(11, 4.2))
 
     xs, ys = binned(t, v, 1 / 60)  # 1分ごとの中央値(10秒値そのままだとSVGが大きい)
-    ax1.plot(xs, ys, color="#2a6fdb", lw=1.4, label="実測(1分ごとの中央値)")
-    ax1.plot([t[-1], total_h], [ys[-1], SHUTDOWN_MV], color="#2a6fdb", lw=1.2, ls=":",
-             label=f"記録なし(終了 {total_h:g}h と仮定)")
+    if join_h is None:
+        ax1.plot(xs, ys, color="#2a6fdb", lw=1.4, label="実測(1分ごとの中央値)")
+    else:
+        head = [(x, y) for x, y in zip(xs, ys) if x <= join_h]
+        tail = [(x, y) for x, y in zip(xs, ys) if x >= join_h]
+        ax1.plot(*zip(*head), color="#2a6fdb", lw=1.4, label="実測(1分ごとの中央値)")
+        ax1.plot(*zip(*tail), color="#0b8a5e", lw=1.4, label="部分充電後の記録をつないだ区間")
+    if t[-1] < total_h:
+        ax1.plot([t[-1], total_h], [ys[-1], SHUTDOWN_MV], color="#2a6fdb", lw=1.2, ls=":",
+                 label=f"記録なし(終了 {total_h:g}h と仮定)")
     for mv, label in ((WARN_MV, "警告 3500mV"), (SHUTDOWN_MV, "停止 3200mV")):
         ax1.axhline(mv, color="#999", lw=0.8, ls="--")
         ax1.text(0.3, mv + 12, label, fontsize=8, color="#666")
@@ -121,13 +148,26 @@ def plot(t, v, total_h, pts, out: Path):
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("csv", type=Path)
-    ap.add_argument("--total-hours", type=float, required=True,
-                    help="満充電から SHUTDOWN_MV までの時間 [h]")
+    ap.add_argument("--tail", type=Path, help="途切れた後を別に取った記録(つなぐ)")
+    ap.add_argument("--total-hours", type=float,
+                    help="満充電から SHUTDOWN_MV までの時間 [h]。記録が届いていなければ必須")
     args = ap.parse_args()
     sys.stdout.reconfigure(encoding="utf-8")  # 候補の行に日本語のコメントが入るため
 
     t, v = load(args.csv)
     print(f"record: {t[-1]:.2f} h, {v[0]} -> {v[-1]} mV, {len(v)} samples")
+    join_h = None
+    if args.tail:
+        t, v, join_h, join_mv = splice(t, v, *load(args.tail))
+        print(f"tail joined at {join_h:.2f} h ({join_mv} mV): "
+              f"now {t[-1]:.2f} h, ends at {v[-1]} mV")
+    if v[-1] <= SHUTDOWN_MV:
+        if args.total_hours is not None:
+            sys.exit("the record reaches SHUTDOWN_MV: do not give --total-hours")
+        args.total_hours = t[-1]
+    elif args.total_hours is None:
+        sys.exit(f"the record ends at {v[-1]} mV, above {SHUTDOWN_MV}: give --total-hours")
+    print(f"full to shutdown: {args.total_hours:.2f} h")
     warn_h = next(tt for tt, vv in zip(t, v) if vv <= WARN_MV)
     print(f"reached {WARN_MV} mV at {warn_h:.2f} h "
           f"({(1 - warn_h / args.total_hours) * 100:.1f} % left, "
@@ -151,7 +191,7 @@ def main() -> None:
     print("};")
 
     out = args.csv.with_suffix(".svg")
-    plot(t, v, args.total_hours, filled, out)
+    plot(t, v, args.total_hours, filled, out, join_h)
     print(f"wrote {out}")
 
 

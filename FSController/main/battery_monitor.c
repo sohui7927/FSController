@@ -43,7 +43,7 @@
 #define LOG_INTERVAL_COUNT (30000/MEASURE_INTERVAL_MS)
 
 // しきい値[mV]。battery_curve[]を直しても保護の動作が変わらないよう、%ではなくmVで判定する。
-// 3500mVは実測で残量約15%、止まるまで約4.5時間(firmware_design_notes/battery_discharge.md)。
+// 3500mVは実測で残量約15%、止まるまで約4.8時間(firmware_design_notes/battery_discharge.md)。
 #define BATT_WARN_MV 3500
 #define BATT_WARN_CLEAR_MV 3600// 100mVのヒステリシス
 #define BATT_SHUTDOWN_MV 3200// design_document.md/TODO.mdの既定値
