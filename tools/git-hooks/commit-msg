@@ -44,6 +44,7 @@ area_of(){
         FSController/enclosure_design.md|FSController/enclosure_design_notes/*|FSController/enclosure_design_figures/*|FSController/enclosure_3d/*) echo enclosure ;;
         KiCad/*)                                      echo kicad ;;
         LTspice/*)                                    echo ltspice ;;
+        SimConnect_FSController/*)                    echo simconnect ;;
         *)                                            echo docs ;;   # 領域を持たない文書
     esac
 }

@@ -120,6 +120,7 @@ LTspiceでの検証結果が回路仕様に影響する場合も、同様に cir
 | `ltspice:` | `LTspice/` 配下 |
 | `firmware:` | `FSController/main/` 配下(コントローラの挙動そのもの) |
 | `firmware_design:` | `FSController/firmware_design_notes/` 配下(検討ドキュメント) |
+| `simconnect:` | `SimConnect_FSController/` 配下(PC側のSimConnectクライアント) |
 | `docs:` | **上のどれにも属さない文書。** `TODO.md`、各 `README.md`、`CLAUDE.md` など |
 
 **`docs:` は受け皿ではない。** 領域を持つファイルを変えたなら、その領域の接頭辞を使う
