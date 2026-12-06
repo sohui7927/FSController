@@ -75,11 +75,15 @@ static adc_cali_handle_t battery_cali_handle = NULL;
 static pcnt_unit_handle_t pcnt_units[4] = {NULL, NULL, NULL, NULL};
 static pcnt_channel_handle_t pcnt_channels[4][2] = {{NULL, NULL}, {NULL, NULL}, {NULL, NULL}, {NULL, NULL}};
 
-// ADCの生の値をスライドの位置に変換するための最小値と最大値。動作中に更新するため、少し値域の内側にmin,maxを設定
-static int raw_min_ch1 = 315;// 0.3V / 3.9V * 2^12
-static int raw_max_ch1 = 2310;// 2.2V / 3.9V * 2^12
-static int raw_min_ch2 = 315;// 0.3V / 3.9V * 2^12
-static int raw_max_ch2 = 2310;// 2.2V / 3.9V * 2^12
+// スライドVRの両端のADC値(移動平均した後)。実機で測った値で決め打ちにしている(2026-12-06)。
+// 2本とも同じ値になる(上下の分圧抵抗を2本で共有していて、端ではワイパーがその接続点に来るため)。
+// 端で止めたときの揺れは±3程度。**基板かESP32を載せ替えたら測り直す。**
+#define SLIDE_RAW_LOW 133
+#define SLIDE_RAW_HIGH 2903
+// 両端のデッドゾーン[ADCのカウント]。この中では0と255に張り付ける。
+// 端での揺れ(±3)を吸収し、残りは温度によるADCのずれ(1%で約30)の分。
+// 50では張り付きが広く感じたので20にした
+#define SLIDE_DEAD_ZONE 20
 
 // 移動平均を計算するために、直前4つのraw値を保存する配列
 static int raw_history_ch1[RAW_HISTORY_SIZE];
@@ -182,8 +186,8 @@ esp_err_t init_adc(void){
     }
 
     for(int i=0;i<RAW_HISTORY_SIZE;++i){// 移動平均の配列の初期値はrawの範囲の中間にする
-        raw_history_ch1[i] = (raw_max_ch1 + raw_min_ch1) / 2;
-        raw_history_ch2[i] = (raw_max_ch2 + raw_min_ch2) / 2;
+        raw_history_ch1[i] = (SLIDE_RAW_LOW + SLIDE_RAW_HIGH) / 2;
+        raw_history_ch2[i] = (SLIDE_RAW_LOW + SLIDE_RAW_HIGH) / 2;
     }
 
     return ESP_OK;
@@ -390,6 +394,17 @@ esp_err_t inputs_deinit(void){
     return ESP_OK;
 }
 
+// 移動平均したADC値を0-255に変換する。両端のデッドゾーンでは0と255に張り付ける
+static uint8_t slide_raw_to_value(int raw){
+    const int lo = SLIDE_RAW_LOW + SLIDE_DEAD_ZONE;
+    const int hi = SLIDE_RAW_HIGH - SLIDE_DEAD_ZONE;
+    if(raw <= lo)
+        return 0;
+    if(raw >= hi)
+        return 255;
+    return (uint8_t)((raw - lo) * 255 / (hi - lo));
+}
+
 esp_err_t read_slides(uint8_t *dst_slide1, uint8_t *dst_slide2){
     if(adc1_handle==NULL){
         ESP_LOGE(TAG, "ADC not initialized");
@@ -424,18 +439,8 @@ esp_err_t read_slides(uint8_t *dst_slide1, uint8_t *dst_slide2){
     }
     int raw1_ave = raw1_sum / RAW_HISTORY_SIZE;
     int raw2_ave = raw2_sum / RAW_HISTORY_SIZE;
-    // min,maxを更新
-    if(raw1_ave < raw_min_ch1)
-        raw_min_ch1 = raw1_ave;
-    else if(raw1_ave > raw_max_ch1)
-        raw_max_ch1 = raw1_ave;
-    if(raw2_ave < raw_min_ch2)
-        raw_min_ch2 = raw2_ave;
-    else if(raw2_ave > raw_max_ch2)
-        raw_max_ch2 = raw2_ave;
-    // 生の値を0-255の範囲に線形変換
-    *dst_slide1 = (raw1_ave - raw_min_ch1) * 255 / (raw_max_ch1 - raw_min_ch1);
-    *dst_slide2 = (raw2_ave - raw_min_ch2) * 255 / (raw_max_ch2 - raw_min_ch2);
+    *dst_slide1 = slide_raw_to_value(raw1_ave);
+    *dst_slide2 = slide_raw_to_value(raw2_ave);
     return ESP_OK;
 }
 
