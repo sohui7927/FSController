@@ -21,6 +21,8 @@
 // 校正済み(2026-11-30): USB接続中に SYS_SW 4.62V / ログ 4718mV → 2.0 × 4620 / 4718。
 // 分圧比の実測は2.009で、ずれの大半はADC側(約+2.6%)だった(KiCad/bringup_log.md)。
 #define BATTERY_VOLTAGE_SCALE 1.958f
+// 20ms周期なので窓は80ms。16も試したが、追従が鈍くなるだけで止めたときのふらつきは消えなかった
+// (ふらつきは下の SLIDE_HYSTERESIS で抑える)
 #define RAW_HISTORY_SIZE 4 // 下のマスクのために2のべき乗であること
 #define RAW_HISTORY_INDEX_MASK (RAW_HISTORY_SIZE-1)
 #define DIAL1_GPIO_A 34// PIN6 IO34
@@ -84,6 +86,15 @@ static pcnt_channel_handle_t pcnt_channels[4][2] = {{NULL, NULL}, {NULL, NULL}, 
 // 端での揺れ(±3)を吸収し、残りは温度によるADCのずれ(1%で約30)の分。
 // 50では張り付きが広く感じたので20にした
 #define SLIDE_DEAD_ZONE 20
+// 出力のヒステリシス[ADCのカウント]。出力の1段は約11カウントで、平均値がちょうど段の境目に
+// 来ると、わずかな揺れでも隣の値と行き来する(移動平均の窓を広げても、揺れが小さくなるだけで
+// 境目では起きる)。そこで値を変えるのは、境目をこの幅だけ越えたときにする。
+// 一度変わった値が戻るには、揺れの幅がこの2倍(16)を超える必要がある。
+// 5ではVR1だけ境目でまだふらついたので8にした(VR1はVR2より揺れが大きい)。
+// 代わりに、出力は動かした向きにこの幅だけ遅れる(1段未満。実機で鈍りは感じない)
+#define SLIDE_HYSTERESIS 8
+static uint8_t slide_value_ch1 = 0;// 前回の出力
+static uint8_t slide_value_ch2 = 0;
 
 // 移動平均を計算するために、直前4つのraw値を保存する配列
 static int raw_history_ch1[RAW_HISTORY_SIZE];
@@ -405,6 +416,20 @@ static uint8_t slide_raw_to_value(int raw){
     return (uint8_t)((raw - lo) * 255 / (hi - lo));
 }
 
+// 前回の出力prevから、ヒステリシスを掛けて次の出力を決める
+static uint8_t slide_update(int raw, uint8_t prev){
+    const uint8_t v = slide_raw_to_value(raw);
+    if(v > prev){
+        const uint8_t v_h = slide_raw_to_value(raw - SLIDE_HYSTERESIS);
+        return v_h > prev ? v_h : prev;
+    }
+    if(v < prev){
+        const uint8_t v_h = slide_raw_to_value(raw + SLIDE_HYSTERESIS);
+        return v_h < prev ? v_h : prev;
+    }
+    return prev;
+}
+
 esp_err_t read_slides(uint8_t *dst_slide1, uint8_t *dst_slide2){
     if(adc1_handle==NULL){
         ESP_LOGE(TAG, "ADC not initialized");
@@ -439,8 +464,10 @@ esp_err_t read_slides(uint8_t *dst_slide1, uint8_t *dst_slide2){
     }
     int raw1_ave = raw1_sum / RAW_HISTORY_SIZE;
     int raw2_ave = raw2_sum / RAW_HISTORY_SIZE;
-    *dst_slide1 = slide_raw_to_value(raw1_ave);
-    *dst_slide2 = slide_raw_to_value(raw2_ave);
+    slide_value_ch1 = slide_update(raw1_ave, slide_value_ch1);
+    slide_value_ch2 = slide_update(raw2_ave, slide_value_ch2);
+    *dst_slide1 = slide_value_ch1;
+    *dst_slide2 = slide_value_ch2;
     return ESP_OK;
 }
 
