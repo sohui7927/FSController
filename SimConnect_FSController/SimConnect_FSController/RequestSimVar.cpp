@@ -13,6 +13,10 @@
 
 #define MAX(a, b) ((a) > (b) ? (a) : (b))
 
+// ★ ワイヤプロトコル: SendDataID、DataNames、Send* の構造体と ModeFlag、ComNavFreqTag は、
+//   ESP32側の FSController/main/display_sim_data.c にも同じものが手書きされている
+//   (共有のヘッダは無い。CLAUDE.md「ワイヤプロトコルの結合」)。**変えたら両方を直すこと。**
+//   MAX_STRUCT_SIZE の後のサイズの検査は、片方だけ変えたときにビルドで気付くためのもの
 #pragma pack(1)//これがないとデータ配置がずれるので注意
 
 enum class SendDataID : uint8_t {COM_NAV_FREQ, PROP_MIX_LEVER_POS, WING_CONST, WING_VAR, AUTO_PILOT_MODE, AUTO_PILOT_VAR};
@@ -83,6 +87,14 @@ struct SendAutoPilotVar{
     uint16_t airspeed;
 };
 #define MAX_STRUCT_SIZE MAX(sizeof(SendComNavFreq), MAX(sizeof(SendPropMixLeverPos), MAX(sizeof(SendWingConst), MAX(sizeof(SendWingVar), MAX(sizeof(SendAutoPilotMode), sizeof(SendAutoPilotVar))))))
+// 上の★。ESP32側の構造体は id を持たないので、あちらの検査の値はこれより1小さい
+#define WIRE_SYNC_MSG "wire format changed: update display_sim_data.c (ESP32 side) too, then this size"
+static_assert(sizeof(SendComNavFreq) == 9, WIRE_SYNC_MSG);
+static_assert(sizeof(SendPropMixLeverPos) == 9, WIRE_SYNC_MSG);
+static_assert(sizeof(SendWingConst) == 26, WIRE_SYNC_MSG);
+static_assert(sizeof(SendWingVar) == 22, WIRE_SYNC_MSG);
+static_assert(sizeof(SendAutoPilotMode) == 3, WIRE_SYNC_MSG);
+static_assert(sizeof(SendAutoPilotVar) == 16, WIRE_SYNC_MSG);
 
 
 namespace ComNavFreqTag {

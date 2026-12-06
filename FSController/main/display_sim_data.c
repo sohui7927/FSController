@@ -1,5 +1,6 @@
 #include "display_sim_data.h"
 
+#include <assert.h>
 #include <esp_log.h>
 #include <stdio.h>
 #include <stdbool.h>
@@ -21,6 +22,10 @@
 #define MAIN_AREA_WIDTH 83
 #define AP_TEXT_AREA_X_OFFSET (MAIN_AREA_WIDTH+3)
 
+// ★ ワイヤプロトコル: ここから AutoPilotVar までの enum と構造体は、PC側の
+//   SimConnect_FSController/SimConnect_FSController/RequestSimVar.cpp にも同じものが手書きされている
+//   (共有のヘッダは無い。CLAUDE.md「ワイヤプロトコルの結合」)。**変えたら両方を直すこと。**
+//   AutoPilotVar の後のサイズの検査は、片方だけ変えたときにビルドで気付くためのもの
 #pragma pack(1)
 
 enum SendDataID{
@@ -103,6 +108,14 @@ struct AutoPilotVar{
     uint8_t nav_selected;
     uint16_t airspeed;
 };
+// 上の★。PC側の構造体は先頭に id を持つので、あちらの検査の値はこれより1大きい
+#define WIRE_SYNC_MSG "wire format changed: update RequestSimVar.cpp (PC side) too, then this size"
+static_assert(sizeof(struct ComNavFreq)==8, WIRE_SYNC_MSG);
+static_assert(sizeof(struct PropMixLeverPos)==8, WIRE_SYNC_MSG);
+static_assert(sizeof(struct WingConst)==25, WIRE_SYNC_MSG);
+static_assert(sizeof(struct WingVar)==21, WIRE_SYNC_MSG);
+static_assert(sizeof(struct AutoPilotMode)==2, WIRE_SYNC_MSG);
+static_assert(sizeof(struct AutoPilotVar)==15, WIRE_SYNC_MSG);
 
 struct FreqPair{
     uint32_t active;
