@@ -761,18 +761,23 @@ esp_err_t draw_trim(uint8_t *frame_buf, uint8_t layout_param_tag){
         ESP_LOGE(TAG, "Unknown LayoutParamTag(%d) in draw_trim", layout_param_tag);
         return ESP_FAIL;
     }
-    snprintf(str, sizeof(str), "%5.2f", degree);
-    if(str[2]!='.'){
+    // 大きい数字は小数点を除いて4文字分の幅しかない。-9.99〜99.99は小数2桁("-5.31")、
+    // それに収まらない-99.9〜-10.0と100.0〜999.9は小数1桁("-12.3")で描く。
+    // エレベータートリムは機体によって-10度を下回る(C172で確認)
+    if(snprintf(str, sizeof(str), "%5.2f", degree)!=5 && snprintf(str, sizeof(str), "%5.1f", degree)!=5){
         ESP_LOGE(TAG, "Unexpected degree str. degree:%f, str:%s", degree, str);
         return ESP_FAIL;
     }
-    str[2] = '\0';
-    print_to_buf_16_32(str, 2, frame_buf+8, frame_buf+(LCD_WIDTH+8), frame_buf+(LCD_WIDTH*2+8), frame_buf+(LCD_WIDTH*3+8));
-    clear_frame_buf(frame_buf, 40, 43, 0, 3);
-    frame_buf[LCD_WIDTH*3+40] = 0x00;
-    frame_buf[LCD_WIDTH*3+41] = 0xe0;// ドット描画
-    frame_buf[LCD_WIDTH*3+42] = 0x00;
-    print_to_buf_16_32(str+3, 2, frame_buf+43, frame_buf+(LCD_WIDTH+43), frame_buf+(LCD_WIDTH*2+43), frame_buf+(LCD_WIDTH*3+43));
+    char *dot = strchr(str, '.');
+    const int int_len = dot - str;// 2か3
+    const int dot_x = 8 + 16*int_len;
+    *dot = '\0';
+    print_to_buf_16_32(str, int_len, frame_buf+8, frame_buf+(LCD_WIDTH+8), frame_buf+(LCD_WIDTH*2+8), frame_buf+(LCD_WIDTH*3+8));
+    clear_frame_buf(frame_buf, dot_x, dot_x+3, 0, 3);
+    frame_buf[LCD_WIDTH*3+dot_x] = 0x00;
+    frame_buf[LCD_WIDTH*3+dot_x+1] = 0xe0;// ドット描画
+    frame_buf[LCD_WIDTH*3+dot_x+2] = 0x00;
+    print_to_buf_16_32(dot+1, 4-int_len, frame_buf+(dot_x+3), frame_buf+(LCD_WIDTH+dot_x+3), frame_buf+(LCD_WIDTH*2+dot_x+3), frame_buf+(LCD_WIDTH*3+dot_x+3));
     *(uint64_t*)(frame_buf+75) = 0x001c1c6363631c1c;// draw °   little endian
     clear_frame_buf(frame_buf, 75, 83, 1, 4);
 
