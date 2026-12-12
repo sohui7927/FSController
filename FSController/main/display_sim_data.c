@@ -761,9 +761,7 @@ esp_err_t draw_trim(uint8_t *frame_buf, uint8_t layout_param_tag){
         ESP_LOGE(TAG, "Unknown LayoutParamTag(%d) in draw_trim", layout_param_tag);
         return ESP_FAIL;
     }
-    // 大きい数字は小数点を除いて4文字分の幅しかない。-9.99〜99.99は小数2桁("-5.31")、
-    // それに収まらない-99.9〜-10.0と100.0〜999.9は小数1桁("-12.3")で描く。
-    // エレベータートリムは機体によって-10度を下回る(C172で確認)
+    // 数字は4文字分。小数2桁で収まらなければ小数1桁("-12.3")で描く
     if(snprintf(str, sizeof(str), "%5.2f", degree)!=5 && snprintf(str, sizeof(str), "%5.1f", degree)!=5){
         ESP_LOGE(TAG, "Unexpected degree str. degree:%f, str:%s", degree, str);
         return ESP_FAIL;
