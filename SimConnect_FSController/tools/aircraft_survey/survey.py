@@ -328,8 +328,8 @@ def cmd_summarize(_args):
             s = summarize_aircraft(d, s['info'], s['air_setup'])
             write_result(s)
         rows.append(s)
-    lines = ['| 機体 | 種別 | フラップ段数 | エレベータートリム範囲 | 地上: フラップ角の変化/秒 | 空中: フラップ角の変化/秒 | 空中: エレベータートリムの変化/秒 |',
-             '|---|---|---|---|---|---|---|']
+    lines = ['| 機体 | 種別 | フラップ段数 | エレベータートリム範囲 | 地上: フラップ角の変化/秒 | 空中: AP | 空中: フラップ角の変化/秒 | 空中: エレベータートリムの変化/秒 |',
+             '|---|---|---|---|---|---|---|---|']
     for s in rows:
         i = s['info']
         # 定数は記録の最初(start)に1回だけ届く
@@ -340,14 +340,21 @@ def cmd_summarize(_args):
             if idle is None:
                 return '-'  # その場面を記録していない
             g = idle.get('wing_var')
-            if not g or not g['vars'].get(var):
-                return '0'  # 一度も届かなかった = 変化しなかった
+            if not g or not g['vars'].get(var) or g['vars'][var]['changes'] == 0:
+                return '0'  # 届かなかった、または届いても変わらなかった
             return '%.1f' % (g['vars'][var]['changes'] / max(g['seconds'], 1))
+
+        def air_ap():
+            # 空中に置いたときのAP(FLIGHT_CRUISE で入ることがある)。トリムが動く理由になる
+            a = s.get('air', {})
+            m = (a.get('start', {}).get('ap_mode') or a.get('idle', {}).get('ap_mode') or {}).get('vars', {})
+            on = [k.replace('AUTOPILOT ', '') for k, v in m.items() if v and v['max']]
+            return ', '.join(on) if on else '切'
         rng = '%s〜%s' % (wc.get('ELEVATOR TRIM MIN', {}).get('min'), wc.get('ELEVATOR TRIM MAX', {}).get('max')) if wc else '-'
         nflaps = wc.get('FLAPS NUM HANDLE POSITIONS', {}).get('max', '-') if wc else '-'
-        lines.append('| %s | %s | %s | %s | %s | %s | %s |' % (
+        lines.append('| %s | %s | %s | %s | %s | %s | %s | %s |' % (
             i['TITLE'], i['CATEGORY'], nflaps, rng,
-            rate('ground', 'TRAILING EDGE FLAPS LEFT ANGLE'), rate('air', 'TRAILING EDGE FLAPS LEFT ANGLE'),
+            rate('ground', 'TRAILING EDGE FLAPS LEFT ANGLE'), air_ap(), rate('air', 'TRAILING EDGE FLAPS LEFT ANGLE'),
             rate('air', 'ELEVATOR TRIM POSITION')))
     path = os.path.join(RESULTS, 'README.md')
     with open(path, 'w', encoding='utf-8', newline='\r\n') as f:
