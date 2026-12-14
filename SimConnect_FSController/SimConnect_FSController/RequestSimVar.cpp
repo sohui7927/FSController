@@ -3,6 +3,7 @@
 #include <windows.h>
 #include <stdio.h>
 #include <string>
+#include <cstring>
 #include <cassert>
 
 #include "SimConnect.h"
@@ -188,7 +189,25 @@ struct DispatchProcContext {
 
 int     quit = 0;
 HANDLE  hSimConnect = NULL;
-bool is_ap_on = false;
+
+// トリム操作のKey Event。APはこれを通さずにトリムを動かすので、パイロットの操作だけを拾える
+enum TrimAxis { TRIM_AILERON, TRIM_ELEVATOR, TRIM_RUDDER, NUM_TRIM_AXIS };
+static const struct { const char* name; TrimAxis axis; } trim_events[] = {
+    {"AILERON_TRIM_LEFT", TRIM_AILERON}, {"AILERON_TRIM_RIGHT", TRIM_AILERON},
+    {"AILERON_TRIM_SET", TRIM_AILERON}, {"AILERON_TRIM_SET_EX1", TRIM_AILERON},
+    {"ELEV_TRIM_UP", TRIM_ELEVATOR}, {"ELEV_TRIM_DN", TRIM_ELEVATOR},
+    {"ELEVATOR_TRIM_SET", TRIM_ELEVATOR}, {"AXIS_ELEV_TRIM_SET", TRIM_ELEVATOR},
+    {"RUDDER_TRIM_LEFT", TRIM_RUDDER}, {"RUDDER_TRIM_RIGHT", TRIM_RUDDER},
+    {"RUDDER_TRIM_SET", TRIM_RUDDER}, {"RUDDER_TRIM_SET_EX1", TRIM_RUDDER},
+};
+static const DWORD GROUP_TRIM_OP = 0;
+static const ULONGLONG TRIM_OP_WINDOW_MS = 1000;// 操作からこの時間内のトリムの変化だけを送る
+static ULONGLONG trim_op_tick[NUM_TRIM_AXIS];// 軸ごとに、最後に操作のKey Eventが来た時刻
+
+static void on_trim_event(DWORD group, DWORD event) {
+    if (group == GROUP_TRIM_OP && event < sizeof(trim_events) / sizeof(trim_events[0]))
+        trim_op_tick[trim_events[event].axis] = GetTickCount64();
+}
 
 void CALLBACK MyDispatchProcRD(SIMCONNECT_RECV* pData, DWORD cbData, void* pContext) {
     HRESULT hr;
@@ -254,35 +273,32 @@ void CALLBACK MyDispatchProcRD(SIMCONNECT_RECV* pData, DWORD cbData, void* pCont
 
         case REQUEST_WING_VAR:
         {
-            static WingVar lastWingVarData = { 0 };
+            static WingVar lastWingVarData = { 0 };// 最後に送った値
+            static bool is_first = true;// 最初の1回はトリムも今の値を送る
             if(pObjData->dwDefineCount * 8 < sizeof(WingVar))
                 break;
             WingVar* wingVarData = (WingVar*)&pObjData->dwData;
+            // トリムは操作の直後だけ今の値にし、それ以外は前に送った値のままにする(APの動かすトリムで画面を奪わない)
+            WingVar next = *wingVarData;
+            ULONGLONG now = GetTickCount64();
+            if (!is_first && now - trim_op_tick[TRIM_AILERON] > TRIM_OP_WINDOW_MS)
+                next.aileron_trim_deg = lastWingVarData.aileron_trim_deg;
+            if (!is_first && now - trim_op_tick[TRIM_ELEVATOR] > TRIM_OP_WINDOW_MS)
+                next.elevator_trim_deg = lastWingVarData.elevator_trim_deg;
+            if (!is_first && now - trim_op_tick[TRIM_RUDDER] > TRIM_OP_WINDOW_MS)
+                next.rudder_trim_deg = lastWingVarData.rudder_trim_deg;
+            if (!is_first && memcmp(&next, &lastWingVarData, sizeof(WingVar)) == 0)
+                break;
+            is_first = false;
+            lastWingVarData = next;
             SendWingVar* sdata = (SendWingVar*)pcon->send_data_buf;
             sdata->id = SendDataID::WING_VAR;
-            sdata->flaps_index = (uint8_t)wingVarData->flaps_index;
-            sdata->flaps_trailing_edge_left_angle = (float)wingVarData->flaps_trailing_edge_left_angle;
-            sdata->spoilers_pos_ratio = (float)wingVarData->spoilers_pos_ratio;
-            if (is_ap_on) {//APオンのときはflap, spoilerの変化のみ見る
-                // flap, spoilerが同じときは送らない
-                if (lastWingVarData.flaps_trailing_edge_left_angle == wingVarData->flaps_trailing_edge_left_angle && lastWingVarData.spoilers_pos_ratio == wingVarData->spoilers_pos_ratio) {
-                    //printf("ignore trim while AP enable");
-                    break; // ignore if AP operates trims
-                }
-                // flap, spoilerが変わった時は、flap, spoilerの値のみ変わった値を送る
-                sdata->aileron_trim_deg = (float)lastWingVarData.aileron_trim_deg;
-                sdata->elevator_trim_deg = (float)lastWingVarData.elevator_trim_deg;
-                sdata->rudder_trim_deg = (float)lastWingVarData.rudder_trim_deg;
-                lastWingVarData.flaps_index = wingVarData->flaps_index;
-                lastWingVarData.flaps_trailing_edge_left_angle = wingVarData->flaps_trailing_edge_left_angle;
-                lastWingVarData.spoilers_pos_ratio = wingVarData->spoilers_pos_ratio;
-            } else {
-                // APオフのときは全ての値を送る
-                sdata->aileron_trim_deg = (float)wingVarData->aileron_trim_deg;
-                sdata->elevator_trim_deg = (float)wingVarData->elevator_trim_deg;
-                sdata->rudder_trim_deg = (float)wingVarData->rudder_trim_deg;
-                lastWingVarData = *wingVarData;
-            }
+            sdata->flaps_index = (uint8_t)next.flaps_index;
+            sdata->flaps_trailing_edge_left_angle = (float)next.flaps_trailing_edge_left_angle;
+            sdata->spoilers_pos_ratio = (float)next.spoilers_pos_ratio;
+            sdata->aileron_trim_deg = (float)next.aileron_trim_deg;
+            sdata->elevator_trim_deg = (float)next.elevator_trim_deg;
+            sdata->rudder_trim_deg = (float)next.rudder_trim_deg;
             pcon->send_data_buf += sizeof(SendWingVar);
             pcon->buf_size -= sizeof(SendWingVar);
             printf("FlapIndex:%u FlapAngle:%.1f SpoilerPos:%.3f AileronTrim:%.1f ElevatorTrim:%.1f RudderTrim:%.1f\n", wingVarData->flaps_index, wingVarData->flaps_trailing_edge_left_angle, wingVarData->spoilers_pos_ratio, wingVarData->aileron_trim_deg, wingVarData->elevator_trim_deg, wingVarData->rudder_trim_deg);
@@ -311,7 +327,6 @@ void CALLBACK MyDispatchProcRD(SIMCONNECT_RECV* pData, DWORD cbData, void* pCont
                 + apmodeData->glideslope_hold * SendAutoPilotMode::glideslope_hold;
             pcon->send_data_buf += sizeof(SendAutoPilotMode);
             pcon->buf_size -= sizeof(SendAutoPilotMode);
-            is_ap_on = sdata->mode_flag != 0;
             printf("AP %s %s %s %s %s %s %s %s %s %s %s %s %s\n", apmodeData->master ? "master" : "", apmodeData->alt_mode ? "alt" : "", apmodeData->vs_mode ? "vs" : "", apmodeData->bank_mode ? "bank" : "", apmodeData->heading_mode ? "hdg" : "", apmodeData->nav_mode ? "nav" : "", apmodeData->flc_mode ? "flc" : "", apmodeData->pitch_mode ? "pitch" : "", apmodeData->rpm_mode ? "rpm" : "", apmodeData->airspeed_mode ? "spd" : "", apmodeData->approach_mode ? "apr" : "", apmodeData->backcourse_mode ? "back" : "", apmodeData->glideslope_hold ? "gs" : "");
             break;
         }
@@ -338,6 +353,20 @@ void CALLBACK MyDispatchProcRD(SIMCONNECT_RECV* pData, DWORD cbData, void* pCont
             printf("Unexpected SIMCONNECT_RECV_ID_SIMOBJECT_DATA: %d\n", pObjData->dwRequestID);
             break;
         }
+        break;
+    }
+
+    case SIMCONNECT_RECV_ID_EVENT:
+    {
+        SIMCONNECT_RECV_EVENT* evt = (SIMCONNECT_RECV_EVENT*)pData;
+        on_trim_event(evt->uGroupID, evt->uEventID);
+        break;
+    }
+
+    case SIMCONNECT_RECV_ID_EVENT_EX1:
+    {
+        SIMCONNECT_RECV_EVENT_EX1* evt = (SIMCONNECT_RECV_EVENT_EX1*)pData;
+        on_trim_event(evt->uGroupID, evt->uEventID);
         break;
     }
 
@@ -421,6 +450,15 @@ void data_request(std::function<void(uint8_t*, uint8_t*)> sim_var_change_cb) {
         assert(S_OK == SimConnect_AddToDataDefinition(hSimConnect, DEFINITION_AUTO_PILOT_VAR, "AUTOPILOT NAV SELECTED", "number", SIMCONNECT_DATATYPE_INT32));
         assert(S_OK == SimConnect_AddToDataDefinition(hSimConnect, DEFINITION_AUTO_PILOT_VAR, "AUTOPILOT AIRSPEED HOLD VAR", "knots", SIMCONNECT_DATATYPE_INT32));
         assert(S_OK == SimConnect_RequestDataOnSimObject(hSimConnect, REQUEST_AUTO_PILOT_VAR, DEFINITION_AUTO_PILOT_VAR, SIMCONNECT_OBJECT_ID_USER, SIMCONNECT_PERIOD_SIM_FRAME, SIMCONNECT_DATA_REQUEST_FLAG_CHANGED));
+
+        // assertで包まない(Releaseで呼び出しごと消えるため)
+        for (DWORD i = 0; i < sizeof(trim_events) / sizeof(trim_events[0]); ++i) {
+            if (FAILED(SimConnect_MapClientEventToSimEvent(hSimConnect, i, trim_events[i].name))
+                || FAILED(SimConnect_AddClientEventToNotificationGroup(hSimConnect, GROUP_TRIM_OP, i, FALSE)))
+                printf("fail to watch %s\n", trim_events[i].name);
+        }
+        if (FAILED(SimConnect_SetNotificationGroupPriority(hSimConnect, GROUP_TRIM_OP, SIMCONNECT_GROUP_PRIORITY_HIGHEST)))
+            printf("fail to set the priority of trim events\n");
 
         printf("Launch a flight.\n");
         uint8_t buf[512];//Characteristicへの書き込み最大サイズは524 Bytes

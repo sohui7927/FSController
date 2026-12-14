@@ -18,7 +18,7 @@ RECV_ID = {
     0: 'NULL', 1: 'EXCEPTION', 2: 'OPEN', 3: 'QUIT', 4: 'EVENT',
     5: 'EVENT_OBJECT_ADDREMOVE', 6: 'EVENT_FILENAME', 7: 'EVENT_FRAME',
     8: 'SIMOBJECT_DATA', 9: 'SIMOBJECT_DATA_BYTYPE', 15: 'SYSTEM_STATE',
-    38: 'ENUMERATE_SIMOBJECT_AND_LIVERY_LIST',
+    27: 'EVENT_EX1', 38: 'ENUMERATE_SIMOBJECT_AND_LIVERY_LIST',
 }
 
 DT_INT32, DT_INT64, DT_FLOAT32, DT_FLOAT64 = 1, 2, 3, 4
@@ -27,6 +27,7 @@ DT_SIZE = {DT_INT32: 4, DT_INT64: 8, DT_FLOAT32: 4, DT_FLOAT64: 8, DT_STRING256:
 DT_FMT = {DT_INT32: '<i', DT_INT64: '<q', DT_FLOAT32: '<f', DT_FLOAT64: '<d'}
 
 PERIOD_NEVER, PERIOD_ONCE, PERIOD_SIM_FRAME, PERIOD_SECOND = 0, 1, 3, 4
+GROUP_PRIORITY_HIGHEST = 1
 FLAG_CHANGED = 1
 OBJECT_ID_USER = 0
 SIMOBJECT_TYPE_USER = 0
@@ -61,6 +62,9 @@ class SimConnect:
         d.SimConnect_FlightSave.argtypes = [W.HANDLE, C.c_char_p, C.c_char_p, C.c_char_p, W.DWORD]
         d.SimConnect_FlightLoad.argtypes = [W.HANDLE, C.c_char_p]
         d.SimConnect_ClearDataDefinition.argtypes = [W.HANDLE, W.DWORD]
+        d.SimConnect_AddClientEventToNotificationGroup.argtypes = [W.HANDLE, W.DWORD, W.DWORD, W.BOOL]
+        d.SimConnect_SetNotificationGroupPriority.argtypes = [W.HANDLE, W.DWORD, W.DWORD]
+        d.SimConnect_GetLastSentPacketID.argtypes = [W.HANDLE, C.POINTER(W.DWORD)]
 
     def close(self):
         self.dll.SimConnect_Close(self.h)
@@ -105,6 +109,17 @@ class SimConnect:
         # GroupID に最高優先度を渡し、GROUPID_IS_PRIORITY(0x10) で優先度として解釈させる
         self._check(self.dll.SimConnect_TransmitClientEvent(
             self.h, OBJECT_ID_USER, event_id, data & 0xffffffff, 1, 0x10), 'TransmitClientEvent')
+
+    def observe(self, group_id, event_id):
+        """マップ済みのイベントが(誰が出したものでも)起きたら EVENT で届くようにする。横取りはしない。"""
+        self._check(self.dll.SimConnect_AddClientEventToNotificationGroup(self.h, group_id, event_id, False), 'AddToGroup')
+        self._check(self.dll.SimConnect_SetNotificationGroupPriority(self.h, group_id, GROUP_PRIORITY_HIGHEST), 'GroupPriority')
+
+    def last_packet_id(self):
+        """直前に送った要求の番号。EXCEPTION の send_id と突き合わせて、どの要求が失敗したかを知る。"""
+        n = W.DWORD()
+        self._check(self.dll.SimConnect_GetLastSentPacketID(self.h, C.byref(n)), 'GetLastSentPacketID')
+        return n.value
 
     def subscribe(self, event_id, name):
         self._check(self.dll.SimConnect_SubscribeToSystemEvent(self.h, event_id, name.encode()), 'Subscribe ' + name)
@@ -168,6 +183,9 @@ class SimConnect:
             d['group'], d['event'], d['data'] = struct.unpack_from('<IIi', raw, 12)
             if kind == 'EVENT_FILENAME':
                 d['file'] = _cstr(raw[24:24 + 260], 'mbcs')
+        elif kind == 'EVENT_EX1':
+            d['group'], d['event'] = struct.unpack_from('<II', raw, 12)
+            d['data'] = list(struct.unpack_from('<5i', raw, 20))
         elif kind in ('SIMOBJECT_DATA', 'SIMOBJECT_DATA_BYTYPE'):
             req, obj, define, _flags, _entry, _outof, _count = struct.unpack_from('<7I', raw, 12)
             d.update(req=req, obj=obj, define=define)

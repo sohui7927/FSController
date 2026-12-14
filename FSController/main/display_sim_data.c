@@ -5,6 +5,7 @@
 #include <stdio.h>
 #include <stdbool.h>
 #include <string.h>
+#include <math.h>
 #include <freertos/FreeRTOS.h>
 #include <freertos/semphr.h>
 
@@ -163,6 +164,8 @@ struct WingConst wing_const;
 struct WingVar wing_var;
 struct AutoPilotMode auto_pilot_mode;
 struct AutoPilotVar auto_pilot_var;
+#define FLAP_ANGLE_SWITCH_DEG 0.1f// フラップ画面へ切り替える角度の変化幅(表示の1桁)
+static float flap_angle_on_switch;// 最後にフラップ画面へ切り替えたときの角度
 
 TaskHandle_t draw_task_handle;
 spi_device_handle_t spi;
@@ -353,8 +356,11 @@ void interprete_rev_sim_data(uint8_t *buf, uint16_t length){
                 layout_param = (struct LayoutParam){.screen_layout=LAYOUT_TRIM, .param={LAYOUT_PARAM_ELEVATOR, 0, 0}};
             else if(wing_var.rudder_trim_deg != ((struct WingVar*)buf)->rudder_trim_deg)
                 layout_param = (struct LayoutParam){.screen_layout=LAYOUT_TRIM, .param={LAYOUT_PARAM_RUDDER, 0, 0}};
-            else if(wing_var.flaps_trailing_edge_left_angle != ((struct WingVar*)buf)->flaps_trailing_edge_left_angle)
+            else if(wing_var.flaps_index != ((struct WingVar*)buf)->flaps_index
+                    || fabsf(((struct WingVar*)buf)->flaps_trailing_edge_left_angle - flap_angle_on_switch) >= FLAP_ANGLE_SWITCH_DEG){
                 layout_param = (struct LayoutParam){.screen_layout=LAYOUT_FLAP, .param={0xFF, 0, 0}};
+                flap_angle_on_switch = ((struct WingVar*)buf)->flaps_trailing_edge_left_angle;
+            }
             else if(wing_var.spoilers_pos_ratio != ((struct WingVar*)buf)->spoilers_pos_ratio)
                 layout_param = (struct LayoutParam){.screen_layout=LAYOUT_PROP_MIX, .param={LAYOUT_PARAM_SPOILER, 0, 0}};
             wing_var = *(struct WingVar*)buf;
