@@ -74,6 +74,14 @@ TRIM_EVENTS = {  # 名前 -> (イベントID, Key Event名)。値はどれも ±
     'rudder': (104, 'RUDDER_TRIM_SET_EX1'),
 }
 
+# パイロットがトリムを操作したときに出るKey Event。APやフライバイワイヤが動かすときにも出るかを見る。
+# MSFSに無い名前は EXCEPTION になり、記録の unknown_events に残る
+GROUP_WATCH = 200
+WATCH_EVENTS = ['ELEV_TRIM_UP', 'ELEV_TRIM_DN', 'ELEVATOR_TRIM_SET', 'AXIS_ELEV_TRIM_SET',
+                'AILERON_TRIM_LEFT', 'AILERON_TRIM_RIGHT', 'AILERON_TRIM_SET', 'AILERON_TRIM_SET_EX1',
+                'RUDDER_TRIM_LEFT', 'RUDDER_TRIM_RIGHT', 'RUDDER_TRIM_SET', 'RUDDER_TRIM_SET_EX1']
+WATCH_IDS = {}  # イベントID -> 名前。map_events が埋める
+
 GROUND_IDLE_S = 30
 AIR_IDLE_S = 60
 STEP_S = 3.0
@@ -124,6 +132,9 @@ class Recorder:
             for k, d in self.sc.poll():
                 if k == 'SIMOBJECT_DATA' and d['define'] in GROUPS:
                     self._write({'t': self._t(), 'phase': self.phase, 'def': GROUPS[d['define']][0], 'v': d['values']})
+                elif k in ('EVENT', 'EVENT_EX1') and d['group'] == GROUP_WATCH:
+                    self._write({'t': self._t(), 'phase': self.phase, 'event': WATCH_IDS.get(d['event'], d['event']),
+                                 'data': d['data']})
                 elif k == 'EXCEPTION':
                     self._write({'t': self._t(), 'phase': self.phase, 'exception': d})
             time.sleep(0.005)
@@ -140,6 +151,20 @@ def map_events(sc):
     sc.map_event(EV_FLAPS_DECR, 'FLAPS_DECR')
     for eid, name in TRIM_EVENTS.values():
         sc.map_event(eid, name)
+    sent = {name: eid for eid, name in TRIM_EVENTS.values()}  # 同じ名前を2つのIDにマップしない
+    packets = {}
+    for i, name in enumerate(WATCH_EVENTS):
+        eid = sent.get(name, 300 + i)
+        if name not in sent:
+            sc.map_event(eid, name)
+            packets[sc.last_packet_id()] = name
+        sc.observe(GROUP_WATCH, eid)
+        WATCH_IDS[eid] = name
+    got, _ = sc.wait(lambda k, d: False, 1.0)
+    unknown = [packets[d['send_id']] for k, d in got if k == 'EXCEPTION' and d['send_id'] in packets]
+    if unknown:
+        log('unknown events: %s' % unknown)
+    return unknown
 
 
 def record_ground(sc, path, flaps_positions):
@@ -171,7 +196,7 @@ def record_air(sc, path):
     r.stop()
 
 
-def record_aircraft(sc, base, title):
+def record_aircraft(sc, base, title, unknown_events=()):
     d = os.path.join(OUT, slug(title))
     os.makedirs(d, exist_ok=True)
     if DEF_INFO not in sc.defs:
@@ -198,6 +223,7 @@ def record_aircraft(sc, base, title):
     pause(sc)  # 次の読み込みまでに墜落しないように
 
     summary = summarize_aircraft(d, info, air_setup={'altitude_ft': round(alt), 'speed_kt': round(speed)})
+    summary['unknown_events'] = list(unknown_events)
     write_result(summary)
     return summary
 
@@ -246,14 +272,14 @@ def summarize_log(path):
         o = json.loads(line)
         if o.get('mark'):
             marks.append((o['t'], o['phase']))
-        elif 'def' in o:
+        elif 'def' in o or 'event' in o:
             rows.append(o)
     spans = {p: (t, marks[i + 1][0] if i + 1 < len(marks) else t) for i, (t, p) in enumerate(marks)}
     out = {}
     for phase in [p for _, p in marks if p not in ('end',)]:
         out[phase] = {}
         for _gid, (g, vars_) in GROUPS.items():
-            rs = [r for r in rows if r['phase'] == phase and r['def'] == g]
+            rs = [r for r in rows if r['phase'] == phase and r.get('def') == g]
             if not rs:
                 continue
             out[phase][g] = {
@@ -261,6 +287,12 @@ def summarize_log(path):
                 'seconds': round(spans[phase][1] - spans[phase][0], 1),
                 'vars': {v: _stats(rs, v) for v, _u, _dt in vars_},
             }
+        ev = {}
+        for r in rows:
+            if r['phase'] == phase and 'event' in r:
+                ev[r['event']] = ev.get(r['event'], 0) + 1
+        if ev:
+            out[phase]['trim_events'] = ev  # 起きた回数。0回のイベントは載せない
     return out
 
 
@@ -288,7 +320,7 @@ def cmd_list(_args):
 def cmd_record(args):
     os.makedirs(OUT, exist_ok=True)
     with SimConnect() as sc:
-        map_events(sc)
+        unknown = map_events(sc)
         base_path = os.path.join(OUT, 'base')
         if not args.reuse_base or not os.path.exists(base_path + '.FLT'):
             sc.flight_save(base_path)  # 今の(地上の)フライトを、全機体の出発点にする
@@ -298,7 +330,7 @@ def cmd_record(args):
         failed = []
         for title in args.titles:
             try:
-                record_aircraft(sc, base, title)
+                record_aircraft(sc, base, title, unknown)
             except Exception as e:  # 1機の失敗で全体を止めない
                 log('[%s] FAILED: %s' % (title, e))
                 failed.append(title)
@@ -325,11 +357,11 @@ def cmd_summarize(_args):
         s = json.load(open(os.path.join(RESULTS, fn), encoding='utf-8'))
         d = os.path.join(OUT, fn[:-5])
         if os.path.isdir(d):  # 生ログが手元にあれば、要約を作り直す(要約の形を変えたとき用)
-            s = summarize_aircraft(d, s['info'], s['air_setup'])
+            s = dict(s, **summarize_aircraft(d, s['info'], s['air_setup']))
             write_result(s)
         rows.append(s)
-    lines = ['| 機体 | 種別 | フラップ段数 | エレベータートリム範囲 | 地上: フラップ角の変化/秒 | 空中: AP | 空中: フラップ角の変化/秒 | 空中: エレベータートリムの変化/秒 |',
-             '|---|---|---|---|---|---|---|---|']
+    lines = ['| 機体 | 種別 | フラップ段数 | エレベータートリム範囲 | 地上: フラップ角の変化/秒 | 空中: AP | 空中: フラップ角の変化/秒 | 空中: エレベータートリムの変化/秒 | 空中: トリム操作のKey Event |',
+             '|---|---|---|---|---|---|---|---|---|']
     for s in rows:
         i = s['info']
         # 定数は記録の最初(start)に1回だけ届く
@@ -350,12 +382,19 @@ def cmd_summarize(_args):
             m = (a.get('start', {}).get('ap_mode') or a.get('idle', {}).get('ap_mode') or {}).get('vars', {})
             on = [k.replace('AUTOPILOT ', '') for k, v in m.items() if v and v['max']]
             return ', '.join(on) if on else '切'
+
+        def air_events():
+            a = s.get('air')
+            if a is None or 'unknown_events' not in s:
+                return '-'  # イベントを見ていなかった頃の記録
+            ev = a.get('idle', {}).get('trim_events', {})
+            return ', '.join('%s %d' % kv for kv in ev.items()) if ev else '0'
         rng = '%s〜%s' % (wc.get('ELEVATOR TRIM MIN', {}).get('min'), wc.get('ELEVATOR TRIM MAX', {}).get('max')) if wc else '-'
         nflaps = wc.get('FLAPS NUM HANDLE POSITIONS', {}).get('max', '-') if wc else '-'
-        lines.append('| %s | %s | %s | %s | %s | %s | %s | %s |' % (
+        lines.append('| %s | %s | %s | %s | %s | %s | %s | %s | %s |' % (
             i['TITLE'], i['CATEGORY'], nflaps, rng,
             rate('ground', 'TRAILING EDGE FLAPS LEFT ANGLE'), air_ap(), rate('air', 'TRAILING EDGE FLAPS LEFT ANGLE'),
-            rate('air', 'ELEVATOR TRIM POSITION')))
+            rate('air', 'ELEVATOR TRIM POSITION'), air_events()))
     path = os.path.join(RESULTS, 'README.md')
     with open(path, 'w', encoding='utf-8', newline='\r\n') as f:
         f.write('# 機体ごとの記録の一覧\n\n`survey.py summarize` が生成する。手で編集しない。\n'

@@ -32,6 +32,8 @@ uv run --no-project python survey.py summarize
 | 空中 | 地上から3000ft、`DESIGN SPEED VC` の速度に置き、何も触らない60秒 |
 
 SimVarは毎フレーム、値が変わったグループだけ届く(クライアントと同じ `SIM_FRAME` + `CHANGED`)。
+あわせて、トリム操作のKey Event(`ELEV_TRIM_UP` 等。`survey.py` の `WATCH_EVENTS`)が
+起きた回数を記録する。誰が出したものでも届くので、APやフライバイワイヤが出しているかが分かる。
 
 | 置き場所 | 中身 | 追跡 |
 |---|---|---|
