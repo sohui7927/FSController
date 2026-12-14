@@ -79,5 +79,9 @@ PC側クライアントが送るSimVarを機体ごとに記録し、表示仕様
   (A320neo、King Air、CJ4はAPが入っていた)。APはKey Eventを通さずにトリムを動かしている。
 - 地上でツール自身が送った `ELEVATOR_TRIM_SET` などは、送った4回ずつがすべて届いた
   (受け取る側が動いていることの確認)。
-- **未確認:** パイロットがコントローラーでトリムを操作したときにKey Eventが出るか。
-  また今回のA320neoはAPのMASTERも入っていたので、APを切った手動操縦での自動トリムは記録していない。
+- **コントローラーで操作すると、Key Eventは出る**(C172、ユーザーのコントローラーで確認)。
+  90秒の間にトリムの値が452回変わり、そのすべてで直前0.1秒以内にKey Eventが来ていた。
+  出たのは `ELEV_TRIM_UP` / `DN`、`AILERON_TRIM_LEFT` / `RIGHT`、`RUDDER_TRIM_LEFT` / `RIGHT`。
+  `ELEV_TRIM_UP` / `DN` には `ELEVATOR_TRIM_SET` が続いて出る。
+- **未確認:** 今回のA320neoはAPのMASTERも入っていたので、APを切った手動操縦での自動トリムは
+  記録していない。ただ、Key Eventで見分ける方式はAPの状態に左右されない。
