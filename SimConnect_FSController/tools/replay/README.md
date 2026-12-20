@@ -19,7 +19,7 @@ recordings/*.jsonl.gz → fake_simconnect.cpp → RequestSimVar.cpp → lcd.c(lc
 - ファームウェアが `ESP_LOGE` を出さないこと(描けない値が無いこと)。
 - クライアントのDebugとReleaseで、結果が同じこと。
 
-分かっている例外は、`replay.py` の `KNOWN_IDLE_CHANGES` と `KNOWN_ERRORS` に回数で書いてある。
+分かっている例外は、`replay.py` の `KNOWN_IDLE_CHANGES` に回数で書いてある。
 
 ## 本物と違うところ
 

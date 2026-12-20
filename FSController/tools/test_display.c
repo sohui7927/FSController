@@ -149,8 +149,16 @@ static void test_freq(void){
     snap("nav");
     send_freq(COM_NAV_FREQ_TAG1_ADF, 0, COM_NAV_FREQ_TAG3_ACTIVE, 0x03535000);
     check_text("ADF label", 8, 0, 4, "A");
-    check_text("ADF active", 12, 8, 0, "353");
+    send_freq(COM_NAV_FREQ_TAG1_ADF, 0, COM_NAV_FREQ_TAG3_STANBY, 0x17999000);
+    check_text("ADF active", 12, 8, 0, " 353");
+    check_text("ADF active", 12, 59, 0, "5 ");
+    check_text("ADF standby above 1000kHz", 12, 8, 3, "1799");
+    check_text("ADF standby above 1000kHz", 12, 59, 3, "9 ");
     snap("adf");
+    send_freq(COM_NAV_FREQ_TAG1_COM, 0, COM_NAV_FREQ_TAG3_ACTIVE, 0x01181250);
+    check_text("COM after ADF", 12, 8, 0, "118");
+    check_text("COM after ADF", 12, 47, 0, "125");
+    check_int("COM after ADF: decimal point", emu_pixel(45, 21) && emu_pixel(45, 22) && !emu_pixel(45, 20), true);
 }
 
 static void test_prop_mix(void){

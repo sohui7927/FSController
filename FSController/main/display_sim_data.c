@@ -612,34 +612,31 @@ void draw_ap_mode(uint8_t *frame_buf){
     draw_ap_row3(frame_buf);
 }
 
-esp_err_t draw_freq_active_stanby(uint8_t *frame_buf, uint32_t bcd32_active, uint32_t bcd32_stanby){
+// 周波数を1つ、page_startから3ページに描く。小数点の位置は整数部の桁数(3か4)で決まる
+static esp_err_t draw_freq_value(uint8_t *frame_buf, int page_start, uint32_t bcd32, int whole_digits){
     char str[10];
+    const int x = 8+12*whole_digits;// 小数点の左端
+    const int row1 = LCD_WIDTH*page_start, row2 = row1+LCD_WIDTH, row3 = row2+LCD_WIDTH;// 各ページの先頭
     esp_err_t ret = ESP_OK;
-    bcd32_to_strs(bcd32_active, str, str+5);
-    str[8] = '\0';
-    if(str[0]!='0'){
-        ESP_LOGE(TAG, "Cannot display active frequency: %s.%s", str, str+5);
+    bcd32_to_strs(bcd32, str, str+5);
+    if(whole_digits==4){// ADFは100Hz刻みなので、小数は1桁
+        if(str[0]=='0')
+            str[0] = ' ';
+        str[6] = ' ';
+    }else if(str[0]!='0'){
+        ESP_LOGE(TAG, "Cannot display frequency: %s.%s", str, str+5);
         ret = ESP_FAIL;
     }
-    print_to_buf_12_24(str+1, 3, frame_buf+8, frame_buf+(LCD_WIDTH+8), frame_buf+(LCD_WIDTH*2+8));
-    print_to_buf_12_24(str+5, 3, frame_buf+47, frame_buf+(LCD_WIDTH+47), frame_buf+(LCD_WIDTH*2+47));
-    clear_frame_buf(frame_buf, 44, 47, 0, 2);
-    frame_buf[LCD_WIDTH*2+44]=0x00;
-    frame_buf[LCD_WIDTH*2+45]=0x60;// ドット描画
-    frame_buf[LCD_WIDTH*2+46]=0x00;
-    bcd32_to_strs(bcd32_stanby, str, str+5);
-    str[8] = '\0';
-    if(str[0]!='0'){
-        ESP_LOGE(TAG, "Cannot display stanby frequency: %s.%s", str, str+5);
-        ret = ESP_FAIL;
-    }
-    print_to_buf_12_24(str+1, 3, frame_buf+(LCD_WIDTH*3+8), frame_buf+(LCD_WIDTH*4+8), frame_buf+(LCD_WIDTH*5+8));
-    print_to_buf_12_24(str+5, 3, frame_buf+(LCD_WIDTH*3+47), frame_buf+(LCD_WIDTH*4+47), frame_buf+(LCD_WIDTH*5+47));
-    clear_frame_buf(frame_buf, 44, 47, 3, 5);
-    frame_buf[LCD_WIDTH*5+44]=0x00;
-    frame_buf[LCD_WIDTH*5+45]=0x60;// ドット描画
-    frame_buf[LCD_WIDTH*5+46]=0x00;
+    print_to_buf_12_24(str+4-whole_digits, whole_digits, frame_buf+(row1+8), frame_buf+(row2+8), frame_buf+(row3+8));
+    print_to_buf_12_24(str+5, 6-whole_digits, frame_buf+(row1+x+3), frame_buf+(row2+x+3), frame_buf+(row3+x+3));
+    clear_frame_buf(frame_buf, x, x+3, page_start, page_start+3);
+    frame_buf[row3+x+1]=0x60;// ドット描画
     return ret;
+}
+esp_err_t draw_freq_active_stanby(uint8_t *frame_buf, uint32_t bcd32_active, uint32_t bcd32_stanby, int whole_digits){
+    esp_err_t ret_active = draw_freq_value(frame_buf, 0, bcd32_active, whole_digits);
+    esp_err_t ret_stanby = draw_freq_value(frame_buf, 3, bcd32_stanby, whole_digits);
+    return ret_active!=ESP_OK ? ret_active : ret_stanby;
 }
 esp_err_t draw_freq(uint8_t *frame_buf, struct LayoutFreqParam layout_freq_param){
     char index_str[2];
@@ -650,19 +647,19 @@ esp_err_t draw_freq(uint8_t *frame_buf, struct LayoutFreqParam layout_freq_param
         print_to_buf_8_16("C", 1, frame_buf, frame_buf+LCD_WIDTH);
         print_to_buf_8_16(index_str, 1, frame_buf+LCD_WIDTH*2, frame_buf+LCD_WIDTH*3);
         clear_frame_buf(frame_buf, 0, 8, 4, PAGE_NUM);
-        draw_freq_active_stanby(frame_buf, com[layout_freq_param.index].active, com[layout_freq_param.index].stanby);
+        draw_freq_active_stanby(frame_buf, com[layout_freq_param.index].active, com[layout_freq_param.index].stanby, 3);
         break;
     case COM_NAV_FREQ_TAG1_NAV:
         print_to_buf_8_16("N", 1, frame_buf+(LCD_WIDTH*2), frame_buf+(LCD_WIDTH*3));
         print_to_buf_8_16(index_str, 1, frame_buf+(LCD_WIDTH*4), frame_buf+(LCD_WIDTH*5));
         clear_frame_buf(frame_buf, 0, 8, 0, 2);
-        draw_freq_active_stanby(frame_buf, nav[layout_freq_param.index].active, nav[layout_freq_param.index].stanby);
+        draw_freq_active_stanby(frame_buf, nav[layout_freq_param.index].active, nav[layout_freq_param.index].stanby, 3);
         break;
     case COM_NAV_FREQ_TAG1_ADF:
         print_to_buf_8_16("A", 1, frame_buf+(LCD_WIDTH*4), frame_buf+(LCD_WIDTH*5));
         print_to_buf_8_16(index_str, 1, frame_buf, frame_buf+LCD_WIDTH);
         clear_frame_buf(frame_buf, 0, 8, 2, 4);
-        draw_freq_active_stanby(frame_buf, adf[layout_freq_param.index].active, adf[layout_freq_param.index].stanby);
+        draw_freq_active_stanby(frame_buf, adf[layout_freq_param.index].active, adf[layout_freq_param.index].stanby, 4);
         break;
     default:
         ESP_LOGE(TAG, "Unknown ComNavFreqTag1(%d) in draw_freq", layout_freq_param.tag1);
