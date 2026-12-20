@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """FSController ファームウェアのホストテストをビルドして実行する。
 
-実機もESP-IDFも要らない。ハードウェアに依存しないロジック(いまはencoder_bank.cの
-パルス生成)だけを、ホストのCコンパイラで直接ビルドして走らせる。
+実機もESP-IDFも要らない。ダイヤルのパルス生成(encoder_bank.c)と、LCDの画面
+(display_sim_data.c。lcd_emu.h で動かす)を、ホストのCコンパイラで直接ビルドして走らせる。
 ESP-IDFのヘッダは host_stub/ の最小限のスタブで置き換える。
 
 使い方:  python FSController/tools/run_host_tests.py

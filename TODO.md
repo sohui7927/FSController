@@ -64,15 +64,18 @@ C172では、シムデータがLCDに出ることを一通り確認した(2026-1
 **記録はClaudeがSimConnect経由で自動で取る**(PythonからSDKの `SimConnect.dll` を ctypes で呼ぶ)。
 MSFSの起動とフリーフライトに入るまでは人が行い、記録中はMSFSに触らない。
 
-1. **LCDエミュレータ**(MSFS不要)。`display_sim_data.c` と `font.c` をホストのgccで
-   ビルドし、フレームバッファをPNGに書き出す。`run_host_tests.py` の延長。
-2. **全機体の記録と一覧表。** 機体ごとに次を取り、一覧表はスクリプトで生成する。
+1. **全機体の記録と一覧表。** 機体ごとに次を取り、一覧表はスクリプトで生成する。
    - 定数(フラップ段数、トリムの最小・最大、AP・ADF・プロペラの有無、エンジンの種類など)
    - 何も触らない30秒間に各SimVarが「変化あり」で届く回数(地上と飛行中)
    - フラップ・トリムを端から端まで動かしたときの推移(落ち着くまでの時間、刻み)
-3. **PC側の詰め込み処理をSimConnectから切り離す。** 記録したSimVarの時系列 →
-   `RequestSimVar.cpp` の詰め込み → ESP32側のパースと描画 → PNG、をホストでつなぐ。
-   Releaseビルドが何もしない件(前節)もここで直す。
-4. **記録を見て、機体ごとの分岐や表示仕様の見直しが要るかを決める。**
+2. **記録を再生して、PC側からLCDまでをホストでつなぐ。** 記録したSimVarの時系列 →
+   `RequestSimVar.cpp` → LCDエミュレータ(`FSController/tools/lcd_emu.h`)→ PNG。
+   - `SimConnect.h` は本物を使い、関数の中身だけを偽物にする。`GetTickCount64` と
+     `WaitForSingleObject` も差し替え、記録の時刻に合わせて進める。処理は分割しない
+     (データ定義の登録と受信ループもテストに入るように)。
+   - g++で通すため、`RequestSimVar.hpp` に `<cstdint>` を足し、`static enum` の `static` を取る。
+   - 周波数は記録ではMHzなので、クライアントが受け取るBCD32に直す。
+   - Releaseビルドが何もしない件(前節)もここで直し、`NDEBUG` 付きでもテストする。
+3. **記録を見て、機体ごとの分岐や表示仕様の見直しが要るかを決める。**
 
 検討の経緯は `FSController/firmware_design_notes/` に書く。
