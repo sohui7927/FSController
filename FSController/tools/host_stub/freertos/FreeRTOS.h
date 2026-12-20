@@ -8,7 +8,7 @@ typedef int BaseType_t;
 typedef uint8_t StackType_t;
 typedef struct { int dummy; } StaticTask_t;
 typedef void *TaskHandle_t;
-typedef enum { eNoAction, eSetValueWithOverwrite } eNotifyAction;
+typedef enum { eNoAction, eSetBits } eNotifyAction;
 
 #define pdFALSE 0
 #define pdTRUE 1

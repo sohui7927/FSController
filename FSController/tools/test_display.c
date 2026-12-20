@@ -324,6 +324,17 @@ static void test_message(void){
     send_prop_mix(10, 10);
     check_int("sticky message ignores sim data", memcmp(before, emu_lcd, sizeof(before)), 0);
     display_restore(1000);
+
+    // シムデータの転送中に要求が来ても、描かずに済ませないこと
+    send_prop_mix(20, 20);
+    wing.spoilers_pos_ratio = 25;
+    put(SEND_DATA_ID_WING_VAR, &wing, sizeof(wing));
+    write_packet();
+    emu_advance(0);// 転送の途中で止める
+    display_show_message("BATTERY LOW", NULL, NULL, true, 1000);
+    check_text("message requested during a transfer", 8, 16, 0, "BATTERY LOW");
+    display_restore(1000);
+    check_text("the screen comes back", 8, 0, 4, "SPO");
 }
 
 int main(int argc, char **argv){

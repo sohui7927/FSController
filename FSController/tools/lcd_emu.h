@@ -5,7 +5,7 @@
  * 「LCDへ転送された内容」が入るので、描いたのに転送し忘れた場合も分かる。
  *
  * 時間は emu_advance() で進めた分だけ進む。draw_task は実物と同じく30ms周期で、
- * その間に来た通知は最後の1つに上書きされる。
+ * その間に来た通知は1回の描画にまとめられる。
  *
  * ★ .c を直接includeするので、1つのテストからだけincludeすること。
  */
@@ -62,6 +62,7 @@ static TickType_t emu_now;
 static void *emu_main_fiber, *emu_task_fiber;
 static void (*emu_task_func)(void*);
 static bool emu_task_waiting;// 通知待ちか(falseなら時間待ち)
+static bool emu_in_task;// draw_taskを実行中か
 static TickType_t emu_task_wake;// 時間待ちが終わる時刻
 static bool emu_notified;
 static uint32_t emu_notify_value;
@@ -74,8 +75,11 @@ static void __stdcall emu_fiber_entry(void *param){
 static void emu_advance(uint32_t ms){
     const TickType_t end = emu_now + ms;
     while(true){
-        while(emu_task_waiting ? emu_notified : emu_now>=emu_task_wake)
+        while(emu_task_waiting ? emu_notified : emu_now>=emu_task_wake){
+            emu_in_task = true;
             SwitchToFiber(emu_task_fiber);
+            emu_in_task = false;
+        }
         if(emu_now==end)
             return;
         ++emu_now;
@@ -106,8 +110,8 @@ TaskHandle_t xTaskCreateStatic(void (*func)(void*), const char *name, uint32_t s
 }
 
 BaseType_t xTaskGenericNotify(TaskHandle_t task, int index, uint32_t value, eNotifyAction action, uint32_t *prev){
-    if(action==eSetValueWithOverwrite)
-        emu_notify_value = value;
+    if(action==eSetBits)
+        emu_notify_value |= value;
     emu_notified = true;
     return pdPASS;
 }
@@ -154,6 +158,11 @@ spi_device_handle_t lcd_init(void){
 }
 
 esp_err_t wait_trans_complete(spi_device_handle_t spi){
+    if(emu_in_task && emu_queue_count>0){// 転送に1msかかるとし、その間に他のタスクが動けるようにする
+        emu_task_waiting = false;
+        emu_task_wake = emu_now + 1;
+        SwitchToFiber(emu_main_fiber);
+    }
     for(int i=0;i<emu_queue_count;++i)
         memcpy(&emu_lcd[emu_queue[i].page][emu_queue[i].x], emu_queue[i].buf, emu_queue[i].size);
     emu_queue_count = 0;

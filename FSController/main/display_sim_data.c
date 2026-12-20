@@ -124,12 +124,12 @@ struct FreqPair{
 };
 
 enum ScreenLayout{
-    LAYOUT_NO_CHANGE,// 通知値を読んだあとのクリア(0)と一致させるため、先頭に置く
     LAYOUT_FREQ,
     LAYOUT_PROP_MIX,
     LAYOUT_TRIM,
     LAYOUT_FLAP,
     LAYOUT_AP_VAR,
+    LAYOUT_NO_CHANGE=0xFF,
 };
 struct LayoutFreqParam{
     uint8_t tag1;
@@ -170,7 +170,6 @@ TaskHandle_t draw_task_handle;
 spi_device_handle_t spi;
 
 // ---- 全画面メッセージ / バッテリー警告表示 ----------------------------------
-// 通知値はメイン領域のレイアウト専用なので、表示要求は下のフラグで渡し、draw_loopがswitchより前に見る。
 #define MSG_LINE_MAX 16// 8x16フォントで128px = 16文字
 // AP表示領域3行目の文字割り当て。幅42pxに8x16フォントで5文字入る。
 //   1～3文字目 電池警告、無ければ推力のAPモード(SPD / RPM)
@@ -180,12 +179,7 @@ spi_device_handle_t spi;
 // 詳細は firmware_design_notes/display_layout.md
 #define ALERT_TEXT_MAX 3
 #define BANK_DIGIT_X (AP_TEXT_AREA_X_OFFSET+8*4)// 5文字目の左端。8x16フォントなので1文字8px
-enum MsgRequest{
-    MSG_REQ_NONE = 0,
-    MSG_REQ_SHOW,   // msg_linesを全画面表示する
-    MSG_REQ_RESTORE,// 直前のシムデータ画面(frame_buf)へ戻す
-};
-static volatile uint8_t msg_request = MSG_REQ_NONE;
+static volatile bool msg_visible = false;// DRAW_FULLで描くもの。trueならmsg_lines、falseならシムデータ画面(frame_buf)
 // trueのあいだシムデータによる再描画要求を捨てて表示を保持する(シャットダウン時に使う)
 static volatile bool msg_sticky = false;
 static char msg_lines[3][MSG_LINE_MAX+1];
@@ -196,24 +190,30 @@ static StaticSemaphore_t msg_done_sem_buf;
 static char alert_text[ALERT_TEXT_MAX+1] = {0};
 // AP表示領域3行目の5文字目に常時出すバンク番号。1桁に収まらない場合は'?'。
 static char bank_digit = '1';
-static volatile bool ap_area_dirty = false;// AP領域の描き直しが要るか。値を変えた後に立てる
 
-// draw_taskへ再描画を要求する。
-// 通知をメールボックスとして使っており、メイン領域のレイアウトは最新の1つだけが描かれる。
-// LAYOUT_NO_CHANGEなら起こすだけで、保留中のレイアウトは上書きしない。
-// https://www.freertos.org/Documentation/02-Kernel/02-Kernel-features/03-Direct-to-task-notifications/05-As-mailbox
+// draw_taskへの通知値。描く範囲だけをビットで渡し、描く内容は変数に置く
+enum DrawArea{
+    DRAW_MAIN = 1<<0,// メイン領域をmain_layoutで描く
+    DRAW_AP = 1<<1,// AP領域
+    DRAW_FULL = 1<<2,// 全画面
+};
+static struct LayoutParam main_layout;// 最後に変わった値のレイアウト
+
+// draw_taskへ再描画を要求する。描く内容の変数を書き換えた後に呼ぶこと。
+// ビットを足すだけなので、保留中の別の範囲の要求は消えない。
+// https://www.freertos.org/Documentation/02-Kernel/02-Kernel-features/03-Direct-to-task-notifications/04-As-event-group
 //
 // 呼び出し元はいずれもタスクコンテキストなので、ISR版(xTaskGenericNotifyFromISR)は使わない。
 // この関数の呼び出し元の1つ interprete_rev_sim_data はNimBLEホストタスクから
 // 同期的に呼ばれる(ble_sim_data.cのGATTアクセスハンドラ経由)。
-static void notify_draw_task(struct LayoutParam param){
-    const eNotifyAction action = param.screen_layout==LAYOUT_NO_CHANGE ? eNoAction : eSetValueWithOverwrite;
-    xTaskGenericNotify(draw_task_handle, 0, *(uint32_t*)&param, action, NULL);
+static void notify_draw_task(uint32_t areas){
+    xTaskGenericNotify(draw_task_handle, 0, areas, eSetBits, NULL);
 }
 
 void interprete_rev_sim_data(uint8_t *buf, uint16_t length){
     uint8_t id;
     unsigned int update_flag=0;
+    uint32_t areas=0;// enum DrawArea
     struct LayoutParam layout_param={.screen_layout=LAYOUT_NO_CHANGE, .param={0xFF, 0, 0}};
     printf("interprete_rev_sim_data\n");
     while(length>0){
@@ -375,7 +375,7 @@ void interprete_rev_sim_data(uint8_t *buf, uint16_t length){
                 return;
             }
             auto_pilot_mode = *(struct AutoPilotMode*)buf;
-            ap_area_dirty = true;
+            areas |= DRAW_AP;
             buf += sizeof(struct AutoPilotMode);
             length -= sizeof(struct AutoPilotMode);
             printf("AP mode: %04x\n", auto_pilot_mode.mode_flag);
@@ -406,7 +406,12 @@ void interprete_rev_sim_data(uint8_t *buf, uint16_t length){
         }
     }
     printf("screen layout:%d\n", layout_param.screen_layout);
-    notify_draw_task(layout_param);
+    if(layout_param.screen_layout!=LAYOUT_NO_CHANGE){
+        main_layout = layout_param;
+        areas |= DRAW_MAIN;
+    }
+    if(areas!=0)
+        notify_draw_task(areas);
 }
 
 /**
@@ -884,7 +889,7 @@ esp_err_t draw_ap_var(uint8_t *frame_buf, uint8_t layout_param_tag){
 }
 
 void draw_loop(void *xParam){
-    struct LayoutParam param;
+    uint32_t areas;// enum DrawArea
     TickType_t xLastWakeTime;
     static uint8_t frame_buf[LCD_WIDTH*PAGE_NUM] = {0};
     // 全画面メッセージ用。frame_buf(シムデータ画面)を壊さないため別バッファに描く。
@@ -894,80 +899,58 @@ void draw_loop(void *xParam){
     for(int i=0;i<PAGE_NUM;++i)
         frame_buf[(AP_TEXT_AREA_X_OFFSET-2)+i*LCD_WIDTH] = 0xFF;
     while(true){
-        if(xTaskGenericNotifyWait(0, 0, UINT32_MAX, (uint32_t*)&param, portMAX_DELAY)==pdFAIL)
+        if(xTaskGenericNotifyWait(0, 0, UINT32_MAX, &areas, portMAX_DELAY)==pdFAIL)
             continue;
         xLastWakeTime = xTaskGetTickCount();
-        const bool ap_redraw = ap_area_dirty;
-        if(ap_redraw){// メッセージ表示中でもframe_bufには描いておき、復帰時の全画面転送で出す
-            ap_area_dirty = false;// 描く前に下ろす(描いている間の変更を次で拾う)
+        const struct LayoutParam layout = main_layout;
+        if(areas & DRAW_AP)// メッセージ表示中でもframe_bufには描いておき、復帰時の全画面転送で出す
             draw_ap_mode(frame_buf);// 3行目(警告とバンク番号)もこの中で描かれる
-        }
 
         // メッセージ要求はシムデータの描画より優先して処理する。
         // 同時に来たシムデータの1回分は描かれないが、次の更新で描き直されるので対策していない。
-        if(msg_request==MSG_REQ_SHOW){
-            render_message(msg_buf);
-            ret=enque_trans_full(msg_buf);
+        if(areas & DRAW_FULL){
+            if(msg_visible)
+                render_message(msg_buf);
+            ret=enque_trans_full(msg_visible ? msg_buf : frame_buf);
             if(ret){
-                ESP_LOGE(TAG, "Fail to enque trans(message):%d", ret);
-            }
-        }else if(msg_request==MSG_REQ_RESTORE){
-            ret=enque_trans_full(frame_buf);
-            if(ret){
-                ESP_LOGE(TAG, "Fail to enque trans(restore):%d", ret);
+                ESP_LOGE(TAG, "Fail to enque trans(full):%d", ret);
             }
         }else if(msg_sticky){
             // シャットダウン時の最終表示を保持するため、シムデータの描画要求は捨てる
         }else{
-            printf("Get notify in draw_loop:%d, %d\n", param.screen_layout, param.param[0]);
+            printf("Get notify in draw_loop:%lx, %d, %d\n", areas, layout.screen_layout, layout.param[0]);
             //Drawing process
-            if(ap_redraw){
+            if(areas & DRAW_AP){
                 ret=enque_trans_ap_text_area(frame_buf);
                 if(ret){
                     ESP_LOGE(TAG, "Fail to enque trans:%d", ret);
                 }
             }
-            switch(param.screen_layout){
-            case LAYOUT_FREQ:
-                draw_freq(frame_buf, *(struct LayoutFreqParam*)param.param);
+            if(areas & DRAW_MAIN){
+                switch(layout.screen_layout){
+                case LAYOUT_FREQ:
+                    draw_freq(frame_buf, *(struct LayoutFreqParam*)layout.param);
+                    break;
+                case LAYOUT_PROP_MIX:
+                    draw_prop_mix(frame_buf, layout.param[0]);
+                    break;
+                case LAYOUT_TRIM:
+                    draw_trim(frame_buf, layout.param[0]);
+                    break;
+                case LAYOUT_FLAP:
+                    draw_flap(frame_buf);
+                    break;
+                case LAYOUT_AP_VAR:
+                    draw_ap_var(frame_buf, layout.param[0]);
+                    break;
+                default:
+                    ESP_LOGE(TAG, "Unknown screen layout(%d) in draw_loop", layout.screen_layout);
+                    break;
+                }
                 ret=enque_trans_main_area(frame_buf);
                 if(ret){
                     ESP_LOGE(TAG, "Fail to enque trans:%d", ret);
                 }
-                break;
-            case LAYOUT_PROP_MIX:
-                draw_prop_mix(frame_buf, param.param[0]);
-                ret=enque_trans_main_area(frame_buf);
-                if(ret){
-                    ESP_LOGE(TAG, "Fail to enque trans:%d", ret);
-                }
-                break;
-            case LAYOUT_TRIM:
-                draw_trim(frame_buf, param.param[0]);
-                ret=enque_trans_main_area(frame_buf);
-                if(ret){
-                    ESP_LOGE(TAG, "Fail to enque trans:%d", ret);
-                }
-                break;
-            case LAYOUT_FLAP:
-                draw_flap(frame_buf);
-                ret=enque_trans_main_area(frame_buf);
-                if(ret){
-                    ESP_LOGE(TAG, "Fail to enque trans:%d", ret);
-                }
-                break;
-            case LAYOUT_AP_VAR:
-                draw_ap_var(frame_buf, param.param[0]);
-                ret=enque_trans_main_area(frame_buf);
-                if(ret){
-                    ESP_LOGE(TAG, "Fail to enque trans:%d", ret);
-                }
-                break;
-            case LAYOUT_NO_CHANGE:
-                break;
-            default:
-                ESP_LOGE(TAG, "Unknown screen layout(%d) in draw_loop", param.screen_layout);
-                break;
             }
         }
         // 転送完了待ちと待機は共通。キューが空なら wait_trans_complete は何もしないので、
@@ -976,10 +959,8 @@ void draw_loop(void *xParam){
         if(ret){
             ESP_LOGE(TAG, "Fail to wait trans:%d", ret);
         }
-        if(msg_request!=MSG_REQ_NONE){// 転送が完了してから呼び出し元を起こす
-            msg_request = MSG_REQ_NONE;
+        if(areas & DRAW_FULL)// 転送が完了してから呼び出し元を起こす
             xSemaphoreGive(msg_done_sem);
-        }
         xTaskDelayUntil(&xLastWakeTime, pdMS_TO_TICKS(30));//33.333 FPS
     }
 }
@@ -990,17 +971,16 @@ void draw_loop(void *xParam){
 // 待たずに眠ると転送がキューに残ったままになり、画面が途中までしか描かれない、
 // あるいは何も出ないまま眠ることになり、この機能の目的を果たせない。
 // 警告表示でも、5秒の表示時間を実際に表示された時点から数えられる利点がある。
-static esp_err_t request_and_wait(uint8_t request, uint32_t timeout_ms){
+static esp_err_t request_and_wait(bool show_message, uint32_t timeout_ms){
     if(draw_task_handle==NULL || msg_done_sem==NULL){
         ESP_LOGE(TAG, "display is not initialized");
         return ESP_ERR_INVALID_STATE;
     }
     xSemaphoreTake(msg_done_sem, 0);// 前回タイムアウトした際の取り残しを捨てる
-    msg_request = request;
-    struct LayoutParam p = {.screen_layout=LAYOUT_NO_CHANGE, .param={0, 0, 0}};
-    notify_draw_task(p);
+    msg_visible = show_message;
+    notify_draw_task(DRAW_FULL);
     if(xSemaphoreTake(msg_done_sem, pdMS_TO_TICKS(timeout_ms))!=pdTRUE){
-        ESP_LOGE(TAG, "display request(%u) timeout", request);
+        ESP_LOGE(TAG, "display request(%u) timeout", show_message);
         return ESP_ERR_TIMEOUT;
     }
     return ESP_OK;
@@ -1012,12 +992,12 @@ esp_err_t display_show_message(const char *line1, const char *line2, const char 
     for(int i=0;i<3;++i)
         snprintf(msg_lines[i], sizeof(msg_lines[i]), "%s", src[i]!=NULL ? src[i] : "");
     msg_sticky = sticky;
-    return request_and_wait(MSG_REQ_SHOW, timeout_ms);
+    return request_and_wait(true, timeout_ms);
 }
 
 esp_err_t display_restore(uint32_t timeout_ms){
     msg_sticky = false;
-    return request_and_wait(MSG_REQ_RESTORE, timeout_ms);
+    return request_and_wait(false, timeout_ms);
 }
 
 esp_err_t display_set_battery_alert(const char *text){
@@ -1028,9 +1008,7 @@ esp_err_t display_set_battery_alert(const char *text){
     snprintf(alert_text, sizeof(alert_text), "%s", text!=NULL ? text : "");
     // AP領域を描き直させる。draw_ap_modeは保持しているauto_pilot_modeから再構成するので、
     // NULLで解除した場合は本来のSPD/RPM表示に戻る。
-    ap_area_dirty = true;
-    struct LayoutParam p = {.screen_layout=LAYOUT_NO_CHANGE, .param={0, 0, 0}};
-    notify_draw_task(p);
+    notify_draw_task(DRAW_AP);
     return ESP_OK;
 }
 
@@ -1046,9 +1024,7 @@ esp_err_t display_set_bank(uint8_t bank){
         ESP_LOGW(TAG, "bank %u does not fit in one digit", bank);
         bank_digit = '?';
     }
-    ap_area_dirty = true;
-    struct LayoutParam p = {.screen_layout=LAYOUT_NO_CHANGE, .param={0, 0, 0}};
-    notify_draw_task(p);
+    notify_draw_task(DRAW_AP);
     return ESP_OK;
 }
 
