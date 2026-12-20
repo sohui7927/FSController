@@ -7,9 +7,11 @@
 
 record は機体ごとに、地上(何も触らない → フラップ → トリム)と空中(何も触らない)を記録する。
 機体の切り替えと「Ready to fly」は自動。Ready to fly を押す瞬間だけMSFSが前面に出る(1秒ほど)。
-生のログは out/<機体>/ (追跡しない)、要約は results/<機体>.json (追跡する)。
+生のログは out/<機体>/ (追跡しない)、要約は results/<機体>.json (追跡する)、
+再生用に縮めたログは recordings/ (追跡する。tools/replay が使う)。
 """
 import argparse
+import gzip
 import json
 import math
 import os
@@ -24,6 +26,7 @@ from simconnect import (DT_FLOAT64, DT_INT32, DT_INT64, DT_STRING256, FLAG_CHANG
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, 'out')
 RESULTS = os.path.join(HERE, 'results')
+RECORDINGS = os.path.join(HERE, 'recordings')
 
 # PC側クライアント(RequestSimVar.cpp)が要求しているSimVar。グループ分けも同じ。
 # 単位はクライアントと違い、人が読める単位にしてある(周波数のBCD等ではなく MHz)。
@@ -296,7 +299,30 @@ def summarize_log(path):
     return out
 
 
+def pack_recordings(d, title):
+    """生のログから、クライアントが見ないグループと変わらなかった値を除き、圧縮して recordings/ に置く"""
+    os.makedirs(RECORDINGS, exist_ok=True)
+    for name in ('ground', 'air'):
+        src = os.path.join(d, name + '.jsonl')
+        if not os.path.exists(src):
+            continue
+        last, lines = {}, []
+        for line in open(src, encoding='utf-8'):
+            o = json.loads(line)
+            if o.get('def') == 'flight':
+                continue
+            if 'def' in o:
+                o['v'] = {k: v for k, v in o['v'].items() if last.get(k) != v}
+                if not o['v']:
+                    continue
+                last.update(o['v'])
+            lines.append(json.dumps(o, ensure_ascii=False) + '\n')
+        with open(os.path.join(RECORDINGS, '%s_%s.jsonl.gz' % (slug(title), name)), 'wb') as f:
+            f.write(gzip.compress(''.join(lines).encode('utf-8'), mtime=0))  # 中身が同じなら同じファイルになる
+
+
 def summarize_aircraft(d, info, air_setup):
+    pack_recordings(d, info['TITLE'])
     s = {'info': info, 'air_setup': air_setup}
     for name in ('ground', 'air'):
         p = os.path.join(d, name + '.jsonl')

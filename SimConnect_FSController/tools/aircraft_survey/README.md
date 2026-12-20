@@ -38,6 +38,7 @@ SimVarは毎フレーム、値が変わったグループだけ届く(クライ�
 | 置き場所 | 中身 | 追跡 |
 |---|---|---|
 | `out/<機体>/ground.jsonl`, `air.jsonl` | 生のログ(1機・1分で約1.5MB) | しない |
+| `recordings/<機体>_<場面>.jsonl.gz` | 生のログから変化だけを残して圧縮したもの(1機約60KB)。[replay](../replay/README.md) が使う | する |
 | `results/<機体>.json` | 場面ごと・SimVarごとの要約(更新回数、変化回数、最小・最大、刻み) | する |
 | `results/README.md` | 一覧表(`summarize` が生成) | する |
 

@@ -29,6 +29,26 @@ CAPTION = 16
 LIT, UNLIT = '#1c2b1c', '#c3d3b0'  # 点灯ドットが暗い、反射型LCD風の色
 
 
+def load_pbm(path):
+    img = Image.open(path).convert('L')  # PBMの1(点灯)は黒になる
+    img = img.resize((img.width * SCALE, img.height * SCALE), Image.NEAREST)
+    return ImageOps.colorize(img, LIT, UNLIT)
+
+
+def write_sheet(screens, path):
+    """[(名前, 画像)] を1枚に並べる"""
+    w, h = screens[0][1].size
+    rows = -(-len(screens) // COLUMNS)
+    sheet = Image.new('RGB', (COLUMNS * (w + MARGIN) + MARGIN, rows * (h + CAPTION + MARGIN) + MARGIN), 'white')
+    draw = ImageDraw.Draw(sheet)
+    for i, (name, img) in enumerate(screens):
+        x = MARGIN + (i % COLUMNS) * (w + MARGIN)
+        y = MARGIN + (i // COLUMNS) * (h + CAPTION + MARGIN)
+        draw.text((x, y), name, fill='black')
+        sheet.paste(img, (x, y + CAPTION))
+    sheet.save(path)
+
+
 def main():
     cc = find_compiler()
     if cc is None:
@@ -45,22 +65,11 @@ def main():
         result = subprocess.run([exe, tmp], stdout=subprocess.DEVNULL)
         for pbm in sorted(glob.glob(os.path.join(tmp, '*.pbm'))):
             name = os.path.splitext(os.path.basename(pbm))[0]
-            img = Image.open(pbm).convert('L')  # PBMの1(点灯)は黒になる
-            img = img.resize((img.width * SCALE, img.height * SCALE), Image.NEAREST)
-            img = ImageOps.colorize(img, LIT, UNLIT)
+            img = load_pbm(pbm)
             img.save(os.path.join(OUT, name + '.png'))
             screens.append((name, img))
 
-    w, h = screens[0][1].size
-    rows = -(-len(screens) // COLUMNS)
-    sheet = Image.new('RGB', (COLUMNS * (w + MARGIN) + MARGIN, rows * (h + CAPTION + MARGIN) + MARGIN), 'white')
-    draw = ImageDraw.Draw(sheet)
-    for i, (name, img) in enumerate(screens):
-        x = MARGIN + (i % COLUMNS) * (w + MARGIN)
-        y = MARGIN + (i // COLUMNS) * (h + CAPTION + MARGIN)
-        draw.text((x, y), name, fill='black')
-        sheet.paste(img, (x, y + CAPTION))
-    sheet.save(os.path.join(OUT, 'all.png'))
+    write_sheet(screens, os.path.join(OUT, 'all.png'))
     print('wrote {} screens and all.png to {}'.format(len(screens), OUT))
     if result.returncode != 0:
         print('test_display.c has failures: run run_host_tests.py')
