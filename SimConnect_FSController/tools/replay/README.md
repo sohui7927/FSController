@@ -15,7 +15,8 @@ recordings/*.jsonl.gz → fake_simconnect.cpp → RequestSimVar.cpp → lcd.c(lc
 
 ## 見るもの
 
-- 何も触っていない間(`idle`)に画面が変わらないこと。COM1の画面を出してから始める。機体やAPが動かす値に画面を奪われていないかを見る。
+- 何も触っていない間(`idle`)と、推力だけを動かす間(`takeoff`、`power`)に、左側の画面が変わらないこと。
+  COM1の画面を出してから始める。機体やAPが動かす値に画面を奪われていないかを見る。
 - ファームウェアが `ESP_LOGE` を出さないこと(描けない値が無いこと)。
 - クライアントのDebugとReleaseで、結果が同じこと。
 

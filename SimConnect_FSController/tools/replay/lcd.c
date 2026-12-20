@@ -83,7 +83,7 @@ void lcd_phase(const char *name){
     snprintf(phase, sizeof(phase), "%s", name);
     phase_start = emu_now;
     main_changes = ap_changes = 0;
-    if(strcmp(name, "idle")==0)
+    if(strncmp(name, "idle", 4)==0 || strcmp(name, "takeoff")==0 || strcmp(name, "power")==0)// replay.pyのQUIETと同じ
         show_com1();
 }
 

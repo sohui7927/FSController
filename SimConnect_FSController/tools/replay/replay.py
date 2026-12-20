@@ -32,6 +32,7 @@ OUT = os.path.join(HERE, 'out')
 # 分かっている挙動。直したら減らす(TODO.md「機体ごとのデータ収集と、ホストでの検証環境」の2)
 KNOWN_IDLE_CHANGES = {'A320neo_V2_air': 3,  # 機体が自分でNAVの周波数とAPのVSを変える
                       'A330-300_RR_air': 2}  # 機体が自分でNAVの周波数を変える
+QUIET = ('idle', 'takeoff', 'power')  # 左側に出る操作をしない場面(前方一致)。画面が変わったら、機体に奪われている
 sys.path[:0] = [SURVEY, FW_TOOLS]
 
 from lcd_png import load_pbm, write_sheet
@@ -97,10 +98,9 @@ def check(name, rows):
         bad.append('nothing was sent to the controller')
     if int(got['errors']) != 0:
         bad.append('%s ESP_LOGE from the firmware' % got['errors'])
-    for _k, phase, _sec, main_n, ap_n in (r for r in rows if r[0] == 'phase'):
-        if phase == 'idle' and int(main_n) + int(ap_n) != KNOWN_IDLE_CHANGES.get(name, 0):
-            bad.append('the screen changed %d times while idle, expected %d'
-                       % (int(main_n) + int(ap_n), KNOWN_IDLE_CHANGES.get(name, 0)))
+    for _k, phase, _sec, main_n, _ap_n in (r for r in rows if r[0] == 'phase'):
+        if phase.startswith(QUIET) and int(main_n) != KNOWN_IDLE_CHANGES.get(name, 0):
+            bad.append('the left screen changed %s times in %s, expected %d' % (main_n, phase, KNOWN_IDLE_CHANGES.get(name, 0)))
     return bad
 
 

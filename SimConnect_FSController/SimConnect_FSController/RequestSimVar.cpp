@@ -198,23 +198,47 @@ struct DispatchProcContext {
 int     quit = 0;
 HANDLE  hSimConnect = NULL;
 
-// トリム操作のKey Event。APはこれを通さずにトリムを動かすので、パイロットの操作だけを拾える
-enum TrimAxis { TRIM_AILERON, TRIM_ELEVATOR, TRIM_RUDDER, NUM_TRIM_AXIS };
-static const struct { const char* name; TrimAxis axis; } trim_events[] = {
+// トリムとレバーの操作のKey Event。APや自動ミクスチャはこれを通さずに動かすので、パイロットの操作だけを拾える
+enum OpTarget { TRIM_AILERON, TRIM_ELEVATOR, TRIM_RUDDER, LEVER_MIXTURE, LEVER_PROPELLER, NUM_OP_TARGET };
+static const struct { const char* name; OpTarget target; } op_events[] = {
     {"AILERON_TRIM_LEFT", TRIM_AILERON}, {"AILERON_TRIM_RIGHT", TRIM_AILERON},
     {"AILERON_TRIM_SET", TRIM_AILERON}, {"AILERON_TRIM_SET_EX1", TRIM_AILERON},
     {"ELEV_TRIM_UP", TRIM_ELEVATOR}, {"ELEV_TRIM_DN", TRIM_ELEVATOR},
     {"ELEVATOR_TRIM_SET", TRIM_ELEVATOR}, {"AXIS_ELEV_TRIM_SET", TRIM_ELEVATOR},
     {"RUDDER_TRIM_LEFT", TRIM_RUDDER}, {"RUDDER_TRIM_RIGHT", TRIM_RUDDER},
     {"RUDDER_TRIM_SET", TRIM_RUDDER}, {"RUDDER_TRIM_SET_EX1", TRIM_RUDDER},
+    {"AXIS_MIXTURE_SET", LEVER_MIXTURE}, {"AXIS_MIXTURE1_SET", LEVER_MIXTURE},
+    {"MIXTURE_SET", LEVER_MIXTURE}, {"MIXTURE1_SET", LEVER_MIXTURE},
+    {"MIXTURE_INCR", LEVER_MIXTURE}, {"MIXTURE1_INCR", LEVER_MIXTURE},
+    {"MIXTURE_DECR", LEVER_MIXTURE}, {"MIXTURE1_DECR", LEVER_MIXTURE},
+    {"MIXTURE_INCR_SMALL", LEVER_MIXTURE}, {"MIXTURE1_INCR_SMALL", LEVER_MIXTURE},
+    {"MIXTURE_DECR_SMALL", LEVER_MIXTURE}, {"MIXTURE1_DECR_SMALL", LEVER_MIXTURE},
+    {"MIXTURE_RICH", LEVER_MIXTURE}, {"MIXTURE1_RICH", LEVER_MIXTURE},
+    {"MIXTURE_LEAN", LEVER_MIXTURE}, {"MIXTURE1_LEAN", LEVER_MIXTURE},
+    {"MIXTURE_SET_BEST", LEVER_MIXTURE},
+    {"AXIS_PROPELLER_SET", LEVER_PROPELLER}, {"AXIS_PROPELLER1_SET", LEVER_PROPELLER},
+    {"PROP_PITCH_SET", LEVER_PROPELLER}, {"PROP_PITCH1_SET", LEVER_PROPELLER},
+    {"PROP_PITCH_INCR", LEVER_PROPELLER}, {"PROP_PITCH1_INCR", LEVER_PROPELLER},
+    {"PROP_PITCH_DECR", LEVER_PROPELLER}, {"PROP_PITCH1_DECR", LEVER_PROPELLER},
+    {"PROP_PITCH_INCR_SMALL", LEVER_PROPELLER}, {"PROP_PITCH1_INCR_SMALL", LEVER_PROPELLER},
+    {"PROP_PITCH_DECR_SMALL", LEVER_PROPELLER}, {"PROP_PITCH1_DECR_SMALL", LEVER_PROPELLER},
+    {"PROP_PITCH_HI", LEVER_PROPELLER}, {"PROP_PITCH1_HI", LEVER_PROPELLER},
+    {"PROP_PITCH_LO", LEVER_PROPELLER}, {"PROP_PITCH1_LO", LEVER_PROPELLER},
+    {"PROP_PITCH_AXIS_SET_EX1", LEVER_PROPELLER}, {"PROP_PITCH1_AXIS_SET_EX1", LEVER_PROPELLER},
+    {"PROP_PITCH_INCREASE_EX1", LEVER_PROPELLER}, {"PROP_PITCH1_INCREASE_EX1", LEVER_PROPELLER},
+    {"PROP_PITCH_DECREASE_EX1", LEVER_PROPELLER}, {"PROP_PITCH1_DECREASE_EX1", LEVER_PROPELLER},
+    {"PROP_PITCH_INCREASE_SMALL_EX1", LEVER_PROPELLER}, {"PROP_PITCH1_INCREASE_SMALL_EX1", LEVER_PROPELLER},
+    {"PROP_PITCH_DECREASE_SMALL_EX1", LEVER_PROPELLER}, {"PROP_PITCH1_DECREASE_SMALL_EX1", LEVER_PROPELLER},
+    {"PROP_PITCH_HI_EX1", LEVER_PROPELLER}, {"PROP_PITCH1_HI_EX1", LEVER_PROPELLER},
+    {"PROP_PITCH_LO_EX1", LEVER_PROPELLER}, {"PROP_PITCH1_LO_EX1", LEVER_PROPELLER},
 };
-static const DWORD GROUP_TRIM_OP = 0;
-static const ULONGLONG TRIM_OP_WINDOW_MS = 1000;// 操作からこの時間内のトリムの変化だけを送る
-static ULONGLONG trim_op_tick[NUM_TRIM_AXIS];// 軸ごとに、最後に操作のKey Eventが来た時刻
+static const DWORD GROUP_OP = 0;
+static const ULONGLONG OP_WINDOW_MS = 1000;// 操作からこの時間内の変化だけを送る
+static ULONGLONG op_tick[NUM_OP_TARGET];// 最後に操作のKey Eventが来た時刻
 
-static void on_trim_event(DWORD group, DWORD event) {
-    if (group == GROUP_TRIM_OP && event < sizeof(trim_events) / sizeof(trim_events[0]))
-        trim_op_tick[trim_events[event].axis] = GetTickCount64();
+static void on_op_event(DWORD group, DWORD event) {
+    if (group == GROUP_OP && event < sizeof(op_events) / sizeof(op_events[0]))
+        op_tick[op_events[event].target] = GetTickCount64();
 }
 
 void CALLBACK MyDispatchProcRD(SIMCONNECT_RECV* pData, DWORD cbData, void* pContext) {
@@ -248,14 +272,26 @@ void CALLBACK MyDispatchProcRD(SIMCONNECT_RECV* pData, DWORD cbData, void* pCont
         {
             if(pObjData->dwDefineCount * 8 < sizeof(PropMixLeverPos))
                 break;
-            PropMixLeverPos* leverPosData = (PropMixLeverPos*)&pObjData->dwData;
+            static PropMixLeverPos lastLeverPos = { 0 };// 最後に送った値
+            static bool is_first = true;// 最初の1回は今の値を送る
+            // トリムと同じく、操作の直後だけ今の値にする(自動ミクスチャで画面を奪わない)
+            PropMixLeverPos next = *(PropMixLeverPos*)&pObjData->dwData;
+            ULONGLONG now = GetTickCount64();
+            if (!is_first && now - op_tick[LEVER_MIXTURE] > OP_WINDOW_MS)
+                next.mixture = lastLeverPos.mixture;
+            if (!is_first && now - op_tick[LEVER_PROPELLER] > OP_WINDOW_MS)
+                next.propeller = lastLeverPos.propeller;
+            if (!is_first && memcmp(&next, &lastLeverPos, sizeof(PropMixLeverPos)) == 0)
+                break;
+            is_first = false;
+            lastLeverPos = next;
             SendPropMixLeverPos* sdata = (SendPropMixLeverPos*)pcon->send_data_buf;
             sdata->id = SendDataID::PROP_MIX_LEVER_POS;
-            sdata->mixture = (float)leverPosData->mixture;
-            sdata->propeller = (float)leverPosData->propeller;
+            sdata->mixture = (float)next.mixture;
+            sdata->propeller = (float)next.propeller;
             pcon->send_data_buf += sizeof(SendPropMixLeverPos);
             pcon->buf_size -= sizeof(SendPropMixLeverPos);
-            printf("Propeller:%.3f Mixture:%.3f\n", leverPosData->propeller, leverPosData->mixture);
+            printf("Propeller:%.3f Mixture:%.3f\n", next.propeller, next.mixture);
             break;
         }
 
@@ -289,11 +325,11 @@ void CALLBACK MyDispatchProcRD(SIMCONNECT_RECV* pData, DWORD cbData, void* pCont
             // トリムは操作の直後だけ今の値にし、それ以外は前に送った値のままにする(APの動かすトリムで画面を奪わない)
             WingVar next = *wingVarData;
             ULONGLONG now = GetTickCount64();
-            if (!is_first && now - trim_op_tick[TRIM_AILERON] > TRIM_OP_WINDOW_MS)
+            if (!is_first && now - op_tick[TRIM_AILERON] > OP_WINDOW_MS)
                 next.aileron_trim_deg = lastWingVarData.aileron_trim_deg;
-            if (!is_first && now - trim_op_tick[TRIM_ELEVATOR] > TRIM_OP_WINDOW_MS)
+            if (!is_first && now - op_tick[TRIM_ELEVATOR] > OP_WINDOW_MS)
                 next.elevator_trim_deg = lastWingVarData.elevator_trim_deg;
-            if (!is_first && now - trim_op_tick[TRIM_RUDDER] > TRIM_OP_WINDOW_MS)
+            if (!is_first && now - op_tick[TRIM_RUDDER] > OP_WINDOW_MS)
                 next.rudder_trim_deg = lastWingVarData.rudder_trim_deg;
             if (!is_first && memcmp(&next, &lastWingVarData, sizeof(WingVar)) == 0)
                 break;
@@ -367,14 +403,14 @@ void CALLBACK MyDispatchProcRD(SIMCONNECT_RECV* pData, DWORD cbData, void* pCont
     case SIMCONNECT_RECV_ID_EVENT:
     {
         SIMCONNECT_RECV_EVENT* evt = (SIMCONNECT_RECV_EVENT*)pData;
-        on_trim_event(evt->uGroupID, evt->uEventID);
+        on_op_event(evt->uGroupID, evt->uEventID);
         break;
     }
 
     case SIMCONNECT_RECV_ID_EVENT_EX1:
     {
         SIMCONNECT_RECV_EVENT_EX1* evt = (SIMCONNECT_RECV_EVENT_EX1*)pData;
-        on_trim_event(evt->uGroupID, evt->uEventID);
+        on_op_event(evt->uGroupID, evt->uEventID);
         break;
     }
 
@@ -459,13 +495,13 @@ void data_request(std::function<void(uint8_t*, uint8_t*)> sim_var_change_cb) {
         CHECK_OK(SimConnect_AddToDataDefinition(hSimConnect, DEFINITION_AUTO_PILOT_VAR, "AUTOPILOT AIRSPEED HOLD VAR", "knots", SIMCONNECT_DATATYPE_INT32));
         CHECK_OK(SimConnect_RequestDataOnSimObject(hSimConnect, REQUEST_AUTO_PILOT_VAR, DEFINITION_AUTO_PILOT_VAR, SIMCONNECT_OBJECT_ID_USER, SIMCONNECT_PERIOD_SIM_FRAME, SIMCONNECT_DATA_REQUEST_FLAG_CHANGED));
 
-        for (DWORD i = 0; i < sizeof(trim_events) / sizeof(trim_events[0]); ++i) {
-            if (FAILED(SimConnect_MapClientEventToSimEvent(hSimConnect, i, trim_events[i].name))
-                || FAILED(SimConnect_AddClientEventToNotificationGroup(hSimConnect, GROUP_TRIM_OP, i, FALSE)))
-                printf("fail to watch %s\n", trim_events[i].name);
+        for (DWORD i = 0; i < sizeof(op_events) / sizeof(op_events[0]); ++i) {
+            if (FAILED(SimConnect_MapClientEventToSimEvent(hSimConnect, i, op_events[i].name))
+                || FAILED(SimConnect_AddClientEventToNotificationGroup(hSimConnect, GROUP_OP, i, FALSE)))
+                printf("fail to watch %s\n", op_events[i].name);
         }
-        if (FAILED(SimConnect_SetNotificationGroupPriority(hSimConnect, GROUP_TRIM_OP, SIMCONNECT_GROUP_PRIORITY_HIGHEST)))
-            printf("fail to set the priority of trim events\n");
+        if (FAILED(SimConnect_SetNotificationGroupPriority(hSimConnect, GROUP_OP, SIMCONNECT_GROUP_PRIORITY_HIGHEST)))
+            printf("fail to set the priority of operation events\n");
 
         printf("Launch a flight.\n");
         uint8_t buf[512];//Characteristicへの書き込み最大サイズは524 Bytes
