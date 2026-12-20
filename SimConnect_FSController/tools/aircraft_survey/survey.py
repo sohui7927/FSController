@@ -4,6 +4,7 @@
   uv run --no-project python survey.py list                       機体の一覧を out/aircraft.json へ
   uv run --no-project python survey.py record "C172SP Classic Passengers" "A320neo V2"
   uv run --no-project python survey.py summarize                  results/ の要約から一覧表を作る
+  uv run --no-project python survey.py watch                      トリムとレバーのKey Eventを表示する
 
 record は機体ごとに、地上(何も触らない → フラップ → トリム)と空中(何も触らない)を記録する。
 機体の切り替えと「Ready to fly」は自動。Ready to fly を押す瞬間だけMSFSが前面に出る(1秒ほど)。
@@ -83,6 +84,12 @@ GROUP_WATCH = 200
 WATCH_EVENTS = ['ELEV_TRIM_UP', 'ELEV_TRIM_DN', 'ELEVATOR_TRIM_SET', 'AXIS_ELEV_TRIM_SET',
                 'AILERON_TRIM_LEFT', 'AILERON_TRIM_RIGHT', 'AILERON_TRIM_SET', 'AILERON_TRIM_SET_EX1',
                 'RUDDER_TRIM_LEFT', 'RUDDER_TRIM_RIGHT', 'RUDDER_TRIM_SET', 'RUDDER_TRIM_SET_EX1']
+# ミクスチャとプロペラのレバーを操作したときに出るKey Event(SDKの資料にある全部。番号付きは1番エンジン)
+LEVER_EVENTS = ['AXIS_MIXTURE%s_SET' % n for n in ('', 1)] + ['MIXTURE%s_%s' % (n, x) for n in ('', 1) for x in (
+    'SET', 'INCR', 'DECR', 'INCR_SMALL', 'DECR_SMALL', 'RICH', 'LEAN')] + ['MIXTURE_SET_BEST'] + \
+    ['AXIS_PROPELLER%s_SET' % n for n in ('', 1)] + ['PROP_PITCH%s_%s' % (n, x) for n in ('', 1) for x in (
+        'SET', 'INCR', 'DECR', 'INCR_SMALL', 'DECR_SMALL', 'HI', 'LO', 'AXIS_SET_EX1', 'INCREASE_EX1', 'DECREASE_EX1',
+        'INCREASE_SMALL_EX1', 'DECREASE_SMALL_EX1', 'HI_EX1', 'LO_EX1')]
 WATCH_IDS = {}  # イベントID -> 名前。map_events が埋める
 
 GROUND_IDLE_S = 30
@@ -126,37 +133,40 @@ class Recorder:
 
     def mark(self, phase):
         self.phase = phase
-        self._write({'t': self._t(), 'phase': phase, 'mark': True})
-        log('    %6.1fs %s' % (self._t(), phase))
+        self._write({'t': self.now(), 'phase': phase, 'mark': True})
+        log('    %6.1fs %s' % (self.now(), phase))
 
     def pump(self, seconds):
         end = time.time() + seconds
         while time.time() < end:
             for k, d in self.sc.poll():
-                if k == 'SIMOBJECT_DATA' and d['define'] in GROUPS:
-                    self._write({'t': self._t(), 'phase': self.phase, 'def': GROUPS[d['define']][0], 'v': d['values']})
-                elif k in ('EVENT', 'EVENT_EX1') and d['group'] == GROUP_WATCH:
-                    self._write({'t': self._t(), 'phase': self.phase, 'event': WATCH_IDS.get(d['event'], d['event']),
-                                 'data': d['data']})
-                elif k == 'EXCEPTION':
-                    self._write({'t': self._t(), 'phase': self.phase, 'exception': d})
+                self.handle(k, d)
             time.sleep(0.005)
 
-    def _t(self):
+    def handle(self, k, d):
+        if k == 'SIMOBJECT_DATA' and d['define'] in GROUPS:
+            self._write({'t': self.now(), 'phase': self.phase, 'def': GROUPS[d['define']][0], 'v': d['values']})
+        elif k in ('EVENT', 'EVENT_EX1') and d['group'] == GROUP_WATCH:
+            self._write({'t': self.now(), 'phase': self.phase, 'event': WATCH_IDS.get(d['event'], d['event']),
+                         'data': d['data']})
+        elif k == 'EXCEPTION':
+            self._write({'t': self.now(), 'phase': self.phase, 'exception': d})
+
+    def now(self):
         return round(time.time() - self.t0, 3)
 
     def _write(self, obj):
         self.f.write(json.dumps(obj, ensure_ascii=False) + '\n')
 
 
-def map_events(sc):
+def map_events(sc, extra=()):
     sc.map_event(EV_FLAPS_INCR, 'FLAPS_INCR')
     sc.map_event(EV_FLAPS_DECR, 'FLAPS_DECR')
     for eid, name in TRIM_EVENTS.values():
         sc.map_event(eid, name)
     sent = {name: eid for eid, name in TRIM_EVENTS.values()}  # 同じ名前を2つのIDにマップしない
     packets = {}
-    for i, name in enumerate(WATCH_EVENTS):
+    for i, name in enumerate(WATCH_EVENTS + list(extra)):
         eid = sent.get(name, 300 + i)
         if name not in sent:
             sc.map_event(eid, name)
@@ -299,10 +309,10 @@ def summarize_log(path):
     return out
 
 
-def pack_recordings(d, title):
+def pack_recordings(d, title, scenes=('ground', 'air')):
     """生のログから、クライアントが見ないグループと変わらなかった値を除き、圧縮して recordings/ に置く"""
     os.makedirs(RECORDINGS, exist_ok=True)
-    for name in ('ground', 'air'):
+    for name in scenes:
         src = os.path.join(d, name + '.jsonl')
         if not os.path.exists(src):
             continue
@@ -343,16 +353,22 @@ def cmd_list(_args):
     log('%d liveries, %d titles, %d without "Passive" -> out/aircraft.json' % (len(items), len(titles), len(flyable)))
 
 
-def cmd_record(args):
+def load_base(sc, reuse):
+    """今の(地上の)フライトを、全機体の出発点にする"""
     os.makedirs(OUT, exist_ok=True)
+    base_path = os.path.join(OUT, 'base')
+    if not reuse or not os.path.exists(base_path + '.FLT'):
+        sc.flight_save(base_path)
+        time.sleep(3)
+    base = msfs.flt_read(base_path + '.FLT')
+    log('base: %s at %s' % (msfs.flt_get(base, 'Sim.0', 'Sim'), msfs.flt_get(base, 'Departure', 'ICAO')))
+    return base
+
+
+def cmd_record(args):
     with SimConnect() as sc:
         unknown = map_events(sc)
-        base_path = os.path.join(OUT, 'base')
-        if not args.reuse_base or not os.path.exists(base_path + '.FLT'):
-            sc.flight_save(base_path)  # 今の(地上の)フライトを、全機体の出発点にする
-            time.sleep(3)
-        base = msfs.flt_read(base_path + '.FLT')
-        log('base: %s at %s' % (msfs.flt_get(base, 'Sim.0', 'Sim'), msfs.flt_get(base, 'Departure', 'ICAO')))
+        base = load_base(sc, args.reuse_base)
         failed = []
         for title in args.titles:
             if not args.force and os.path.exists(os.path.join(RESULTS, slug(title) + '.json')):
@@ -370,6 +386,24 @@ def cmd_record(args):
             log('failed: %s' % failed)
             return 1
     return 0
+
+
+def cmd_watch(args):
+    """トリムとレバーのKey Eventと、レバーの位置を表示し続ける。実際の操作で何が出るかを見る"""
+    with SimConnect() as sc:
+        map_events(sc, LEVER_EVENTS)
+        for v, u, dt in GROUPS[2][1]:
+            sc.add_def(2, v, u, dt)
+        sc.request(2, 2, PERIOD_SIM_FRAME, FLAG_CHANGED)
+        t0 = time.time()
+        while time.time() - t0 < args.seconds:
+            for k, d in sc.poll():
+                t = time.time() - t0
+                if k in ('EVENT', 'EVENT_EX1') and d['group'] == GROUP_WATCH:
+                    log('%7.2f %s %s' % (t, WATCH_IDS.get(d['event']), d['data']))
+                elif k == 'SIMOBJECT_DATA' and d['define'] == 2:
+                    log('%7.2f propeller %.2f mixture %.2f' % ((t,) + tuple(d['values'].values())))
+            time.sleep(0.005)
 
 
 def write_result(s):
@@ -444,6 +478,9 @@ def main():
     p.add_argument('--reuse-base', action='store_true', help='out/base.FLT を作り直さずに使う')
     p.add_argument('--force', action='store_true', help='記録済みの機体も取り直す')
     p.set_defaults(func=cmd_record)
+    p = sub.add_parser('watch')
+    p.add_argument('--seconds', type=float, default=60)
+    p.set_defaults(func=cmd_watch)
     sub.add_parser('summarize').set_defaults(func=cmd_summarize)
     args = ap.parse_args()
     return args.func(args) or 0
