@@ -31,8 +31,7 @@ FW_TOOLS = os.path.join(ROOT, 'FSController', 'tools')
 OUT = os.path.join(HERE, 'out')
 # 分かっている挙動。直したら減らす(TODO.md「機体ごとのデータ収集と、ホストでの検証環境」の2)
 KNOWN_IDLE_CHANGES = {'A320neo_V2_air': 3,  # 機体が自分でNAVの周波数とAPのVSを変える
-                      'A330-300_RR_air': 2,  # 機体が自分でNAVの周波数を変える
-                      'Cirrus_SR22T_air': 180}  # ミクスチャが92.2%付近で揺れ続ける
+                      'A330-300_RR_air': 2}  # 機体が自分でNAVの周波数を変える
 sys.path[:0] = [SURVEY, FW_TOOLS]
 
 from lcd_png import load_pbm, write_sheet

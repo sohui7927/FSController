@@ -164,7 +164,9 @@ struct WingVar wing_var;
 struct AutoPilotMode auto_pilot_mode;
 struct AutoPilotVar auto_pilot_var;
 #define FLAP_ANGLE_SWITCH_DEG 1.0f// フラップ画面へ切り替える角度の変化幅
+#define LEVER_SWITCH_PERCENT 0.2f// ミクスチャ/プロペラ画面へ切り替える変化幅
 static float flap_angle_on_switch;// 最後にフラップ画面へ切り替えたときの角度
+static struct PropMixLeverPos lever_on_switch;// 最後にそれぞれの画面へ切り替えたときの値
 
 TaskHandle_t draw_task_handle;
 spi_device_handle_t spi;
@@ -324,11 +326,15 @@ void interprete_rev_sim_data(uint8_t *buf, uint16_t length){
                 ESP_LOGE(TAG, "Sim data interprete error: id=%u len=%u", id, length);
                 return;
             }
-            if(prop_mix_lever_pos.mixture != ((struct PropMixLeverPos*)buf)->mixture)
-                layout_param = (struct LayoutParam){.screen_layout=LAYOUT_PROP_MIX, .param={LAYOUT_PARAM_MIX,0,0}};
-            else
-                layout_param = (struct LayoutParam){.screen_layout=LAYOUT_PROP_MIX, .param={LAYOUT_PARAM_PROP,0,0}};
             prop_mix_lever_pos = *(struct PropMixLeverPos*)buf;
+            if(fabsf(prop_mix_lever_pos.mixture - lever_on_switch.mixture) >= LEVER_SWITCH_PERCENT){
+                layout_param = (struct LayoutParam){.screen_layout=LAYOUT_PROP_MIX, .param={LAYOUT_PARAM_MIX,0,0}};
+                lever_on_switch.mixture = prop_mix_lever_pos.mixture;
+            }else if(fabsf(prop_mix_lever_pos.propeller - lever_on_switch.propeller) >= LEVER_SWITCH_PERCENT){
+                layout_param = (struct LayoutParam){.screen_layout=LAYOUT_PROP_MIX, .param={LAYOUT_PARAM_PROP,0,0}};
+                lever_on_switch.propeller = prop_mix_lever_pos.propeller;
+            }else if(main_layout.screen_layout==LAYOUT_PROP_MIX)
+                areas |= DRAW_MAIN;// 表示中なら小さな変化も描く
             buf += sizeof(struct PropMixLeverPos);
             length -= sizeof(struct PropMixLeverPos);
             // printf("mixture:%.1f propeller:%.1f\n", prop_mix_lever_pos.mixture, prop_mix_lever_pos.propeller);

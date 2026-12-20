@@ -176,6 +176,18 @@ static void test_prop_mix(void){
     check_text("propeller at 100%", 16, 0, 0, "100");
     check_text("propeller at 100%", 16, 51, 0, "0%");
     snap("propeller_100");
+    // SR22Tの飛行中の揺れ。別の画面を奪わないこと
+    send_prop_mix(100, 95);
+    send_prop_mix(100, 92.20);
+    send_prop_mix(100, 92.21);
+    check_text("0.01% is drawn while shown", 16, 35, 0, "21%");
+    send_freq(COM_NAV_FREQ_TAG1_COM, 0, COM_NAV_FREQ_TAG3_ACTIVE, 0x01181000);
+    for(int i=0;i<60;++i)
+        send_prop_mix(100, i%2 ? 92.19 : 92.25);
+    check_text("SR22T jitter keeps the screen", 8, 0, 0, "C");
+    send_prop_mix(100, 92.5);
+    check_text("0.3% switches", 8, 0, 4, "MIX");
+    check_text("0.3% switches", 16, 35, 0, "50%");
     wing.spoilers_pos_ratio = 50;
     send_wing();
     check_text("spoiler", 8, 0, 4, "SPO");
