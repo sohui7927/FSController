@@ -45,7 +45,9 @@ Visual Studio 2022 (PlatformToolset v143) で [SimConnect_FSController.sln](SimC
 
 - ビルドには MSFS 2024 SDK が必要。`SimConnect_FSController.vcxproj` は環境変数 `$(MSFS2024_SDK)`(SDKインストーラーが設定する。末尾`\`付き、例: `D:\MSFS 2024 SDK\`)を使って `SimConnectClient.props` をImportしているため、SDKがインストール済みでこの環境変数が設定されていれば、プロジェクトフォルダの場所によらずビルドできる。
 - BLE通信にはWinRT (`winrt::Windows::Devices::Bluetooth::GenericAttributeProfile`) を使用するため、Windows向けのみ。
-- 自動テストは無し。
+- **`RequestSimVar.cpp` か `display_sim_data.c` を変えたら、`uv run SimConnect_FSController/tools/replay/replay.py`
+  を実行し、`tools/replay/out/` の画面も見る。** 機体ごとに記録したSimVarを、実物の両方のコードに流す
+  (約5秒。詳細は [tools/replay/README.md](SimConnect_FSController/tools/replay/README.md))。
 
 ## アーキテクチャ
 
