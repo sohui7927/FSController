@@ -4,6 +4,7 @@
 [../main/display_sim_data.c](../main/display_sim_data.c) で、コードから起こした。
 バンク表示のような新しい表示を足すときに、**どこが空いていてどこが埋まっているか**を
 判断するために用意した。
+実際の画面は `uv run FSController/tools/lcd_png.py` でPNGに出せる(実機もMSFSも要らない)。
 
 ## 画面の基本
 
