@@ -32,7 +32,6 @@ OUT = os.path.join(HERE, 'out')
 # 分かっている挙動。直したら減らす(TODO.md「機体ごとのデータ収集と、ホストでの検証環境」の2)
 KNOWN_IDLE_CHANGES = {'A320neo_V2_air': 3,  # 機体が自分でNAVの周波数とAPのVSを変える
                       'A330-300_RR_air': 2,  # 機体が自分でNAVの周波数を変える
-                      'A330-300_RR_ground': 39,  # フラップ角が7.6〜8.0度で揺れ続ける
                       'Cirrus_SR22T_air': 180}  # ミクスチャが92.2%付近で揺れ続ける
 sys.path[:0] = [SURVEY, FW_TOOLS]
 

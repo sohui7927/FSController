@@ -163,7 +163,7 @@ struct WingConst wing_const;
 struct WingVar wing_var;
 struct AutoPilotMode auto_pilot_mode;
 struct AutoPilotVar auto_pilot_var;
-#define FLAP_ANGLE_SWITCH_DEG 0.1f// フラップ画面へ切り替える角度の変化幅(表示の1桁)
+#define FLAP_ANGLE_SWITCH_DEG 1.0f// フラップ画面へ切り替える角度の変化幅
 static float flap_angle_on_switch;// 最後にフラップ画面へ切り替えたときの角度
 
 TaskHandle_t draw_task_handle;
@@ -363,6 +363,8 @@ void interprete_rev_sim_data(uint8_t *buf, uint16_t length){
             }
             else if(wing_var.spoilers_pos_ratio != ((struct WingVar*)buf)->spoilers_pos_ratio)
                 layout_param = (struct LayoutParam){.screen_layout=LAYOUT_PROP_MIX, .param={LAYOUT_PARAM_SPOILER, 0, 0}};
+            else if(main_layout.screen_layout==LAYOUT_FLAP)
+                areas |= DRAW_MAIN;// 表示中なら小さな変化も描く
             wing_var = *(struct WingVar*)buf;
             buf += sizeof(struct WingVar);
             length -= sizeof(struct WingVar);
