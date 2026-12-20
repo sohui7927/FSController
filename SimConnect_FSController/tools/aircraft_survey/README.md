@@ -26,6 +26,25 @@ uv run --no-project python survey.py summarize
 
 1機あたり4〜5分かかる。終わるとシミュレーターはポーズした状態で残る。
 
+### 飛行の記録
+
+```powershell
+uv run --no-project python fly.py "Cirrus SR22T"
+```
+
+滑走路からの離陸、上昇、旋回、巡航、降下を自動で操縦し(1機10分ほど)、フラップ、トリム、無線、APの設定、
+ミクスチャとプロペラの操作を交ぜて記録する。`idle_*` は何も触らない区間。着陸はしない。
+飛ばせるのは `fly.py` の `PROFILES` に離陸速度などを書いた機体だけ。出発点は滑走路上であること。
+姿勢が崩れたり高度が下がりすぎたりしたら中止し、その記録は残さない。
+
+### 操作のKey Eventを見る
+
+```powershell
+uv run --no-project python survey.py watch --seconds 60
+```
+
+トリムとレバーを動かしたときに、どのKey Eventが出るかを表示する。
+
 ## 記録する内容
 
 | 場面 | 内容 |
@@ -40,7 +59,7 @@ SimVarは毎フレーム、値が変わったグループだけ届く(クライ�
 | 置き場所 | 中身 | 追跡 |
 |---|---|---|
 | `out/<機体>/ground.jsonl`, `air.jsonl` | 生のログ(1機・1分で約1.5MB) | しない |
-| `recordings/<機体>_<場面>.jsonl.gz` | 生のログから変化だけを残して圧縮したもの(1機約60KB)。[replay](../replay/README.md) が使う | する |
+| `recordings/<機体>_<場面>.jsonl.gz` | 生のログから変化だけを残して圧縮したもの(1機約60KB、飛行は約400KB)。[replay](../replay/README.md) が使う | する |
 | `results/<機体>.json` | 場面ごと・SimVarごとの要約(更新回数、変化回数、最小・最大、刻み) | する |
 | `results/README.md` | 一覧表(`summarize` が生成) | する |
 
