@@ -106,7 +106,8 @@ TaskHandle_t xTaskCreateStatic(void (*func)(void*), const char *name, uint32_t s
 }
 
 BaseType_t xTaskGenericNotify(TaskHandle_t task, int index, uint32_t value, eNotifyAction action, uint32_t *prev){
-    emu_notify_value = value;
+    if(action==eSetValueWithOverwrite)
+        emu_notify_value = value;
     emu_notified = true;
     return pdPASS;
 }
@@ -118,6 +119,7 @@ BaseType_t xTaskGenericNotifyWait(int index, uint32_t clear_entry, uint32_t clea
     }
     emu_notified = false;
     *value = emu_notify_value;
+    emu_notify_value &= ~clear_exit;
     return pdTRUE;
 }
 

@@ -124,13 +124,12 @@ struct FreqPair{
 };
 
 enum ScreenLayout{
+    LAYOUT_NO_CHANGE,// 通知値を読んだあとのクリア(0)と一致させるため、先頭に置く
     LAYOUT_FREQ,
     LAYOUT_PROP_MIX,
     LAYOUT_TRIM,
     LAYOUT_FLAP,
     LAYOUT_AP_VAR,
-    LAYOUT_AP_MODE,
-    LAYOUT_NO_CHANGE=0xFF,
 };
 struct LayoutFreqParam{
     uint8_t tag1;
@@ -171,8 +170,7 @@ TaskHandle_t draw_task_handle;
 spi_device_handle_t spi;
 
 // ---- 全画面メッセージ / バッテリー警告表示 ----------------------------------
-// 既存の再描画通知は eSetValueWithOverwrite なのでシムデータの更新に上書きされうる。
-// そのため表示要求は通知値ではなく下のフラグで渡し、draw_loopがswitchより前に見る。
+// 通知値はメイン領域のレイアウト専用なので、表示要求は下のフラグで渡し、draw_loopがswitchより前に見る。
 #define MSG_LINE_MAX 16// 8x16フォントで128px = 16文字
 // AP表示領域3行目の文字割り当て。幅42pxに8x16フォントで5文字入る。
 //   1～3文字目 電池警告、無ければ推力のAPモード(SPD / RPM)
@@ -198,17 +196,19 @@ static StaticSemaphore_t msg_done_sem_buf;
 static char alert_text[ALERT_TEXT_MAX+1] = {0};
 // AP表示領域3行目の5文字目に常時出すバンク番号。1桁に収まらない場合は'?'。
 static char bank_digit = '1';
+static volatile bool ap_area_dirty = false;// AP領域の描き直しが要るか。値を変えた後に立てる
 
 // draw_taskへ再描画を要求する。
-// 通知をメールボックスとして使っており(eSetValueWithOverwrite)、保留中の要求は
-// 後から来た要求に上書きされる。バーストは最新の1回にまとめられる。
+// 通知をメールボックスとして使っており、メイン領域のレイアウトは最新の1つだけが描かれる。
+// LAYOUT_NO_CHANGEなら起こすだけで、保留中のレイアウトは上書きしない。
 // https://www.freertos.org/Documentation/02-Kernel/02-Kernel-features/03-Direct-to-task-notifications/05-As-mailbox
 //
 // 呼び出し元はいずれもタスクコンテキストなので、ISR版(xTaskGenericNotifyFromISR)は使わない。
 // この関数の呼び出し元の1つ interprete_rev_sim_data はNimBLEホストタスクから
 // 同期的に呼ばれる(ble_sim_data.cのGATTアクセスハンドラ経由)。
 static void notify_draw_task(struct LayoutParam param){
-    xTaskGenericNotify(draw_task_handle, 0, *(uint32_t*)&param, eSetValueWithOverwrite, NULL);
+    const eNotifyAction action = param.screen_layout==LAYOUT_NO_CHANGE ? eNoAction : eSetValueWithOverwrite;
+    xTaskGenericNotify(draw_task_handle, 0, *(uint32_t*)&param, action, NULL);
 }
 
 void interprete_rev_sim_data(uint8_t *buf, uint16_t length){
@@ -374,8 +374,8 @@ void interprete_rev_sim_data(uint8_t *buf, uint16_t length){
                 ESP_LOGE(TAG, "Sim data interprete error: id=%u len=%u", id, length);
                 return;
             }
-            layout_param = (struct LayoutParam){.screen_layout=LAYOUT_AP_MODE, .param={0xFF, 0, 0}};
             auto_pilot_mode = *(struct AutoPilotMode*)buf;
+            ap_area_dirty = true;
             buf += sizeof(struct AutoPilotMode);
             length -= sizeof(struct AutoPilotMode);
             printf("AP mode: %04x\n", auto_pilot_mode.mode_flag);
@@ -894,14 +894,17 @@ void draw_loop(void *xParam){
     for(int i=0;i<PAGE_NUM;++i)
         frame_buf[(AP_TEXT_AREA_X_OFFSET-2)+i*LCD_WIDTH] = 0xFF;
     while(true){
-        if(xTaskGenericNotifyWait(0, 0, 0, (uint32_t*)&param, portMAX_DELAY)==pdFAIL)
+        if(xTaskGenericNotifyWait(0, 0, UINT32_MAX, (uint32_t*)&param, portMAX_DELAY)==pdFAIL)
             continue;
         xLastWakeTime = xTaskGetTickCount();
+        const bool ap_redraw = ap_area_dirty;
+        if(ap_redraw){// メッセージ表示中でもframe_bufには描いておき、復帰時の全画面転送で出す
+            ap_area_dirty = false;// 描く前に下ろす(描いている間の変更を次で拾う)
+            draw_ap_mode(frame_buf);// 3行目(警告とバンク番号)もこの中で描かれる
+        }
 
         // メッセージ要求はシムデータの描画より優先して処理する。
-        // 通知値がシムデータに上書きされていても、起こされさえすればここで拾えるので取りこぼさない。
-        // 逆に、メッセージ要求の通知でシムデータの通知が消える場合はその1回分の更新が
-        // 描画されないが、次の更新で描き直されるので対策していない。
+        // 同時に来たシムデータの1回分は描かれないが、次の更新で描き直されるので対策していない。
         if(msg_request==MSG_REQ_SHOW){
             render_message(msg_buf);
             ret=enque_trans_full(msg_buf);
@@ -918,14 +921,13 @@ void draw_loop(void *xParam){
         }else{
             printf("Get notify in draw_loop:%d, %d\n", param.screen_layout, param.param[0]);
             //Drawing process
-            switch(param.screen_layout){
-            case LAYOUT_AP_MODE:
-                draw_ap_mode(frame_buf);// 3行目(警告とバンク番号)もこの中で描かれる
+            if(ap_redraw){
                 ret=enque_trans_ap_text_area(frame_buf);
                 if(ret){
                     ESP_LOGE(TAG, "Fail to enque trans:%d", ret);
                 }
-                break;
+            }
+            switch(param.screen_layout){
             case LAYOUT_FREQ:
                 draw_freq(frame_buf, *(struct LayoutFreqParam*)param.param);
                 ret=enque_trans_main_area(frame_buf);
@@ -1026,7 +1028,8 @@ esp_err_t display_set_battery_alert(const char *text){
     snprintf(alert_text, sizeof(alert_text), "%s", text!=NULL ? text : "");
     // AP領域を描き直させる。draw_ap_modeは保持しているauto_pilot_modeから再構成するので、
     // NULLで解除した場合は本来のSPD/RPM表示に戻る。
-    struct LayoutParam p = {.screen_layout=LAYOUT_AP_MODE, .param={0, 0, 0}};
+    ap_area_dirty = true;
+    struct LayoutParam p = {.screen_layout=LAYOUT_NO_CHANGE, .param={0, 0, 0}};
     notify_draw_task(p);
     return ESP_OK;
 }
@@ -1043,7 +1046,8 @@ esp_err_t display_set_bank(uint8_t bank){
         ESP_LOGW(TAG, "bank %u does not fit in one digit", bank);
         bank_digit = '?';
     }
-    struct LayoutParam p = {.screen_layout=LAYOUT_AP_MODE, .param={0, 0, 0}};
+    ap_area_dirty = true;
+    struct LayoutParam p = {.screen_layout=LAYOUT_NO_CHANGE, .param={0, 0, 0}};
     notify_draw_task(p);
     return ESP_OK;
 }

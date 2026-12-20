@@ -66,10 +66,15 @@ static void put(uint8_t id, const void *data, size_t size){
     packet_len += size;
 }
 
-// 溜めた分を1回の書き込みとして渡し、描き終わるまで待つ
-static void flush_packet(void){
+// 溜めた分を1回の書き込みとして渡す
+static void write_packet(void){
     interprete_rev_sim_data(packet, packet_len);
     packet_len = 0;
+}
+
+// 渡してから、描き終わるまで待つ
+static void flush_packet(void){
+    write_packet();
     emu_advance(100);
 }
 
@@ -262,6 +267,49 @@ static void test_ap(void){
     snap("bank_8");
 }
 
+static void put_ap_mode(uint16_t flag){
+    struct AutoPilotMode d = {.mode_flag=flag};
+    put(SEND_DATA_ID_AUTO_PILOT_MODE, &d, sizeof(d));
+}
+
+// AP領域とメイン領域の更新が重なっても、どちらも消えないこと
+static void test_overlap(void){
+    printf("\nupdates of both areas at once\n");
+    send_ap_mode(0);
+    put_ap_mode(MODE_FLAG_ALT_MODE);
+    ap.alt = 11000;
+    send_ap_var();// モードと同じ書き込みに入る
+    check_text("one write: AP mode", 8, AP_TEXT_AREA_X_OFFSET, 0, "ALT");
+    check_text("one write: AP altitude", 16, 3, 2, "11000");
+
+    put_ap_mode(MODE_FLAG_VS_MODE);
+    write_packet();
+    ap.alt = 12000;
+    send_ap_var();
+    check_text("mode, then altitude: AP mode", 8, AP_TEXT_AREA_X_OFFSET, 0, "VS");
+    check_text("mode, then altitude: AP altitude", 16, 3, 2, "12000");
+
+    ap.alt = 13000;
+    put(SEND_DATA_ID_AUTO_PILOT_VAR, &ap, sizeof(ap));
+    write_packet();
+    send_ap_mode(MODE_FLAG_ALT_MODE);
+    check_text("altitude, then mode: AP mode", 8, AP_TEXT_AREA_X_OFFSET, 0, "ALT");
+    check_text("altitude, then mode: AP altitude", 16, 3, 2, "13000");
+
+    ap.alt = 14000;
+    put(SEND_DATA_ID_AUTO_PILOT_VAR, &ap, sizeof(ap));
+    write_packet();
+    display_set_bank(2);
+    emu_advance(100);
+    check_text("altitude, then bank: bank", 8, BANK_DIGIT_X, 4, "3");
+    check_text("altitude, then bank: AP altitude", 16, 3, 2, "14000");
+
+    display_show_message("BATTERY LOW", NULL, NULL, true, 1000);
+    send_ap_mode(MODE_FLAG_FLC_MODE);
+    display_restore(1000);
+    check_text("AP mode changed behind a message", 8, AP_TEXT_AREA_X_OFFSET, 0, "FLC");
+}
+
 static void test_message(void){
     static uint8_t before[PAGE_NUM][LCD_WIDTH];
     printf("\nfull screen message\n");
@@ -287,6 +335,7 @@ int main(int argc, char **argv){
     test_trim();
     test_flap();
     test_ap();
+    test_overlap();
     test_message();
     printf("\n");
     check_int("ESP_LOGE in total", emu_errors, 0);
