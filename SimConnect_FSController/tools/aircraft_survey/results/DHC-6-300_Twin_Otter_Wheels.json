@@ -1,0 +1,326 @@
+{
+ "info": { "TITLE": "DHC-6-300 Twin Otter Wheels", "ATC MODEL": "DHC6", "ATC TYPE": "DHC6", "CATEGORY": "Airplane", "ENGINE TYPE": 5, "NUMBER OF ENGINES": 2, "DESIGN SPEED VC": 139.99999999999966, "DESIGN CRUISE ALT": 12000.0, "GROUND ALTITUDE": 16.001491099131584, "AUTOPILOT AVAILABLE": 1, "IS GEAR RETRACTABLE": 0 },
+ "air_setup": { "altitude_ft": 3016, "speed_kt": 140 },
+ "ground": {
+  "start": {
+   "freq": {
+    "updates": 1,
+    "seconds": 2.0,
+    "vars": {
+     "COM ACTIVE FREQUENCY:1": { "n": 1, "changes": 0, "min": 127.85, "max": 127.85, "first": 127.85, "last": 127.85, "distinct": 1, "min_step": null },
+     "COM STANDBY FREQUENCY:1": { "n": 1, "changes": 0, "min": 124.85, "max": 124.85, "first": 124.85, "last": 124.85, "distinct": 1, "min_step": null },
+     "NAV ACTIVE FREQUENCY:1": { "n": 1, "changes": 0, "min": 115.2, "max": 115.2, "first": 115.2, "last": 115.2, "distinct": 1, "min_step": null },
+     "NAV STANDBY FREQUENCY:1": { "n": 1, "changes": 0, "min": 109.1, "max": 109.1, "first": 109.1, "last": 109.1, "distinct": 1, "min_step": null },
+     "ADF ACTIVE FREQUENCY:1": { "n": 1, "changes": 0, "min": 397.0, "max": 397.0, "first": 397.0, "last": 397.0, "distinct": 1, "min_step": null },
+     "ADF STANDBY FREQUENCY:1": { "n": 1, "changes": 0, "min": 1400.0, "max": 1400.0, "first": 1400.0, "last": 1400.0, "distinct": 1, "min_step": null },
+     "ADF AVAILABLE:1": { "n": 1, "changes": 0, "min": 1, "max": 1, "first": 1, "last": 1, "distinct": 1, "min_step": null },
+     "ADF STANDBY AVAILABLE:1": { "n": 1, "changes": 0, "min": 1, "max": 1, "first": 1, "last": 1, "distinct": 1, "min_step": null },
+     "COM ACTIVE FREQUENCY:2": { "n": 1, "changes": 0, "min": 124.85, "max": 124.85, "first": 124.85, "last": 124.85, "distinct": 1, "min_step": null },
+     "COM STANDBY FREQUENCY:2": { "n": 1, "changes": 0, "min": 124.85, "max": 124.85, "first": 124.85, "last": 124.85, "distinct": 1, "min_step": null },
+     "NAV ACTIVE FREQUENCY:2": { "n": 1, "changes": 0, "min": 115.2, "max": 115.2, "first": 115.2, "last": 115.2, "distinct": 1, "min_step": null },
+     "NAV STANDBY FREQUENCY:2": { "n": 1, "changes": 0, "min": 109.1, "max": 109.1, "first": 109.1, "last": 109.1, "distinct": 1, "min_step": null },
+     "ADF ACTIVE FREQUENCY:2": { "n": 1, "changes": 0, "min": 369.0, "max": 369.0, "first": 369.0, "last": 369.0, "distinct": 1, "min_step": null },
+     "ADF STANDBY FREQUENCY:2": { "n": 1, "changes": 0, "min": 1400.0, "max": 1400.0, "first": 1400.0, "last": 1400.0, "distinct": 1, "min_step": null },
+     "ADF AVAILABLE:2": { "n": 1, "changes": 0, "min": 0, "max": 0, "first": 0, "last": 0, "distinct": 1, "min_step": null },
+     "ADF STANDBY AVAILABLE:2": { "n": 1, "changes": 0, "min": 0, "max": 0, "first": 0, "last": 0, "distinct": 1, "min_step": null }
+    }
+   },
+   "prop_mix": {
+    "updates": 1,
+    "seconds": 2.0,
+    "vars": {
+     "GENERAL ENG PROPELLER LEVER POSITION:1": { "n": 1, "changes": 0, "min": 100.0, "max": 100.0, "first": 100.0, "last": 100.0, "distinct": 1, "min_step": null },
+     "GENERAL ENG MIXTURE LEVER POSITION:1": { "n": 1, "changes": 0, "min": 100.0, "max": 100.0, "first": 100.0, "last": 100.0, "distinct": 1, "min_step": null }
+    }
+   },
+   "wing_const": {
+    "updates": 1,
+    "seconds": 2.0,
+    "vars": {
+     "FLAPS NUM HANDLE POSITIONS": { "n": 1, "changes": 0, "min": 4, "max": 4, "first": 4, "last": 4, "distinct": 1, "min_step": null },
+     "AILERON TRIM MAX": { "n": 1, "changes": 0, "min": 10.0, "max": 10.0, "first": 10.0, "last": 10.0, "distinct": 1, "min_step": null },
+     "AILERON TRIM MIN": { "n": 1, "changes": 0, "min": -10.0, "max": -10.0, "first": -10.0, "last": -10.0, "distinct": 1, "min_step": null },
+     "ELEVATOR TRIM MAX": { "n": 1, "changes": 0, "min": 20.0, "max": 20.0, "first": 20.0, "last": 20.0, "distinct": 1, "min_step": null },
+     "ELEVATOR TRIM MIN": { "n": 1, "changes": 0, "min": -20.0, "max": -20.0, "first": -20.0, "last": -20.0, "distinct": 1, "min_step": null },
+     "RUDDER TRIM MAX": { "n": 1, "changes": 0, "min": 10.0, "max": 10.0, "first": 10.0, "last": 10.0, "distinct": 1, "min_step": null },
+     "RUDDER TRIM MIN": { "n": 1, "changes": 0, "min": -10.0, "max": -10.0, "first": -10.0, "last": -10.0, "distinct": 1, "min_step": null }
+    }
+   },
+   "wing_var": {
+    "updates": 1,
+    "seconds": 2.0,
+    "vars": {
+     "FLAPS HANDLE INDEX": { "n": 1, "changes": 0, "min": 1, "max": 1, "first": 1, "last": 1, "distinct": 1, "min_step": null },
+     "TRAILING EDGE FLAPS LEFT ANGLE": { "n": 1, "changes": 0, "min": 10.0, "max": 10.0, "first": 10.0, "last": 10.0, "distinct": 1, "min_step": null },
+     "SPOILERS HANDLE POSITION": { "n": 1, "changes": 0, "min": 100.0, "max": 100.0, "first": 100.0, "last": 100.0, "distinct": 1, "min_step": null },
+     "AILERON TRIM": { "n": 1, "changes": 0, "min": 0.0, "max": 0.0, "first": 0.0, "last": 0.0, "distinct": 1, "min_step": null },
+     "ELEVATOR TRIM POSITION": { "n": 1, "changes": 0, "min": -0.0012207, "max": -0.0012207, "first": -0.0012207, "last": -0.0012207, "distinct": 1, "min_step": null },
+     "RUDDER TRIM": { "n": 1, "changes": 0, "min": 0.0, "max": 0.0, "first": 0.0, "last": 0.0, "distinct": 1, "min_step": null }
+    }
+   },
+   "ap_mode": {
+    "updates": 1,
+    "seconds": 2.0,
+    "vars": {
+     "AUTOPILOT MASTER": { "n": 1, "changes": 0, "min": 0, "max": 0, "first": 0, "last": 0, "distinct": 1, "min_step": null },
+     "AUTOPILOT ALTITUDE LOCK": { "n": 1, "changes": 0, "min": 0, "max": 0, "first": 0, "last": 0, "distinct": 1, "min_step": null },
+     "AUTOPILOT VERTICAL HOLD": { "n": 1, "changes": 0, "min": 0, "max": 0, "first": 0, "last": 0, "distinct": 1, "min_step": null },
+     "AUTOPILOT BANK HOLD": { "n": 1, "changes": 0, "min": 0, "max": 0, "first": 0, "last": 0, "distinct": 1, "min_step": null },
+     "AUTOPILOT HEADING LOCK": { "n": 1, "changes": 0, "min": 0, "max": 0, "first": 0, "last": 0, "distinct": 1, "min_step": null },
+     "AUTOPILOT NAV1 LOCK": { "n": 1, "changes": 0, "min": 0, "max": 0, "first": 0, "last": 0, "distinct": 1, "min_step": null },
+     "AUTOPILOT FLIGHT LEVEL CHANGE": { "n": 1, "changes": 0, "min": 0, "max": 0, "first": 0, "last": 0, "distinct": 1, "min_step": null },
+     "AUTOPILOT PITCH HOLD": { "n": 1, "changes": 0, "min": 0, "max": 0, "first": 0, "last": 0, "distinct": 1, "min_step": null },
+     "AUTOPILOT RPM HOLD": { "n": 1, "changes": 0, "min": 0, "max": 0, "first": 0, "last": 0, "distinct": 1, "min_step": null },
+     "AUTOPILOT AIRSPEED HOLD": { "n": 1, "changes": 0, "min": 0, "max": 0, "first": 0, "last": 0, "distinct": 1, "min_step": null },
+     "AUTOPILOT APPROACH HOLD": { "n": 1, "changes": 0, "min": 0, "max": 0, "first": 0, "last": 0, "distinct": 1, "min_step": null },
+     "AUTOPILOT BACKCOURSE HOLD": { "n": 1, "changes": 0, "min": 0, "max": 0, "first": 0, "last": 0, "distinct": 1, "min_step": null },
+     "AUTOPILOT GLIDESLOPE HOLD": { "n": 1, "changes": 0, "min": 0, "max": 0, "first": 0, "last": 0, "distinct": 1, "min_step": null }
+    }
+   },
+   "ap_var": {
+    "updates": 1,
+    "seconds": 2.0,
+    "vars": {
+     "AUTOPILOT ALTITUDE LOCK VAR": { "n": 1, "changes": 0, "min": 0, "max": 0, "first": 0, "last": 0, "distinct": 1, "min_step": null },
+     "AUTOPILOT VERTICAL HOLD VAR": { "n": 1, "changes": 0, "min": 0, "max": 0, "first": 0, "last": 0, "distinct": 1, "min_step": null },
+     "AUTOPILOT HEADING LOCK DIR": { "n": 1, "changes": 0, "min": 0.0, "max": 0.0, "first": 0.0, "last": 0.0, "distinct": 1, "min_step": null },
+     "AUTOPILOT NAV SELECTED": { "n": 1, "changes": 0, "min": 1, "max": 1, "first": 1, "last": 1, "distinct": 1, "min_step": null },
+     "AUTOPILOT AIRSPEED HOLD VAR": { "n": 1, "changes": 0, "min": 0, "max": 0, "first": 0, "last": 0, "distinct": 1, "min_step": null }
+    }
+   },
+   "flight": {
+    "updates": 102,
+    "seconds": 2.0,
+    "vars": {
+     "SIM ON GROUND": { "n": 102, "changes": 0, "min": 1, "max": 1, "first": 1, "last": 1, "distinct": 1, "min_step": null },
+     "PLANE ALTITUDE": { "n": 102, "changes": 101, "min": 19.8661, "max": 19.8673, "first": 19.8673, "last": 19.8672, "distinct": 102, "min_step": 3.5734e-07 },
+     "AIRSPEED INDICATED": { "n": 102, "changes": 101, "min": 14.3929, "max": 14.6491, "first": 14.6491, "last": 14.4184, "distinct": 102, "min_step": 0.000138283 },
+     "GENERAL ENG COMBUSTION:1": { "n": 102, "changes": 0, "min": 1, "max": 1, "first": 1, "last": 1, "distinct": 1, "min_step": null }
+    }
+   }
+  },
+  "idle": {
+   "flight": {
+    "updates": 1629,
+    "seconds": 30.0,
+    "vars": {
+     "SIM ON GROUND": { "n": 1629, "changes": 0, "min": 1, "max": 1, "first": 1, "last": 1, "distinct": 1, "min_step": null },
+     "PLANE ALTITUDE": { "n": 1629, "changes": 1628, "min": 19.8657, "max": 19.8695, "first": 19.8672, "last": 19.8672, "distinct": 1629, "min_step": 2.54417e-08 },
+     "AIRSPEED INDICATED": { "n": 1629, "changes": 1628, "min": 13.8972, "max": 16.6861, "first": 14.4215, "last": 14.7294, "distinct": 1627, "min_step": 3.8147e-06 },
+     "GENERAL ENG COMBUSTION:1": { "n": 1629, "changes": 0, "min": 1, "max": 1, "first": 1, "last": 1, "distinct": 1, "min_step": null }
+    }
+   }
+  },
+  "flaps": {
+   "wing_var": {
+    "updates": 1542,
+    "seconds": 30.0,
+    "vars": {
+     "FLAPS HANDLE INDEX": { "n": 1542, "changes": 6, "min": 0, "max": 4, "first": 2, "last": 0, "distinct": 5, "min_step": 1 },
+     "TRAILING EDGE FLAPS LEFT ANGLE": { "n": 1542, "changes": 1541, "min": 10.0265, "max": 32.5413, "first": 10.0265, "last": 12.0035, "distinct": 1542, "min_step": 0.0055405 },
+     "SPOILERS HANDLE POSITION": { "n": 1542, "changes": 0, "min": 100.0, "max": 100.0, "first": 100.0, "last": 100.0, "distinct": 1, "min_step": null },
+     "AILERON TRIM": { "n": 1542, "changes": 0, "min": 0.0, "max": 0.0, "first": 0.0, "last": 0.0, "distinct": 1, "min_step": null },
+     "ELEVATOR TRIM POSITION": { "n": 1542, "changes": 0, "min": -0.0012207, "max": -0.0012207, "first": -0.0012207, "last": -0.0012207, "distinct": 1, "min_step": null },
+     "RUDDER TRIM": { "n": 1542, "changes": 0, "min": 0.0, "max": 0.0, "first": 0.0, "last": 0.0, "distinct": 1, "min_step": null }
+    }
+   },
+   "flight": {
+    "updates": 1612,
+    "seconds": 30.0,
+    "vars": {
+     "SIM ON GROUND": { "n": 1612, "changes": 0, "min": 1, "max": 1, "first": 1, "last": 1, "distinct": 1, "min_step": null },
+     "PLANE ALTITUDE": { "n": 1612, "changes": 1611, "min": 19.8666, "max": 19.8731, "first": 19.8672, "last": 19.8673, "distinct": 1612, "min_step": 1.21152e-07 },
+     "AIRSPEED INDICATED": { "n": 1612, "changes": 1611, "min": 13.9282, "max": 16.457, "first": 14.7066, "last": 14.1977, "distinct": 1609, "min_step": 2.86102e-06 },
+     "GENERAL ENG COMBUSTION:1": { "n": 1612, "changes": 0, "min": 1, "max": 1, "first": 1, "last": 1, "distinct": 1, "min_step": null }
+    }
+   }
+  },
+  "trim_elevator": {
+   "wing_var": {
+    "updates": 395,
+    "seconds": 12.0,
+    "vars": {
+     "FLAPS HANDLE INDEX": { "n": 395, "changes": 0, "min": 0, "max": 0, "first": 0, "last": 0, "distinct": 1, "min_step": null },
+     "TRAILING EDGE FLAPS LEFT ANGLE": { "n": 395, "changes": 393, "min": 0.0, "max": 11.9775, "first": 11.9775, "last": 0.0, "distinct": 394, "min_step": 0.0259874 },
+     "SPOILERS HANDLE POSITION": { "n": 395, "changes": 0, "min": 100.0, "max": 100.0, "first": 100.0, "last": 100.0, "distinct": 1, "min_step": null },
+     "AILERON TRIM": { "n": 395, "changes": 0, "min": 0.0, "max": 0.0, "first": 0.0, "last": 0.0, "distinct": 1, "min_step": null },
+     "ELEVATOR TRIM POSITION": { "n": 395, "changes": 4, "min": -20.0, "max": 20.0, "first": -0.0012207, "last": 0.0, "distinct": 4, "min_step": 19.9988 },
+     "RUDDER TRIM": { "n": 395, "changes": 0, "min": 0.0, "max": 0.0, "first": 0.0, "last": 0.0, "distinct": 1, "min_step": null }
+    }
+   },
+   "flight": {
+    "updates": 606,
+    "seconds": 12.0,
+    "vars": {
+     "SIM ON GROUND": { "n": 606, "changes": 0, "min": 1, "max": 1, "first": 1, "last": 1, "distinct": 1, "min_step": null },
+     "PLANE ALTITUDE": { "n": 606, "changes": 605, "min": 19.8474, "max": 19.8909, "first": 19.8674, "last": 19.8649, "distinct": 606, "min_step": 5.27809e-08 },
+     "AIRSPEED INDICATED": { "n": 606, "changes": 605, "min": 14.1986, "max": 14.8037, "first": 14.1986, "last": 14.7543, "distinct": 606, "min_step": 1.33514e-05 },
+     "GENERAL ENG COMBUSTION:1": { "n": 606, "changes": 0, "min": 1, "max": 1, "first": 1, "last": 1, "distinct": 1, "min_step": null }
+    }
+   },
+   "trim_events": { "ELEVATOR_TRIM_SET": 4 }
+  },
+  "trim_aileron": {
+   "wing_var": {
+    "updates": 4,
+    "seconds": 12.0,
+    "vars": {
+     "FLAPS HANDLE INDEX": { "n": 4, "changes": 0, "min": 0, "max": 0, "first": 0, "last": 0, "distinct": 1, "min_step": null },
+     "TRAILING EDGE FLAPS LEFT ANGLE": { "n": 4, "changes": 0, "min": 0.0, "max": 0.0, "first": 0.0, "last": 0.0, "distinct": 1, "min_step": null },
+     "SPOILERS HANDLE POSITION": { "n": 4, "changes": 0, "min": 100.0, "max": 100.0, "first": 100.0, "last": 100.0, "distinct": 1, "min_step": null },
+     "AILERON TRIM": { "n": 4, "changes": 3, "min": -10.0, "max": 10.0, "first": -10.0, "last": 0.0, "distinct": 3, "min_step": 10.0 },
+     "ELEVATOR TRIM POSITION": { "n": 4, "changes": 0, "min": 0.0, "max": 0.0, "first": 0.0, "last": 0.0, "distinct": 1, "min_step": null },
+     "RUDDER TRIM": { "n": 4, "changes": 0, "min": 0.0, "max": 0.0, "first": 0.0, "last": 0.0, "distinct": 1, "min_step": null }
+    }
+   },
+   "flight": {
+    "updates": 626,
+    "seconds": 12.0,
+    "vars": {
+     "SIM ON GROUND": { "n": 626, "changes": 0, "min": 1, "max": 1, "first": 1, "last": 1, "distinct": 1, "min_step": null },
+     "PLANE ALTITUDE": { "n": 626, "changes": 625, "min": 19.8624, "max": 19.8657, "first": 19.8649, "last": 19.8645, "distinct": 626, "min_step": 1.73824e-08 },
+     "AIRSPEED INDICATED": { "n": 626, "changes": 625, "min": 14.2887, "max": 16.0243, "first": 14.7532, "last": 14.2887, "distinct": 626, "min_step": 1.90735e-06 },
+     "GENERAL ENG COMBUSTION:1": { "n": 626, "changes": 0, "min": 1, "max": 1, "first": 1, "last": 1, "distinct": 1, "min_step": null }
+    }
+   },
+   "trim_events": { "AILERON_TRIM_SET_EX1": 4 }
+  },
+  "trim_rudder": {
+   "wing_var": {
+    "updates": 4,
+    "seconds": 12.0,
+    "vars": {
+     "FLAPS HANDLE INDEX": { "n": 4, "changes": 0, "min": 0, "max": 0, "first": 0, "last": 0, "distinct": 1, "min_step": null },
+     "TRAILING EDGE FLAPS LEFT ANGLE": { "n": 4, "changes": 0, "min": 0.0, "max": 0.0, "first": 0.0, "last": 0.0, "distinct": 1, "min_step": null },
+     "SPOILERS HANDLE POSITION": { "n": 4, "changes": 0, "min": 100.0, "max": 100.0, "first": 100.0, "last": 100.0, "distinct": 1, "min_step": null },
+     "AILERON TRIM": { "n": 4, "changes": 0, "min": 0.0, "max": 0.0, "first": 0.0, "last": 0.0, "distinct": 1, "min_step": null },
+     "ELEVATOR TRIM POSITION": { "n": 4, "changes": 0, "min": 0.0, "max": 0.0, "first": 0.0, "last": 0.0, "distinct": 1, "min_step": null },
+     "RUDDER TRIM": { "n": 4, "changes": 3, "min": -10.0, "max": 10.0, "first": -10.0, "last": 0.0, "distinct": 3, "min_step": 10.0 }
+    }
+   },
+   "flight": {
+    "updates": 616,
+    "seconds": 12.0,
+    "vars": {
+     "SIM ON GROUND": { "n": 616, "changes": 0, "min": 1, "max": 1, "first": 1, "last": 1, "distinct": 1, "min_step": null },
+     "PLANE ALTITUDE": { "n": 616, "changes": 615, "min": 19.8633, "max": 19.866, "first": 19.8645, "last": 19.8657, "distinct": 616, "min_step": 7.8164e-09 },
+     "AIRSPEED INDICATED": { "n": 616, "changes": 615, "min": 14.0806, "max": 16.6342, "first": 14.2821, "last": 16.6342, "distinct": 616, "min_step": 2.86102e-06 },
+     "GENERAL ENG COMBUSTION:1": { "n": 616, "changes": 0, "min": 1, "max": 1, "first": 1, "last": 1, "distinct": 1, "min_step": null }
+    }
+   },
+   "trim_events": { "RUDDER_TRIM_SET_EX1": 4 }
+  }
+ },
+ "air": {
+  "start": {
+   "freq": {
+    "updates": 1,
+    "seconds": 2.0,
+    "vars": {
+     "COM ACTIVE FREQUENCY:1": { "n": 1, "changes": 0, "min": 118.8, "max": 118.8, "first": 118.8, "last": 118.8, "distinct": 1, "min_step": null },
+     "COM STANDBY FREQUENCY:1": { "n": 1, "changes": 0, "min": 124.85, "max": 124.85, "first": 124.85, "last": 124.85, "distinct": 1, "min_step": null },
+     "NAV ACTIVE FREQUENCY:1": { "n": 1, "changes": 0, "min": 110.5, "max": 110.5, "first": 110.5, "last": 110.5, "distinct": 1, "min_step": null },
+     "NAV STANDBY FREQUENCY:1": { "n": 1, "changes": 0, "min": 113.9, "max": 113.9, "first": 113.9, "last": 113.9, "distinct": 1, "min_step": null },
+     "ADF ACTIVE FREQUENCY:1": { "n": 1, "changes": 0, "min": 890.0, "max": 890.0, "first": 890.0, "last": 890.0, "distinct": 1, "min_step": null },
+     "ADF STANDBY FREQUENCY:1": { "n": 1, "changes": 0, "min": 1400.0, "max": 1400.0, "first": 1400.0, "last": 1400.0, "distinct": 1, "min_step": null },
+     "ADF AVAILABLE:1": { "n": 1, "changes": 0, "min": 1, "max": 1, "first": 1, "last": 1, "distinct": 1, "min_step": null },
+     "ADF STANDBY AVAILABLE:1": { "n": 1, "changes": 0, "min": 1, "max": 1, "first": 1, "last": 1, "distinct": 1, "min_step": null },
+     "COM ACTIVE FREQUENCY:2": { "n": 1, "changes": 0, "min": 124.85, "max": 124.85, "first": 124.85, "last": 124.85, "distinct": 1, "min_step": null },
+     "COM STANDBY FREQUENCY:2": { "n": 1, "changes": 0, "min": 124.85, "max": 124.85, "first": 124.85, "last": 124.85, "distinct": 1, "min_step": null },
+     "NAV ACTIVE FREQUENCY:2": { "n": 1, "changes": 0, "min": 110.5, "max": 110.5, "first": 110.5, "last": 110.5, "distinct": 1, "min_step": null },
+     "NAV STANDBY FREQUENCY:2": { "n": 1, "changes": 0, "min": 113.9, "max": 113.9, "first": 113.9, "last": 113.9, "distinct": 1, "min_step": null },
+     "ADF ACTIVE FREQUENCY:2": { "n": 1, "changes": 0, "min": 890.0, "max": 890.0, "first": 890.0, "last": 890.0, "distinct": 1, "min_step": null },
+     "ADF STANDBY FREQUENCY:2": { "n": 1, "changes": 0, "min": 1400.0, "max": 1400.0, "first": 1400.0, "last": 1400.0, "distinct": 1, "min_step": null },
+     "ADF AVAILABLE:2": { "n": 1, "changes": 0, "min": 0, "max": 0, "first": 0, "last": 0, "distinct": 1, "min_step": null },
+     "ADF STANDBY AVAILABLE:2": { "n": 1, "changes": 0, "min": 0, "max": 0, "first": 0, "last": 0, "distinct": 1, "min_step": null }
+    }
+   },
+   "prop_mix": {
+    "updates": 1,
+    "seconds": 2.0,
+    "vars": {
+     "GENERAL ENG PROPELLER LEVER POSITION:1": { "n": 1, "changes": 0, "min": 100.0, "max": 100.0, "first": 100.0, "last": 100.0, "distinct": 1, "min_step": null },
+     "GENERAL ENG MIXTURE LEVER POSITION:1": { "n": 1, "changes": 0, "min": 100.0, "max": 100.0, "first": 100.0, "last": 100.0, "distinct": 1, "min_step": null }
+    }
+   },
+   "wing_const": {
+    "updates": 1,
+    "seconds": 2.0,
+    "vars": {
+     "FLAPS NUM HANDLE POSITIONS": { "n": 1, "changes": 0, "min": 4, "max": 4, "first": 4, "last": 4, "distinct": 1, "min_step": null },
+     "AILERON TRIM MAX": { "n": 1, "changes": 0, "min": 10.0, "max": 10.0, "first": 10.0, "last": 10.0, "distinct": 1, "min_step": null },
+     "AILERON TRIM MIN": { "n": 1, "changes": 0, "min": -10.0, "max": -10.0, "first": -10.0, "last": -10.0, "distinct": 1, "min_step": null },
+     "ELEVATOR TRIM MAX": { "n": 1, "changes": 0, "min": 20.0, "max": 20.0, "first": 20.0, "last": 20.0, "distinct": 1, "min_step": null },
+     "ELEVATOR TRIM MIN": { "n": 1, "changes": 0, "min": -20.0, "max": -20.0, "first": -20.0, "last": -20.0, "distinct": 1, "min_step": null },
+     "RUDDER TRIM MAX": { "n": 1, "changes": 0, "min": 10.0, "max": 10.0, "first": 10.0, "last": 10.0, "distinct": 1, "min_step": null },
+     "RUDDER TRIM MIN": { "n": 1, "changes": 0, "min": -10.0, "max": -10.0, "first": -10.0, "last": -10.0, "distinct": 1, "min_step": null }
+    }
+   },
+   "wing_var": {
+    "updates": 1,
+    "seconds": 2.0,
+    "vars": {
+     "FLAPS HANDLE INDEX": { "n": 1, "changes": 0, "min": 0, "max": 0, "first": 0, "last": 0, "distinct": 1, "min_step": null },
+     "TRAILING EDGE FLAPS LEFT ANGLE": { "n": 1, "changes": 0, "min": 0.0, "max": 0.0, "first": 0.0, "last": 0.0, "distinct": 1, "min_step": null },
+     "SPOILERS HANDLE POSITION": { "n": 1, "changes": 0, "min": 0.0, "max": 0.0, "first": 0.0, "last": 0.0, "distinct": 1, "min_step": null },
+     "AILERON TRIM": { "n": 1, "changes": 0, "min": 0.0, "max": 0.0, "first": 0.0, "last": 0.0, "distinct": 1, "min_step": null },
+     "ELEVATOR TRIM POSITION": { "n": 1, "changes": 0, "min": -0.0012207, "max": -0.0012207, "first": -0.0012207, "last": -0.0012207, "distinct": 1, "min_step": null },
+     "RUDDER TRIM": { "n": 1, "changes": 0, "min": 0.0, "max": 0.0, "first": 0.0, "last": 0.0, "distinct": 1, "min_step": null }
+    }
+   },
+   "ap_mode": {
+    "updates": 1,
+    "seconds": 2.0,
+    "vars": {
+     "AUTOPILOT MASTER": { "n": 1, "changes": 0, "min": 0, "max": 0, "first": 0, "last": 0, "distinct": 1, "min_step": null },
+     "AUTOPILOT ALTITUDE LOCK": { "n": 1, "changes": 0, "min": 0, "max": 0, "first": 0, "last": 0, "distinct": 1, "min_step": null },
+     "AUTOPILOT VERTICAL HOLD": { "n": 1, "changes": 0, "min": 0, "max": 0, "first": 0, "last": 0, "distinct": 1, "min_step": null },
+     "AUTOPILOT BANK HOLD": { "n": 1, "changes": 0, "min": 0, "max": 0, "first": 0, "last": 0, "distinct": 1, "min_step": null },
+     "AUTOPILOT HEADING LOCK": { "n": 1, "changes": 0, "min": 0, "max": 0, "first": 0, "last": 0, "distinct": 1, "min_step": null },
+     "AUTOPILOT NAV1 LOCK": { "n": 1, "changes": 0, "min": 0, "max": 0, "first": 0, "last": 0, "distinct": 1, "min_step": null },
+     "AUTOPILOT FLIGHT LEVEL CHANGE": { "n": 1, "changes": 0, "min": 0, "max": 0, "first": 0, "last": 0, "distinct": 1, "min_step": null },
+     "AUTOPILOT PITCH HOLD": { "n": 1, "changes": 0, "min": 0, "max": 0, "first": 0, "last": 0, "distinct": 1, "min_step": null },
+     "AUTOPILOT RPM HOLD": { "n": 1, "changes": 0, "min": 0, "max": 0, "first": 0, "last": 0, "distinct": 1, "min_step": null },
+     "AUTOPILOT AIRSPEED HOLD": { "n": 1, "changes": 0, "min": 0, "max": 0, "first": 0, "last": 0, "distinct": 1, "min_step": null },
+     "AUTOPILOT APPROACH HOLD": { "n": 1, "changes": 0, "min": 0, "max": 0, "first": 0, "last": 0, "distinct": 1, "min_step": null },
+     "AUTOPILOT BACKCOURSE HOLD": { "n": 1, "changes": 0, "min": 0, "max": 0, "first": 0, "last": 0, "distinct": 1, "min_step": null },
+     "AUTOPILOT GLIDESLOPE HOLD": { "n": 1, "changes": 0, "min": 0, "max": 0, "first": 0, "last": 0, "distinct": 1, "min_step": null }
+    }
+   },
+   "ap_var": {
+    "updates": 1,
+    "seconds": 2.0,
+    "vars": {
+     "AUTOPILOT ALTITUDE LOCK VAR": { "n": 1, "changes": 0, "min": 0, "max": 0, "first": 0, "last": 0, "distinct": 1, "min_step": null },
+     "AUTOPILOT VERTICAL HOLD VAR": { "n": 1, "changes": 0, "min": 0, "max": 0, "first": 0, "last": 0, "distinct": 1, "min_step": null },
+     "AUTOPILOT HEADING LOCK DIR": { "n": 1, "changes": 0, "min": 0.0, "max": 0.0, "first": 0.0, "last": 0.0, "distinct": 1, "min_step": null },
+     "AUTOPILOT NAV SELECTED": { "n": 1, "changes": 0, "min": 1, "max": 1, "first": 1, "last": 1, "distinct": 1, "min_step": null },
+     "AUTOPILOT AIRSPEED HOLD VAR": { "n": 1, "changes": 0, "min": 0, "max": 0, "first": 0, "last": 0, "distinct": 1, "min_step": null }
+    }
+   },
+   "flight": {
+    "updates": 117,
+    "seconds": 2.0,
+    "vars": {
+     "SIM ON GROUND": { "n": 117, "changes": 0, "min": 0, "max": 0, "first": 0, "last": 0, "distinct": 1, "min_step": null },
+     "PLANE ALTITUDE": { "n": 117, "changes": 116, "min": 3142.41, "max": 3315.37, "first": 3142.41, "last": 3315.37, "distinct": 117, "min_step": 1.21964 },
+     "AIRSPEED INDICATED": { "n": 117, "changes": 116, "min": 136.281, "max": 148.554, "first": 148.554, "last": 136.281, "distinct": 117, "min_step": 0.0684662 },
+     "GENERAL ENG COMBUSTION:1": { "n": 117, "changes": 0, "min": 1, "max": 1, "first": 1, "last": 1, "distinct": 1, "min_step": null }
+    }
+   }
+  },
+  "idle": {
+   "flight": {
+    "updates": 3360,
+    "seconds": 60.0,
+    "vars": {
+     "SIM ON GROUND": { "n": 3360, "changes": 0, "min": 0, "max": 0, "first": 0, "last": 0, "distinct": 1, "min_step": null },
+     "PLANE ALTITUDE": { "n": 3360, "changes": 3359, "min": 3316.91, "max": 4737.5, "first": 3316.91, "last": 4676.48, "distinct": 3360, "min_step": 0.000282124 },
+     "AIRSPEED INDICATED": { "n": 3360, "changes": 3359, "min": 79.2096, "max": 139.249, "first": 136.162, "last": 135.114, "distinct": 3357, "min_step": 0.000106812 },
+     "GENERAL ENG COMBUSTION:1": { "n": 3360, "changes": 0, "min": 1, "max": 1, "first": 1, "last": 1, "distinct": 1, "min_step": null }
+    }
+   }
+  }
+ },
+ "unknown_events": []
+}

@@ -105,6 +105,11 @@ def find_window():
     return found[0] if found else None
 
 
+def is_hung():
+    h = find_window()
+    return h is None or bool(_u.IsHungAppWindow(h))
+
+
 def _key(vk, up):
     KEYEVENTF_KEYUP, KEYEVENTF_SCANCODE = 0x2, 0x8
     sc = _u.MapVirtualKeyW(vk, 0)
@@ -166,8 +171,8 @@ def load_and_start(sc, path, title, log=print, wait_ready_s=15, timeout=240):
     sc.flight_load(path)
     sc.request(DEF_STATE, DEF_STATE, PERIOD_SECOND)
     loaded = False
-    since_waiting = None
-    pressed = 0
+    since_waiting = cam = None
+    pressed = tried = 0
     prev_alt = None
     try:
         while time.time() - t0 < timeout:
@@ -182,10 +187,15 @@ def load_and_start(sc, path, title, log=print, wait_ready_s=15, timeout=240):
                 cam, alt = v['CAMERA STATE'], v['PLANE ALTITUDE']
                 if cam == CAMERA_WAITING:
                     since_waiting = since_waiting or now
-                    if loaded and now - since_waiting > wait_ready_s and (pressed == 0 or now - pressed > 20):
+                    if loaded and now - since_waiting > wait_ready_s and (tried == 0 or now - tried > 20):
                         if v['TITLE'] != title:
                             raise RuntimeError('loaded %r, expected %r' % (v['TITLE'], title))
-                        took = press_ready_to_fly()
+                        tried = now
+                        try:
+                            took = press_ready_to_fly()
+                        except RuntimeError as e:  # 前面に出せないことがある。20秒後に押し直す
+                            log('  %5.1fs %s' % (now, e))
+                            continue
                         pressed = now
                         log('  %5.1fs pressed Ready to fly (MSFS in front for %.2fs)' % (now, took))
                 else:
@@ -197,4 +207,4 @@ def load_and_start(sc, path, title, log=print, wait_ready_s=15, timeout=240):
             time.sleep(0.1)
     finally:
         sc.request(DEF_STATE, DEF_STATE, 0)  # PERIOD_NEVER
-    raise RuntimeError('did not start within %ds' % timeout)
+    raise RuntimeError('did not start within %ds (camera=%s)' % (timeout, cam))

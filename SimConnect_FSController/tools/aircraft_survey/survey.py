@@ -355,11 +355,17 @@ def cmd_record(args):
         log('base: %s at %s' % (msfs.flt_get(base, 'Sim.0', 'Sim'), msfs.flt_get(base, 'Departure', 'ICAO')))
         failed = []
         for title in args.titles:
+            if not args.force and os.path.exists(os.path.join(RESULTS, slug(title) + '.json')):
+                log('[%s] already recorded, skipped' % title)
+                continue
             try:
                 record_aircraft(sc, base, title, unknown)
             except Exception as e:  # 1機の失敗で全体を止めない
                 log('[%s] FAILED: %s' % (title, e))
                 failed.append(title)
+                if msfs.is_hung():  # 続けても全部失敗する
+                    log('MSFS is not responding, stopped. Restart it and run the same command again.')
+                    break
         if failed:
             log('failed: %s' % failed)
             return 1
@@ -436,6 +442,7 @@ def main():
     p = sub.add_parser('record')
     p.add_argument('titles', nargs='+', help='機体名(list の出力の TITLE)')
     p.add_argument('--reuse-base', action='store_true', help='out/base.FLT を作り直さずに使う')
+    p.add_argument('--force', action='store_true', help='記録済みの機体も取り直す')
     p.set_defaults(func=cmd_record)
     sub.add_parser('summarize').set_defaults(func=cmd_summarize)
     args = ap.parse_args()
