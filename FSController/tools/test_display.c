@@ -176,6 +176,18 @@ static void test_prop_mix(void){
     check_text("propeller at 100%", 16, 0, 0, "100");
     check_text("propeller at 100%", 16, 51, 0, "0%");
     snap("propeller_100");
+    // SR22Tの飛行中の揺れ。別の画面を奪わないこと
+    send_prop_mix(100, 95);
+    send_prop_mix(100, 92.20);
+    send_prop_mix(100, 92.21);
+    check_text("0.01% is drawn while shown", 16, 35, 0, "21%");
+    send_freq(COM_NAV_FREQ_TAG1_COM, 0, COM_NAV_FREQ_TAG3_ACTIVE, 0x01181000);
+    for(int i=0;i<60;++i)
+        send_prop_mix(100, i%2 ? 92.19 : 92.25);
+    check_text("SR22T jitter keeps the screen", 8, 0, 0, "C");
+    send_prop_mix(100, 92.5);
+    check_text("0.3% switches", 8, 0, 4, "MIX");
+    check_text("0.3% switches", 16, 35, 0, "50%");
     wing.spoilers_pos_ratio = 50;
     send_wing();
     check_text("spoiler", 8, 0, 4, "SPO");
@@ -225,20 +237,23 @@ static void test_flap(void){
     check_text("angle", 12, 20, 0, "15");
     check_text("index", 12, 13, 3, " 2/4 ");
     snap("flap");
-    // A320neoの飛行中の揺れ。別の画面を奪わないこと
+    wing.flaps_trailing_edge_left_angle = 15.3;
+    send_wing();
+    check_text("0.3 degrees is drawn while shown", 12, 47, 0, "3");
+    // A320neo(0.03度)とA330-300(0.4度)の揺れ。別の画面を奪わないこと
     wing.flaps_index = 0;
     wing.flaps_trailing_edge_left_angle = 0;
     send_wing();
     send_prop_mix(100, 50);
     for(int i=0;i<60;++i){
-        wing.flaps_trailing_edge_left_angle = i%2 ? 0.006 : 0.03;
+        wing.flaps_trailing_edge_left_angle = i%2 ? 0.006 : 0.41;
         send_wing();
     }
-    check_text("A320neo jitter keeps the screen", 8, 0, 4, "MIX");
-    wing.flaps_trailing_edge_left_angle = 0.11;
+    check_text("jitter keeps the screen", 8, 0, 4, "MIX");
+    wing.flaps_trailing_edge_left_angle = 1.1;
     send_wing();
-    check_text("0.1 degrees switches", 12, 20, 0, " 0");
-    check_text("0.1 degrees switches", 12, 47, 0, "1");
+    check_text("1.1 degrees switches", 12, 20, 0, " 1");
+    check_text("1.1 degrees switches", 12, 47, 0, "1");
 }
 
 static void test_ap(void){

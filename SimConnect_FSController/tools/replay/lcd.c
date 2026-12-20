@@ -7,6 +7,7 @@
 #include "lcd.h"
 
 #define SETTLE_MS 1000
+#define SHOW_MS 100// 場面の始めに出した画面が描き終わるまで。この間の変化は数えない
 #define STEP_MS 10// 描画は30ms周期なので、これより細かく見れば取りこぼさない
 
 static const char *out_dir;
@@ -53,8 +54,10 @@ void lcd_run(uint32_t ms){
             main_changed |= memcmp(emu_lcd[page], last_lcd[page], AP_TEXT_AREA_X_OFFSET)!=0;
             ap_changed |= memcmp(&emu_lcd[page][AP_TEXT_AREA_X_OFFSET], &last_lcd[page][AP_TEXT_AREA_X_OFFSET], LCD_WIDTH-AP_TEXT_AREA_X_OFFSET)!=0;
         }
-        main_changes += main_changed;
-        ap_changes += ap_changed;
+        if(emu_now-phase_start>SHOW_MS){
+            main_changes += main_changed;
+            ap_changes += ap_changed;
+        }
         if(main_changed || ap_changed){
             memcpy(last_lcd, emu_lcd, sizeof(emu_lcd));
             changed_at = emu_now;
@@ -64,12 +67,24 @@ void lcd_run(uint32_t ms){
     }
 }
 
+// COM1の画面にする。揺れる値の画面が出たままだと、画面を奪ったのか表示中の更新なのか区別できない
+static void show_com1(void){
+    uint8_t packet[1+sizeof(struct ComNavFreq)] = {SEND_DATA_ID_COM_NAV_FREQ};
+    const struct ComNavFreq d = {
+        .comNavFreqTag = {COM_NAV_FREQ_TAG1_COM, 0, COM_NAV_FREQ_TAG3_ACTIVE, COM_NAV_FREQ_TAG4_FREQUENCY},
+        .value = com[0].active};
+    memcpy(packet+1, &d, sizeof(d));
+    interprete_rev_sim_data(packet, sizeof(packet));
+}
+
 void lcd_phase(const char *name){
     snap();
     printf("phase\t%s\t%.1f\t%d\t%d\n", phase, (emu_now-phase_start)/1000.0, main_changes, ap_changes);
     snprintf(phase, sizeof(phase), "%s", name);
     phase_start = emu_now;
     main_changes = ap_changes = 0;
+    if(strcmp(name, "idle")==0)
+        show_com1();
 }
 
 int lcd_errors(void){
