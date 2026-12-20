@@ -138,6 +138,7 @@ static void test_freq(void){
     printf("\nfrequencies\n");
     send_freq(COM_NAV_FREQ_TAG1_COM, 0, COM_NAV_FREQ_TAG3_ACTIVE, 0x01181000);
     send_freq(COM_NAV_FREQ_TAG1_COM, 0, COM_NAV_FREQ_TAG3_STANBY, 0x01217250);
+    check_text("COM1 number", 8, 0, 2, "1");
     check_text("COM active", 12, 8, 0, "118");
     check_text("COM active", 12, 47, 0, "100");
     check_text("COM standby", 12, 8, 3, "121");
@@ -145,10 +146,12 @@ static void test_freq(void){
     snap("com");
     send_freq(COM_NAV_FREQ_TAG1_NAV, 1, COM_NAV_FREQ_TAG3_ACTIVE, 0x01127000);
     check_text("NAV label", 8, 0, 2, "N");
+    check_text("NAV2 number", 8, 0, 4, "2");
     check_text("NAV active", 12, 8, 0, "112");
     snap("nav");
     send_freq(COM_NAV_FREQ_TAG1_ADF, 0, COM_NAV_FREQ_TAG3_ACTIVE, 0x03535000);
     check_text("ADF label", 8, 0, 4, "A");
+    check_text("ADF1 number", 8, 0, 0, "1");
     send_freq(COM_NAV_FREQ_TAG1_ADF, 0, COM_NAV_FREQ_TAG3_STANBY, 0x17999000);
     check_text("ADF active", 12, 8, 0, " 353");
     check_text("ADF active", 12, 59, 0, "5 ");

@@ -640,7 +640,7 @@ esp_err_t draw_freq_active_stanby(uint8_t *frame_buf, uint32_t bcd32_active, uin
 }
 esp_err_t draw_freq(uint8_t *frame_buf, struct LayoutFreqParam layout_freq_param){
     char index_str[2];
-    index_str[0] = '0' + layout_freq_param.index;
+    index_str[0] = '1' + layout_freq_param.index;// COM1なら1
     index_str[1] = '\0';
     switch(layout_freq_param.tag1){
     case COM_NAV_FREQ_TAG1_COM:
