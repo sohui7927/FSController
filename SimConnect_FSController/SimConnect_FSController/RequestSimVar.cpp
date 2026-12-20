@@ -4,7 +4,7 @@
 #include <stdio.h>
 #include <string>
 #include <cstring>
-#include <cassert>
+#include <cstdlib>
 
 #include "SimConnect.h"
 
@@ -13,6 +13,14 @@
 #define NUM_ADF_DATA 2
 
 #define MAX(a, b) ((a) > (b) ? (a) : (b))
+// 失敗したら止める。assertと違い、Releaseビルドでも呼び出しは消えない
+#define CHECK_OK(call) do { \
+    const HRESULT hr = (call); \
+    if (hr != S_OK) { \
+        printf("SimConnect call failed at line %d: 0x%08lx\n", __LINE__, hr); \
+        abort(); \
+    } \
+} while (0)
 
 // ★ ワイヤプロトコル: SendDataID、DataNames、Send* の構造体と ModeFlag、ComNavFreqTag は、
 //   ESP32側の FSController/main/display_sim_data.c にも同じものが手書きされている
@@ -163,7 +171,7 @@ struct AutoPilotVar {
     UINT32 airspeed;
 };
 
-static enum DATA_DEFINE_ID {
+enum DATA_DEFINE_ID {
     DEFINITION_COM_NAV_FREQ,
     DEFINITION_PROP_MIX_LEVER_POS,
     DEFINITION_WING_CONST,
@@ -172,7 +180,7 @@ static enum DATA_DEFINE_ID {
     DEFINITION_AUTO_PILOT_VAR,
 };
 
-static enum DATA_REQUEST_ID {
+enum DATA_REQUEST_ID {
     REQUEST_COM_NAV_FREQ,
     REQUEST_PROP_MIX_LEVER_POS,
     REQUEST_WING_CONST,
@@ -393,65 +401,64 @@ void data_request(std::function<void(uint8_t*, uint8_t*)> sim_var_change_cb) {
         printf("Connected to Flight Simulator!\n");
 
         for (UINT8 i = 0; i < NUM_COM_DATA; ++i) {
-            assert(S_OK == SimConnect_AddToDataDefinition(hSimConnect, DEFINITION_COM_NAV_FREQ, (std::string("COM ACTIVE FREQUENCY:") + std::to_string(i + 1)).c_str(), "Frequency BCD32", SIMCONNECT_DATATYPE_INT32, 0, DataNames{ ComNavFreqTag::COM,i,ComNavFreqTag::ACTIVE,0 }));
-            assert(S_OK == SimConnect_AddToDataDefinition(hSimConnect, DEFINITION_COM_NAV_FREQ, (std::string("COM STANDBY FREQUENCY:") + std::to_string(i + 1)).c_str(), "Frequency BCD32", SIMCONNECT_DATATYPE_INT32, 0, DataNames{ ComNavFreqTag::COM,i,ComNavFreqTag::STANBY,0 }));
+            CHECK_OK(SimConnect_AddToDataDefinition(hSimConnect, DEFINITION_COM_NAV_FREQ, (std::string("COM ACTIVE FREQUENCY:") + std::to_string(i + 1)).c_str(), "Frequency BCD32", SIMCONNECT_DATATYPE_INT32, 0, DataNames{ ComNavFreqTag::COM,i,ComNavFreqTag::ACTIVE,0 }));
+            CHECK_OK(SimConnect_AddToDataDefinition(hSimConnect, DEFINITION_COM_NAV_FREQ, (std::string("COM STANDBY FREQUENCY:") + std::to_string(i + 1)).c_str(), "Frequency BCD32", SIMCONNECT_DATATYPE_INT32, 0, DataNames{ ComNavFreqTag::COM,i,ComNavFreqTag::STANBY,0 }));
         }
         for (UINT8 i = 0; i < NUM_NAV_DATA; ++i) {
-            assert(S_OK == SimConnect_AddToDataDefinition(hSimConnect, DEFINITION_COM_NAV_FREQ, (std::string("NAV ACTIVE FREQUENCY:") + std::to_string(i + 1)).c_str(), "Frequency BCD32", SIMCONNECT_DATATYPE_INT32, 0, DataNames{ ComNavFreqTag::NAV,i,ComNavFreqTag::ACTIVE,0 }));
-            assert(S_OK == SimConnect_AddToDataDefinition(hSimConnect, DEFINITION_COM_NAV_FREQ, (std::string("NAV STANDBY FREQUENCY:") + std::to_string(i + 1)).c_str(), "Frequency BCD32", SIMCONNECT_DATATYPE_INT32, 0, DataNames{ ComNavFreqTag::NAV,i,ComNavFreqTag::STANBY,0 }));
+            CHECK_OK(SimConnect_AddToDataDefinition(hSimConnect, DEFINITION_COM_NAV_FREQ, (std::string("NAV ACTIVE FREQUENCY:") + std::to_string(i + 1)).c_str(), "Frequency BCD32", SIMCONNECT_DATATYPE_INT32, 0, DataNames{ ComNavFreqTag::NAV,i,ComNavFreqTag::ACTIVE,0 }));
+            CHECK_OK(SimConnect_AddToDataDefinition(hSimConnect, DEFINITION_COM_NAV_FREQ, (std::string("NAV STANDBY FREQUENCY:") + std::to_string(i + 1)).c_str(), "Frequency BCD32", SIMCONNECT_DATATYPE_INT32, 0, DataNames{ ComNavFreqTag::NAV,i,ComNavFreqTag::STANBY,0 }));
         }
         for (UINT8 i = 0; i < NUM_ADF_DATA; ++i) {
-            assert(S_OK == SimConnect_AddToDataDefinition(hSimConnect, DEFINITION_COM_NAV_FREQ, (std::string("ADF ACTIVE FREQUENCY:") + std::to_string(i + 1)).c_str(), "Frequency ADF BCD32", SIMCONNECT_DATATYPE_INT32, 0, DataNames{ ComNavFreqTag::ADF,i,ComNavFreqTag::ACTIVE,ComNavFreqTag::FREQUENCY }));
-            assert(S_OK == SimConnect_AddToDataDefinition(hSimConnect, DEFINITION_COM_NAV_FREQ, (std::string("ADF AVAILABLE:") + std::to_string(i + 1)).c_str(), "Bool", SIMCONNECT_DATATYPE_INT32, 0, DataNames{ ComNavFreqTag::ADF,i,ComNavFreqTag::ACTIVE,ComNavFreqTag::AVAILABLE }));
-            assert(S_OK == SimConnect_AddToDataDefinition(hSimConnect, DEFINITION_COM_NAV_FREQ, (std::string("ADF STANDBY FREQUENCY:") + std::to_string(i + 1)).c_str(), "Frequency ADF BCD32", SIMCONNECT_DATATYPE_INT32, 0, DataNames{ ComNavFreqTag::ADF,i,ComNavFreqTag::STANBY,ComNavFreqTag::FREQUENCY }));
-            assert(S_OK == SimConnect_AddToDataDefinition(hSimConnect, DEFINITION_COM_NAV_FREQ, (std::string("ADF STANDBY AVAILABLE:") + std::to_string(i + 1)).c_str(), "Bool", SIMCONNECT_DATATYPE_INT32, 0, DataNames{ ComNavFreqTag::ADF,i,ComNavFreqTag::STANBY,ComNavFreqTag::AVAILABLE }));
+            CHECK_OK(SimConnect_AddToDataDefinition(hSimConnect, DEFINITION_COM_NAV_FREQ, (std::string("ADF ACTIVE FREQUENCY:") + std::to_string(i + 1)).c_str(), "Frequency ADF BCD32", SIMCONNECT_DATATYPE_INT32, 0, DataNames{ ComNavFreqTag::ADF,i,ComNavFreqTag::ACTIVE,ComNavFreqTag::FREQUENCY }));
+            CHECK_OK(SimConnect_AddToDataDefinition(hSimConnect, DEFINITION_COM_NAV_FREQ, (std::string("ADF AVAILABLE:") + std::to_string(i + 1)).c_str(), "Bool", SIMCONNECT_DATATYPE_INT32, 0, DataNames{ ComNavFreqTag::ADF,i,ComNavFreqTag::ACTIVE,ComNavFreqTag::AVAILABLE }));
+            CHECK_OK(SimConnect_AddToDataDefinition(hSimConnect, DEFINITION_COM_NAV_FREQ, (std::string("ADF STANDBY FREQUENCY:") + std::to_string(i + 1)).c_str(), "Frequency ADF BCD32", SIMCONNECT_DATATYPE_INT32, 0, DataNames{ ComNavFreqTag::ADF,i,ComNavFreqTag::STANBY,ComNavFreqTag::FREQUENCY }));
+            CHECK_OK(SimConnect_AddToDataDefinition(hSimConnect, DEFINITION_COM_NAV_FREQ, (std::string("ADF STANDBY AVAILABLE:") + std::to_string(i + 1)).c_str(), "Bool", SIMCONNECT_DATATYPE_INT32, 0, DataNames{ ComNavFreqTag::ADF,i,ComNavFreqTag::STANBY,ComNavFreqTag::AVAILABLE }));
         }
-        assert(S_OK == SimConnect_RequestDataOnSimObject(hSimConnect, REQUEST_COM_NAV_FREQ, DEFINITION_COM_NAV_FREQ, SIMCONNECT_OBJECT_ID_USER, SIMCONNECT_PERIOD_SIM_FRAME, SIMCONNECT_DATA_REQUEST_FLAG_CHANGED | SIMCONNECT_DATA_REQUEST_FLAG_TAGGED));
+        CHECK_OK(SimConnect_RequestDataOnSimObject(hSimConnect, REQUEST_COM_NAV_FREQ, DEFINITION_COM_NAV_FREQ, SIMCONNECT_OBJECT_ID_USER, SIMCONNECT_PERIOD_SIM_FRAME, SIMCONNECT_DATA_REQUEST_FLAG_CHANGED | SIMCONNECT_DATA_REQUEST_FLAG_TAGGED));
 
-        assert(S_OK == SimConnect_AddToDataDefinition(hSimConnect, DEFINITION_PROP_MIX_LEVER_POS, "GENERAL ENG PROPELLER LEVER POSITION:1", "percent"));
-        assert(S_OK == SimConnect_AddToDataDefinition(hSimConnect, DEFINITION_PROP_MIX_LEVER_POS, "GENERAL ENG MIXTURE LEVER POSITION:1", "percent"));
-        assert(S_OK == SimConnect_RequestDataOnSimObject(hSimConnect, REQUEST_PROP_MIX_LEVER_POS, DEFINITION_PROP_MIX_LEVER_POS, SIMCONNECT_OBJECT_ID_USER, SIMCONNECT_PERIOD_SIM_FRAME, SIMCONNECT_DATA_REQUEST_FLAG_CHANGED));
+        CHECK_OK(SimConnect_AddToDataDefinition(hSimConnect, DEFINITION_PROP_MIX_LEVER_POS, "GENERAL ENG PROPELLER LEVER POSITION:1", "percent"));
+        CHECK_OK(SimConnect_AddToDataDefinition(hSimConnect, DEFINITION_PROP_MIX_LEVER_POS, "GENERAL ENG MIXTURE LEVER POSITION:1", "percent"));
+        CHECK_OK(SimConnect_RequestDataOnSimObject(hSimConnect, REQUEST_PROP_MIX_LEVER_POS, DEFINITION_PROP_MIX_LEVER_POS, SIMCONNECT_OBJECT_ID_USER, SIMCONNECT_PERIOD_SIM_FRAME, SIMCONNECT_DATA_REQUEST_FLAG_CHANGED));
 
-        assert(S_OK == SimConnect_AddToDataDefinition(hSimConnect, DEFINITION_WING_CONST, "FLAPS NUM HANDLE POSITIONS", "number", SIMCONNECT_DATATYPE_INT32));
-        assert(S_OK == SimConnect_AddToDataDefinition(hSimConnect, DEFINITION_WING_CONST, "AILERON TRIM MAX", "degree"));
-        assert(S_OK == SimConnect_AddToDataDefinition(hSimConnect, DEFINITION_WING_CONST, "AILERON TRIM MIN", "degree"));
-        assert(S_OK == SimConnect_AddToDataDefinition(hSimConnect, DEFINITION_WING_CONST, "ELEVATOR TRIM MAX", "degree"));
-        assert(S_OK == SimConnect_AddToDataDefinition(hSimConnect, DEFINITION_WING_CONST, "ELEVATOR TRIM MIN", "degree"));
-        assert(S_OK == SimConnect_AddToDataDefinition(hSimConnect, DEFINITION_WING_CONST, "RUDDER TRIM MAX", "degree"));
-        assert(S_OK == SimConnect_AddToDataDefinition(hSimConnect, DEFINITION_WING_CONST, "RUDDER TRIM MIN", "degree"));
-        assert(S_OK == SimConnect_RequestDataOnSimObject(hSimConnect, REQUEST_WING_CONST, DEFINITION_WING_CONST, SIMCONNECT_OBJECT_ID_USER, SIMCONNECT_PERIOD_SIM_FRAME, SIMCONNECT_DATA_REQUEST_FLAG_CHANGED));
+        CHECK_OK(SimConnect_AddToDataDefinition(hSimConnect, DEFINITION_WING_CONST, "FLAPS NUM HANDLE POSITIONS", "number", SIMCONNECT_DATATYPE_INT32));
+        CHECK_OK(SimConnect_AddToDataDefinition(hSimConnect, DEFINITION_WING_CONST, "AILERON TRIM MAX", "degree"));
+        CHECK_OK(SimConnect_AddToDataDefinition(hSimConnect, DEFINITION_WING_CONST, "AILERON TRIM MIN", "degree"));
+        CHECK_OK(SimConnect_AddToDataDefinition(hSimConnect, DEFINITION_WING_CONST, "ELEVATOR TRIM MAX", "degree"));
+        CHECK_OK(SimConnect_AddToDataDefinition(hSimConnect, DEFINITION_WING_CONST, "ELEVATOR TRIM MIN", "degree"));
+        CHECK_OK(SimConnect_AddToDataDefinition(hSimConnect, DEFINITION_WING_CONST, "RUDDER TRIM MAX", "degree"));
+        CHECK_OK(SimConnect_AddToDataDefinition(hSimConnect, DEFINITION_WING_CONST, "RUDDER TRIM MIN", "degree"));
+        CHECK_OK(SimConnect_RequestDataOnSimObject(hSimConnect, REQUEST_WING_CONST, DEFINITION_WING_CONST, SIMCONNECT_OBJECT_ID_USER, SIMCONNECT_PERIOD_SIM_FRAME, SIMCONNECT_DATA_REQUEST_FLAG_CHANGED));
 
-        assert(S_OK == SimConnect_AddToDataDefinition(hSimConnect, DEFINITION_WING_VAR, "FLAPS HANDLE INDEX", "number", SIMCONNECT_DATATYPE_INT32));
-        assert(S_OK == SimConnect_AddToDataDefinition(hSimConnect, DEFINITION_WING_VAR, "TRAILING EDGE FLAPS LEFT ANGLE", "degree"));
-        assert(S_OK == SimConnect_AddToDataDefinition(hSimConnect, DEFINITION_WING_VAR, "SPOILERS HANDLE POSITION", "percent"));
-        assert(S_OK == SimConnect_AddToDataDefinition(hSimConnect, DEFINITION_WING_VAR, "AILERON TRIM", "degree"));
-        assert(S_OK == SimConnect_AddToDataDefinition(hSimConnect, DEFINITION_WING_VAR, "ELEVATOR TRIM POSITION", "degree"));
-        assert(S_OK == SimConnect_AddToDataDefinition(hSimConnect, DEFINITION_WING_VAR, "RUDDER TRIM", "degree"));
-        assert(S_OK == SimConnect_RequestDataOnSimObject(hSimConnect, REQUEST_WING_VAR, DEFINITION_WING_VAR, SIMCONNECT_OBJECT_ID_USER, SIMCONNECT_PERIOD_SIM_FRAME, SIMCONNECT_DATA_REQUEST_FLAG_CHANGED));
+        CHECK_OK(SimConnect_AddToDataDefinition(hSimConnect, DEFINITION_WING_VAR, "FLAPS HANDLE INDEX", "number", SIMCONNECT_DATATYPE_INT32));
+        CHECK_OK(SimConnect_AddToDataDefinition(hSimConnect, DEFINITION_WING_VAR, "TRAILING EDGE FLAPS LEFT ANGLE", "degree"));
+        CHECK_OK(SimConnect_AddToDataDefinition(hSimConnect, DEFINITION_WING_VAR, "SPOILERS HANDLE POSITION", "percent"));
+        CHECK_OK(SimConnect_AddToDataDefinition(hSimConnect, DEFINITION_WING_VAR, "AILERON TRIM", "degree"));
+        CHECK_OK(SimConnect_AddToDataDefinition(hSimConnect, DEFINITION_WING_VAR, "ELEVATOR TRIM POSITION", "degree"));
+        CHECK_OK(SimConnect_AddToDataDefinition(hSimConnect, DEFINITION_WING_VAR, "RUDDER TRIM", "degree"));
+        CHECK_OK(SimConnect_RequestDataOnSimObject(hSimConnect, REQUEST_WING_VAR, DEFINITION_WING_VAR, SIMCONNECT_OBJECT_ID_USER, SIMCONNECT_PERIOD_SIM_FRAME, SIMCONNECT_DATA_REQUEST_FLAG_CHANGED));
 
-        assert(S_OK == SimConnect_AddToDataDefinition(hSimConnect, DEFINITION_AUTO_PILOT_MODE, "AUTOPILOT MASTER", "Bool", SIMCONNECT_DATATYPE_INT32));
-        assert(S_OK == SimConnect_AddToDataDefinition(hSimConnect, DEFINITION_AUTO_PILOT_MODE, "AUTOPILOT ALTITUDE LOCK", "Bool", SIMCONNECT_DATATYPE_INT32));
-        assert(S_OK == SimConnect_AddToDataDefinition(hSimConnect, DEFINITION_AUTO_PILOT_MODE, "AUTOPILOT VERTICAL HOLD", "Bool", SIMCONNECT_DATATYPE_INT32));
-        assert(S_OK == SimConnect_AddToDataDefinition(hSimConnect, DEFINITION_AUTO_PILOT_MODE, "AUTOPILOT BANK HOLD", "Bool", SIMCONNECT_DATATYPE_INT32));
-        assert(S_OK == SimConnect_AddToDataDefinition(hSimConnect, DEFINITION_AUTO_PILOT_MODE, "AUTOPILOT HEADING LOCK", "Bool", SIMCONNECT_DATATYPE_INT32));
-        assert(S_OK == SimConnect_AddToDataDefinition(hSimConnect, DEFINITION_AUTO_PILOT_MODE, "AUTOPILOT NAV1 LOCK", "Bool", SIMCONNECT_DATATYPE_INT32));
-        assert(S_OK == SimConnect_AddToDataDefinition(hSimConnect, DEFINITION_AUTO_PILOT_MODE, "AUTOPILOT FLIGHT LEVEL CHANGE", "Bool", SIMCONNECT_DATATYPE_INT32));
-        assert(S_OK == SimConnect_AddToDataDefinition(hSimConnect, DEFINITION_AUTO_PILOT_MODE, "AUTOPILOT PITCH HOLD", "Bool", SIMCONNECT_DATATYPE_INT32));
-        assert(S_OK == SimConnect_AddToDataDefinition(hSimConnect, DEFINITION_AUTO_PILOT_MODE, "AUTOPILOT RPM HOLD", "Bool", SIMCONNECT_DATATYPE_INT32));
-        assert(S_OK == SimConnect_AddToDataDefinition(hSimConnect, DEFINITION_AUTO_PILOT_MODE, "AUTOPILOT AIRSPEED HOLD", "Bool", SIMCONNECT_DATATYPE_INT32));
-        assert(S_OK == SimConnect_AddToDataDefinition(hSimConnect, DEFINITION_AUTO_PILOT_MODE, "AUTOPILOT APPROACH HOLD", "Bool", SIMCONNECT_DATATYPE_INT32));
-        assert(S_OK == SimConnect_AddToDataDefinition(hSimConnect, DEFINITION_AUTO_PILOT_MODE, "AUTOPILOT BACKCOURSE HOLD", "Bool", SIMCONNECT_DATATYPE_INT32));
-        assert(S_OK == SimConnect_AddToDataDefinition(hSimConnect, DEFINITION_AUTO_PILOT_MODE, "AUTOPILOT GLIDESLOPE HOLD", "Bool", SIMCONNECT_DATATYPE_INT32));
-        assert(S_OK == SimConnect_RequestDataOnSimObject(hSimConnect, REQUEST_AUTO_PILOT_MODE, DEFINITION_AUTO_PILOT_MODE, SIMCONNECT_OBJECT_ID_USER, SIMCONNECT_PERIOD_SIM_FRAME, SIMCONNECT_DATA_REQUEST_FLAG_CHANGED));
+        CHECK_OK(SimConnect_AddToDataDefinition(hSimConnect, DEFINITION_AUTO_PILOT_MODE, "AUTOPILOT MASTER", "Bool", SIMCONNECT_DATATYPE_INT32));
+        CHECK_OK(SimConnect_AddToDataDefinition(hSimConnect, DEFINITION_AUTO_PILOT_MODE, "AUTOPILOT ALTITUDE LOCK", "Bool", SIMCONNECT_DATATYPE_INT32));
+        CHECK_OK(SimConnect_AddToDataDefinition(hSimConnect, DEFINITION_AUTO_PILOT_MODE, "AUTOPILOT VERTICAL HOLD", "Bool", SIMCONNECT_DATATYPE_INT32));
+        CHECK_OK(SimConnect_AddToDataDefinition(hSimConnect, DEFINITION_AUTO_PILOT_MODE, "AUTOPILOT BANK HOLD", "Bool", SIMCONNECT_DATATYPE_INT32));
+        CHECK_OK(SimConnect_AddToDataDefinition(hSimConnect, DEFINITION_AUTO_PILOT_MODE, "AUTOPILOT HEADING LOCK", "Bool", SIMCONNECT_DATATYPE_INT32));
+        CHECK_OK(SimConnect_AddToDataDefinition(hSimConnect, DEFINITION_AUTO_PILOT_MODE, "AUTOPILOT NAV1 LOCK", "Bool", SIMCONNECT_DATATYPE_INT32));
+        CHECK_OK(SimConnect_AddToDataDefinition(hSimConnect, DEFINITION_AUTO_PILOT_MODE, "AUTOPILOT FLIGHT LEVEL CHANGE", "Bool", SIMCONNECT_DATATYPE_INT32));
+        CHECK_OK(SimConnect_AddToDataDefinition(hSimConnect, DEFINITION_AUTO_PILOT_MODE, "AUTOPILOT PITCH HOLD", "Bool", SIMCONNECT_DATATYPE_INT32));
+        CHECK_OK(SimConnect_AddToDataDefinition(hSimConnect, DEFINITION_AUTO_PILOT_MODE, "AUTOPILOT RPM HOLD", "Bool", SIMCONNECT_DATATYPE_INT32));
+        CHECK_OK(SimConnect_AddToDataDefinition(hSimConnect, DEFINITION_AUTO_PILOT_MODE, "AUTOPILOT AIRSPEED HOLD", "Bool", SIMCONNECT_DATATYPE_INT32));
+        CHECK_OK(SimConnect_AddToDataDefinition(hSimConnect, DEFINITION_AUTO_PILOT_MODE, "AUTOPILOT APPROACH HOLD", "Bool", SIMCONNECT_DATATYPE_INT32));
+        CHECK_OK(SimConnect_AddToDataDefinition(hSimConnect, DEFINITION_AUTO_PILOT_MODE, "AUTOPILOT BACKCOURSE HOLD", "Bool", SIMCONNECT_DATATYPE_INT32));
+        CHECK_OK(SimConnect_AddToDataDefinition(hSimConnect, DEFINITION_AUTO_PILOT_MODE, "AUTOPILOT GLIDESLOPE HOLD", "Bool", SIMCONNECT_DATATYPE_INT32));
+        CHECK_OK(SimConnect_RequestDataOnSimObject(hSimConnect, REQUEST_AUTO_PILOT_MODE, DEFINITION_AUTO_PILOT_MODE, SIMCONNECT_OBJECT_ID_USER, SIMCONNECT_PERIOD_SIM_FRAME, SIMCONNECT_DATA_REQUEST_FLAG_CHANGED));
 
-        assert(S_OK == SimConnect_AddToDataDefinition(hSimConnect, DEFINITION_AUTO_PILOT_VAR, "AUTOPILOT ALTITUDE LOCK VAR", "feet", SIMCONNECT_DATATYPE_INT32));
-        assert(S_OK == SimConnect_AddToDataDefinition(hSimConnect, DEFINITION_AUTO_PILOT_VAR, "AUTOPILOT VERTICAL HOLD VAR", "feet per minute", SIMCONNECT_DATATYPE_INT64));
-        assert(S_OK == SimConnect_AddToDataDefinition(hSimConnect, DEFINITION_AUTO_PILOT_VAR, "AUTOPILOT HEADING LOCK DIR", "degrees", SIMCONNECT_DATATYPE_FLOAT64));
-        assert(S_OK == SimConnect_AddToDataDefinition(hSimConnect, DEFINITION_AUTO_PILOT_VAR, "AUTOPILOT NAV SELECTED", "number", SIMCONNECT_DATATYPE_INT32));
-        assert(S_OK == SimConnect_AddToDataDefinition(hSimConnect, DEFINITION_AUTO_PILOT_VAR, "AUTOPILOT AIRSPEED HOLD VAR", "knots", SIMCONNECT_DATATYPE_INT32));
-        assert(S_OK == SimConnect_RequestDataOnSimObject(hSimConnect, REQUEST_AUTO_PILOT_VAR, DEFINITION_AUTO_PILOT_VAR, SIMCONNECT_OBJECT_ID_USER, SIMCONNECT_PERIOD_SIM_FRAME, SIMCONNECT_DATA_REQUEST_FLAG_CHANGED));
+        CHECK_OK(SimConnect_AddToDataDefinition(hSimConnect, DEFINITION_AUTO_PILOT_VAR, "AUTOPILOT ALTITUDE LOCK VAR", "feet", SIMCONNECT_DATATYPE_INT32));
+        CHECK_OK(SimConnect_AddToDataDefinition(hSimConnect, DEFINITION_AUTO_PILOT_VAR, "AUTOPILOT VERTICAL HOLD VAR", "feet per minute", SIMCONNECT_DATATYPE_INT64));
+        CHECK_OK(SimConnect_AddToDataDefinition(hSimConnect, DEFINITION_AUTO_PILOT_VAR, "AUTOPILOT HEADING LOCK DIR", "degrees", SIMCONNECT_DATATYPE_FLOAT64));
+        CHECK_OK(SimConnect_AddToDataDefinition(hSimConnect, DEFINITION_AUTO_PILOT_VAR, "AUTOPILOT NAV SELECTED", "number", SIMCONNECT_DATATYPE_INT32));
+        CHECK_OK(SimConnect_AddToDataDefinition(hSimConnect, DEFINITION_AUTO_PILOT_VAR, "AUTOPILOT AIRSPEED HOLD VAR", "knots", SIMCONNECT_DATATYPE_INT32));
+        CHECK_OK(SimConnect_RequestDataOnSimObject(hSimConnect, REQUEST_AUTO_PILOT_VAR, DEFINITION_AUTO_PILOT_VAR, SIMCONNECT_OBJECT_ID_USER, SIMCONNECT_PERIOD_SIM_FRAME, SIMCONNECT_DATA_REQUEST_FLAG_CHANGED));
 
-        // assertで包まない(Releaseで呼び出しごと消えるため)
         for (DWORD i = 0; i < sizeof(trim_events) / sizeof(trim_events[0]); ++i) {
             if (FAILED(SimConnect_MapClientEventToSimEvent(hSimConnect, i, trim_events[i].name))
                 || FAILED(SimConnect_AddClientEventToNotificationGroup(hSimConnect, GROUP_TRIM_OP, i, FALSE)))
