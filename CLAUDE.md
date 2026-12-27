@@ -36,8 +36,16 @@ idf.py fullclean
 - **LCDの表示を変えたら `uv run FSController/tools/lcd_png.py` で画面を見る。** 実物の
   `display_sim_data.c` をホストで動かし、`tools/lcd_out/` にPNGを書き出す。
 - **`export.ps1` が「ESP-IDF Python virtual environment not found」で失敗する**ことがある。
-  原因と、venv側のpythonを明示する回避策は [README.md](README.md) の「ESP-IDF」の節。
-  **ターミナルからビルドするときは毎回この手順が要る。**
+  `export.ps1` は素の `python` で `tools/activate.py` を呼び、`activate.py` は実行中の
+  インタプリタのバージョンからvenv名を組み立てる。開発機ではPATH上の `python` が3.12で、
+  venvは `idf5.4_py3.11_env` なので見つからない。**ターミナルからビルドするときは毎回、
+  venv側のpythonを明示して環境を作る:**
+  ```powershell
+  $env:IDF_PATH="$HOME\esp\v5.4\esp-idf"
+  $py="$HOME\.espressif\python_env\idf5.4_py3.11_env\Scripts\python.exe"
+  $exports = & $py "$env:IDF_PATH\tools\activate.py" --export 2>$null
+  Invoke-Expression ($exports -join "`n")
+  ```
 
 ### PC側SimConnectクライアント(SimConnect_FSController/)
 

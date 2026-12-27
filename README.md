@@ -62,7 +62,7 @@ BLE対応のWindows 10/11、ESP-IDF v5.4、Visual Studio 2022、MSFS 2024 SDK。
    以後はMSFSを起動するだけでよい。コントローラーの電源を後から入れても、途中で入れ直しても表示が出る。
    ウィンドウは出さず、ログは `%LOCALAPPDATA%\FSController\SimConnect_FSController.log`。
 
-ESP-IDFとSDKの準備で詰まりやすい点は、次の「開発の準備」にある。
+SDKの準備は次の「開発の準備」にある。
 
 ## 開発の準備
 
@@ -80,27 +80,6 @@ git config core.hooksPath tools/git-hooks
 (フックが自動で入るとクローンしただけで任意のコードが動いてしまうので、gitが意図的に防いでいる)。
 
 警告を出すだけでコミットは止めない。規約そのものは CLAUDE.md にある。
-
-### ESP-IDF (v5.4)
-
-`IDF_PATH` を設定して `export.ps1` を実行する。VS Code経由のビルドでは環境が整った
-状態から始まるので、通常は意識しなくてよい。
-
-#### ★ `export.ps1` が「ESP-IDF Python virtual environment not found」で失敗する場合
-
-`export.ps1` は素の `python` で `tools/activate.py` を呼ぶが、`activate.py` は
-**実行中のインタプリタのバージョンからvenv名を組み立てる**。
-開発機ではPATH上の `python` が 3.12 で、venvは `~/.espressif/python_env/idf5.4_py3.11_env`
-のため、存在しない `idf5.4_py3.12_env` を探しに行って失敗する。
-
-**venv側のpythonを明示すればよい:**
-
-```powershell
-$env:IDF_PATH="$HOME\esp\v5.4\esp-idf"
-$py="$HOME\.espressif\python_env\idf5.4_py3.11_env\Scripts\python.exe"
-$exports = & $py "$env:IDF_PATH\tools\activate.py" --export 2>$null
-Invoke-Expression ($exports -join "`n")
-```
 
 ### PCクライアント
 
