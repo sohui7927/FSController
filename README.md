@@ -59,3 +59,8 @@ Visual Studio 2022 で `SimConnect_FSController/SimConnect_FSController.sln` を
 | [KiCad/README.md](KiCad/README.md) | 回路図・基板の作業メモ |
 | [LTspice/](LTspice/) | 回路シミュレーションによる検証 |
 | `SimConnect_FSController/tools/` | 機体ごとのSimVarの記録と、LCDまでの再生 |
+
+## ライセンス
+
+MIT([LICENSE](LICENSE))。LCDのフォント(`FSController/main/font.c`)は
+[Spleen](https://github.com/fcambus/spleen)(BSD 2条項)から変換したもので、その表示は同ファイルの先頭にある。
