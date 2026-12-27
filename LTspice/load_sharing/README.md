@@ -8,7 +8,7 @@
 |---|---|
 | [load_sharing.cir](load_sharing.cir) | 本体。USB抜き差しの過渡解析 |
 | [model_check.cir](model_check.cir) | Q1のモデルがデータシート値を再現するかの事前確認 |
-| `SSM3J332R.mod` | 東芝提供のQ1モデル(LTspice用)。元は `Hardware_Datasheets/トランジスタ/SSM3J332R_LTspice_20190212.mod`。LTspiceは`.include`のパスに日本語があると開けないため、ASCII名でコピーしてある |
+| `SSM3J332R.mod` | 東芝提供のQ1モデル(LTspice用)。**再配布の許可が無いため追跡しない。** 東芝デバイス&ストレージのSSM3J332Rの製品ページから入手し、この名前でここに置く(LTspiceは`.include`のパスに日本語があると開けないため、ASCII名にする) |
 
 ```
 "D:\ProgramFiles\ADI\LTspice\LTspice.exe" -b load_sharing.cir
