@@ -53,7 +53,14 @@ BLE対応のWindows 10/11、ESP-IDF v5.4、Visual Studio 2022、MSFS 2024 SDK。
 3. **PCクライアントをビルドする。** [BLECom.cpp](SimConnect_FSController/SimConnect_FSController/BLECom.cpp)
    の `MAC_ADDRESS` を**1で調べた自分の機体のアドレスに書き換えて**から、
    `SimConnect_FSController.sln` をビルドする。
-4. **MSFSのフライト中にPCクライアントを起動する。** LCDに表示が出る。
+4. **PCクライアントをMSFSと一緒に起動するように登録する。** 通常のPowerShellで次を実行すると、
+   Releaseをビルドして `%LOCALAPPDATA%\FSController\` に置き、MSFSの `exe.xml` に登録する
+   (外すときは `-Uninstall`)。
+   ```powershell
+   powershell -ExecutionPolicy Bypass -File SimConnect_FSController\tools\install_autostart.ps1
+   ```
+   以後はMSFSを起動するだけでよい。コントローラーの電源を後から入れても、途中で入れ直しても表示が出る。
+   ウィンドウは出さず、ログは `%LOCALAPPDATA%\FSController\SimConnect_FSController.log`。
 
 ESP-IDFとSDKの準備で詰まりやすい点は、次の「開発の準備」にある。
 

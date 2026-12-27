@@ -50,6 +50,9 @@ Visual Studio 2022 (PlatformToolset v143) で [SimConnect_FSController.sln](SimC
   (約5秒。詳細は [tools/replay/README.md](SimConnect_FSController/tools/replay/README.md))。
 - 機体ごとのSimVarの記録(地上・空中、自動操縦での飛行)は
   [tools/aircraft_survey/README.md](SimConnect_FSController/tools/aircraft_survey/README.md)。MSFSの起動だけ人が行う。
+- **Releaseはコンソール無し**で、出力はexeと同じ名前の `.log` に書く(Debugはコンソールのまま)。
+  MSFSと一緒に起動させる登録は `tools/install_autostart.ps1`(**ユーザーが通常のPowerShellで実行する**。
+  ClaudeのアプリからAppData配下に書いても、MSFSから見えないことがあるため)。
 
 ## アーキテクチャ
 
