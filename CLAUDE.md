@@ -48,13 +48,15 @@ Visual Studio 2022 (PlatformToolset v143) で [SimConnect_FSController.sln](SimC
 - **`RequestSimVar.cpp` か `display_sim_data.c` を変えたら、`uv run SimConnect_FSController/tools/replay/replay.py`
   を実行し、`tools/replay/out/` の画面も見る。** 機体ごとに記録したSimVarを、実物の両方のコードに流す
   (約5秒。詳細は [tools/replay/README.md](SimConnect_FSController/tools/replay/README.md))。
+- 機体ごとのSimVarの記録(地上・空中、自動操縦での飛行)は
+  [tools/aircraft_survey/README.md](SimConnect_FSController/tools/aircraft_survey/README.md)。MSFSの起動だけ人が行う。
 
 ## アーキテクチャ
 
 ### ESP32側: 2つの独立したBLE役割の合成([main.c](FSController/main/main.c) / [ble_manager.c](FSController/main/ble_manager.c) で束ねられる)
 
 1. **標準BLE HID Gamepadサービス**([ble_hid.c](FSController/main/ble_hid.c))
-   PCがReportキャラクタリスティックをsubscribeすると `hid_task` が起動し、500ms周期でスライドボリューム(ADC、[inputs.c](FSController/main/inputs.c))・4つのロータリーエンコーダ(PCNTで相対差分を計測)・6つのボタン(GPIO)を読み取り、GATT Notifyで送信する。HIDレポート記述子は `main.c` の `gamepad_report_map` に手書きで定義されており、`struct gamepad_report_def` とバイト単位で一致している必要がある(自動生成ではない)。
+   PCがReportキャラクタリスティックをsubscribeすると `hid_task` が起動し、20ms周期で2本のスライドボリューム(ADC、[inputs.c](FSController/main/inputs.c))・4つのロータリーエンコーダ(PCNTで相対差分を計測)・6つのタクトスイッチ(GPIO)を読み取り、GATT Notifyで送信する。タクトスイッチのうち2つでバンク(8つ)を切り替え、エンコーダの回転と残りのタクトスイッチを96個のボタンとして報告する([encoder_bank.c](FSController/main/encoder_bank.c))。HIDレポート記述子は `main.c` の `gamepad_report_map` に手書きで定義されており、`struct gamepad_report_def` とバイト単位で一致している必要がある(自動生成ではない)。
 
 2. **独自の"sim data"サービス**([ble_sim_data.c](FSController/main/ble_sim_data.c)、UUID `da21bd9b-...`)
    PC→ESP32方向のWRITEのみ。書き込まれたデータは `sim_data_cb`(`interprete_rev_sim_data` in [display_sim_data.c](FSController/main/display_sim_data.c))に渡り、タグ付きバイナリストリームとしてパースされ、SPI接続の128x48モノクロLCD(ST7565系コントローラ、[lcd_manager.c](FSController/main/lcd_manager.c))に独自ビットマップフォント([font.c](FSController/main/font.c))で描画される。描画は差分更新方式で、パース結果からどの画面レイアウト(周波数/プロペラ・ミクスチャ/トリム/フラップ/AP変数/APモード)を再描画するかを判定し、`draw_loop` タスクへ通知する。
@@ -65,11 +67,11 @@ Visual Studio 2022 (PlatformToolset v143) で [SimConnect_FSController.sln](SimC
    **GATTの構成を変えたら、Windowsでペアリングし直す**(WindowsはペアリングしたときのGATT構成を
    キャッシュし続け、HID接続中の機器には問い直しもできないため、新しいキャラクタリスティックが見えない)。
 
-ピン配置(LCD, スライドボリューム, ロータリーエンコーダ, ボタン)は各Cファイル冒頭の `#define` コメントと [design_document.md](FSController/design_document.md)(スライドボリュームのADC減衰・分圧設計の日本語メモ)に記載されている。
+ピン配置(LCD, スライドボリューム, ロータリーエンコーダ, ボタン)は各Cファイル冒頭の `#define` コメントと [design_document.md](FSController/design_document.md)(ピン配置、HIDレポートとバンク、電池電圧の測定と過放電の防止)に記載されている。
 
 ### PC側: SimConnect → BLE ブリッジ
 
-[RequestSimVar.cpp](SimConnect_FSController/SimConnect_FSController/RequestSimVar.cpp) がSimConnectでMSFS2024に接続し、グループ単位(COM/NAV/ADF周波数、プロペラ/ミクスチャレバー、翼定数、翼変数、オートパイロットモード/変数)でデータ定義を登録して `SIMCONNECT_PERIOD_SIM_FRAME` + `CHANGED`(周波数グループのみ `TAGGED` も併用)でリクエストする。ディスパッチのたびに変化した値だけを共有バッファへタグ付きバイナリ形式で詰め、`sim_var_change_cb`([SimConnect_FSController.cpp](SimConnect_FSController/SimConnect_FSController/SimConnect_FSController.cpp) で `BLECom::write_data` に結線)を呼んでESP32へ書き込む。[BLECom.cpp](SimConnect_FSController/SimConnect_FSController/BLECom.cpp) はハードコードされたBLE MACアドレスとService/Characteristic UUIDでデバイスへ接続する(実機のBLEアドレスや `ble_sim_data.c` 側のUUIDと一致している必要がある)。
+[RequestSimVar.cpp](SimConnect_FSController/SimConnect_FSController/RequestSimVar.cpp) がSimConnectでMSFS2024に接続し、グループ単位(COM/NAV/ADF周波数、プロペラ/ミクスチャレバー、翼定数、翼変数、オートパイロットモード/変数)でデータ定義を登録して `SIMCONNECT_PERIOD_SIM_FRAME` + `CHANGED`(周波数グループのみ `TAGGED` も併用)でリクエストする。ディスパッチのたびに変化した値だけを共有バッファへタグ付きバイナリ形式で詰め(トリム・ミクスチャ・プロペラは、パイロットの操作のKey Eventから1秒以内の変化だけ。APや自動ミクスチャが動かす値でLCDの画面を奪わないため)、`sim_var_change_cb`([SimConnect_FSController.cpp](SimConnect_FSController/SimConnect_FSController/SimConnect_FSController.cpp) で `BLECom::write_data` に結線)を呼んでESP32へ書き込む。[BLECom.cpp](SimConnect_FSController/SimConnect_FSController/BLECom.cpp) はハードコードされたBLE MACアドレスとService/Characteristic UUIDでデバイスへ接続する(実機のBLEアドレスや `ble_sim_data.c` 側のUUIDと一致している必要がある)。
 
 ### ⚠️ ワイヤプロトコルの結合
 

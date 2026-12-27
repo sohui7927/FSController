@@ -52,9 +52,10 @@ Visual Studio 2022 で `SimConnect_FSController/SimConnect_FSController.sln` を
 |---|---|
 | [CLAUDE.md](CLAUDE.md) | 全体像・コマンド・アーキテクチャ・規約 |
 | [TODO.md](TODO.md) | 未着手の作業 |
-| [FSController/design_document.md](FSController/design_document.md) | ピン配置 |
+| [FSController/design_document.md](FSController/design_document.md) | ファームウェアの仕様(ピン配置、HIDレポート、電池) |
 | [FSController/circuit_design.md](FSController/circuit_design.md) | 回路仕様(決定事項のみ) |
 | [FSController/enclosure_design.md](FSController/enclosure_design.md) | 筐体設計(決定事項のみ) |
 | `FSController/*_notes/` | 検討過程 |
 | [KiCad/README.md](KiCad/README.md) | 回路図・基板の作業メモ |
 | [LTspice/](LTspice/) | 回路シミュレーションによる検証 |
+| `SimConnect_FSController/tools/` | 機体ごとのSimVarの記録と、LCDまでの再生 |
