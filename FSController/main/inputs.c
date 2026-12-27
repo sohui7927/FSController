@@ -47,7 +47,7 @@
 
 #define TAG "Inputs"
 
-// ADC1はスライドボリューム(hid_task、500ms周期)とバッテリー(battery_monitor、10秒周期)の
+// ADC1はスライドボリューム(hid_task、20ms周期)とバッテリー(battery_monitor、10秒周期)の
 // 2つのタスクから読まれる。ESP-IDFの adc_oneshot_read() は競合時にブロックせず
 // ESP_ERR_TIMEOUT を返す実装(adc_oneshot.c の adc_lock_try_acquire)なので、
 // 排他しないと読み取りが失敗する。

@@ -46,7 +46,7 @@
 // 3500mVは実測で残量約15%、止まるまで約4.8時間(firmware_design_notes/battery_discharge.md)。
 #define BATT_WARN_MV 3500
 #define BATT_WARN_CLEAR_MV 3600// 100mVのヒステリシス
-#define BATT_SHUTDOWN_MV 3200// design_document.md/TODO.mdの既定値
+#define BATT_SHUTDOWN_MV 3200// design_document.mdの既定値
 // 妥当な読み値の範囲。上下で意味が違うので扱いも分けている(下記 battery_task 参照)。
 // 下振れ: 分圧回路の未実装・断線・ピン浮き。誤停止しうるのでラッチして保護を切る。
 // 上振れ: 分圧の上端は電池ではなく SYS_SW なので、USB接続中は約4.7Vを読む
