@@ -246,7 +246,7 @@ int main(int argc, char** argv) {
     data_request([&](uint8_t* begin, uint8_t* end) {
         ++writes;
         lcd_write(begin, (uint16_t)(end - begin));
-    });
+    }, [] { return false; });
     lcd_run(1000);// 最後の書き込みを描き終わるまで
     lcd_phase("");
     for (const std::string& name : not_recorded)
