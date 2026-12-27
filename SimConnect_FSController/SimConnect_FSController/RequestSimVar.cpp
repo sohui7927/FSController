@@ -235,6 +235,8 @@ static const struct { const char* name; OpTarget target; } op_events[] = {
 static const DWORD GROUP_OP = 0;
 static const ULONGLONG OP_WINDOW_MS = 1000;// 操作からこの時間内の変化だけを送る
 static ULONGLONG op_tick[NUM_OP_TARGET];// 最後に操作のKey Eventが来た時刻
+// 最後に送った値。SimConnectにつなぐたびに初期化し、最初の1回は今の値を送る
+static struct { PropMixLeverPos lever; bool lever_sent; WingVar wing; bool wing_sent; } last_sent;
 
 static void on_op_event(DWORD group, DWORD event) {
     if (group == GROUP_OP && event < sizeof(op_events) / sizeof(op_events[0]))
@@ -272,8 +274,8 @@ void CALLBACK MyDispatchProcRD(SIMCONNECT_RECV* pData, DWORD cbData, void* pCont
         {
             if(pObjData->dwDefineCount * 8 < sizeof(PropMixLeverPos))
                 break;
-            static PropMixLeverPos lastLeverPos = { 0 };// 最後に送った値
-            static bool is_first = true;// 最初の1回は今の値を送る
+            PropMixLeverPos& lastLeverPos = last_sent.lever;
+            const bool is_first = !last_sent.lever_sent;
             // トリムと同じく、操作の直後だけ今の値にする(自動ミクスチャで画面を奪わない)
             PropMixLeverPos next = *(PropMixLeverPos*)&pObjData->dwData;
             ULONGLONG now = GetTickCount64();
@@ -283,7 +285,7 @@ void CALLBACK MyDispatchProcRD(SIMCONNECT_RECV* pData, DWORD cbData, void* pCont
                 next.propeller = lastLeverPos.propeller;
             if (!is_first && memcmp(&next, &lastLeverPos, sizeof(PropMixLeverPos)) == 0)
                 break;
-            is_first = false;
+            last_sent.lever_sent = true;
             lastLeverPos = next;
             SendPropMixLeverPos* sdata = (SendPropMixLeverPos*)pcon->send_data_buf;
             sdata->id = SendDataID::PROP_MIX_LEVER_POS;
@@ -317,8 +319,8 @@ void CALLBACK MyDispatchProcRD(SIMCONNECT_RECV* pData, DWORD cbData, void* pCont
 
         case REQUEST_WING_VAR:
         {
-            static WingVar lastWingVarData = { 0 };// 最後に送った値
-            static bool is_first = true;// 最初の1回はトリムも今の値を送る
+            WingVar& lastWingVarData = last_sent.wing;
+            const bool is_first = !last_sent.wing_sent;
             if(pObjData->dwDefineCount * 8 < sizeof(WingVar))
                 break;
             WingVar* wingVarData = (WingVar*)&pObjData->dwData;
@@ -333,7 +335,7 @@ void CALLBACK MyDispatchProcRD(SIMCONNECT_RECV* pData, DWORD cbData, void* pCont
                 next.rudder_trim_deg = lastWingVarData.rudder_trim_deg;
             if (!is_first && memcmp(&next, &lastWingVarData, sizeof(WingVar)) == 0)
                 break;
-            is_first = false;
+            last_sent.wing_sent = true;
             lastWingVarData = next;
             SendWingVar* sdata = (SendWingVar*)pcon->send_data_buf;
             sdata->id = SendDataID::WING_VAR;
@@ -426,14 +428,26 @@ void CALLBACK MyDispatchProcRD(SIMCONNECT_RECV* pData, DWORD cbData, void* pCont
     }
 }
 
-void data_request(std::function<void(uint8_t*, uint8_t*)> sim_var_change_cb) {
+bool data_request(std::function<void(uint8_t*, uint8_t*)> sim_var_change_cb, std::function<bool()> should_return) {
+    quit = 0;
+    memset(op_tick, 0, sizeof(op_tick));
+    last_sent = {};
     HANDLE hSimEvent = CreateEvent(NULL, FALSE, FALSE, NULL);
     if (hSimEvent == NULL) {
         printf("fail to create event\n");
-        return;
+        return true;
     }
 
-    if (SUCCEEDED(SimConnect_Open(&hSimConnect, "Request Data", NULL, 0, hSimEvent, 0))) {
+    for (bool waiting = false; FAILED(SimConnect_Open(&hSimConnect, "Request Data", NULL, 0, hSimEvent, 0)); waiting = true) {
+        if (!waiting)
+            printf("Waiting for Flight Simulator...\n");
+        if (should_return()) {
+            CloseHandle(hSimEvent);
+            return false;
+        }
+        Sleep(2000);
+    }
+    {
         printf("Connected to Flight Simulator!\n");
 
         for (UINT8 i = 0; i < NUM_COM_DATA; ++i) {
@@ -507,23 +521,29 @@ void data_request(std::function<void(uint8_t*, uint8_t*)> sim_var_change_cb) {
         uint8_t buf[512];//Characteristicへの書き込み最大サイズは524 Bytes
         DispatchProcContext con;
         while (0 == quit) {
-            DWORD waitRet = WaitForSingleObject(hSimEvent, INFINITE);
+            DWORD waitRet = WaitForSingleObject(hSimEvent, 1000);// should_returnを見るため、届かなくても1秒で起きる
             con = { false, buf, sizeof(buf)};//TODO: データを入れていくか
             if (waitRet == WAIT_OBJECT_0) {
                 do {
                     con.is_called = false;
                     SimConnect_CallDispatch(hSimConnect, MyDispatchProcRD, &con);//DispatchProcは同じスレッドでここから呼ばれているっぽい
                 } while (con.is_called && con.buf_size>=MAX_STRUCT_SIZE);
-            } else {
+            } else if (waitRet != WAIT_TIMEOUT) {
                 printf("Unexpected return value of WaitForSingleObject : %d\n", waitRet);
             }
             if (buf != con.send_data_buf) {
                 sim_var_change_cb(buf, con.send_data_buf);
+#ifdef _DEBUG
                 for (uint8_t* v = buf; v < con.send_data_buf; v++)
                     printf("%02x ", *v);
                 printf("\n");
+#endif
             }
+            if (0 == quit && should_return())
+                break;
         }
         SimConnect_Close(hSimConnect);
+        CloseHandle(hSimEvent);
+        return quit != 0;
     }
 }
