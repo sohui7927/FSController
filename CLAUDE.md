@@ -83,7 +83,7 @@ Visual Studio 2022 (PlatformToolset v143) で [SimConnect_FSController.sln](SimC
 
 FSController/ 配下のハードウェア設計ドキュメントは、確定事項と検討過程を分離する方針で管理している。
 
-- [design_document.md](FSController/design_document.md) — ピン配置(確定)。バッテリー電圧測定の設計。
+- [design_document.md](FSController/design_document.md) — ファームウェアの仕様。ピン配置、HIDレポートとバンク、電池電圧の測定と過放電の防止。
 - [circuit_design.md](FSController/circuit_design.md) — 回路仕様。**決定済みの仕様のみ**を記載する(型番・主要スペック・安全上重要な注意事項)。未決定の項目は「未決定」と明記する。
 - [circuit_design_notes/](FSController/circuit_design_notes/) — 検討過程(候補比較・却下案・データシートの読み解き等)をテーマ別ファイルに分離したもの。circuit_design.md の各節から該当ファイルへリンクしている。
 - [enclosure_design.md](FSController/enclosure_design.md) — 筐体と操作子の機械設計。circuit_design.md と同じく**決定済みの仕様のみ**。
