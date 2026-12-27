@@ -120,6 +120,7 @@ Visual Studio 2022 で `SimConnect_FSController/SimConnect_FSController.sln` を
 | `FSController/*_notes/` | 検討過程 |
 | [KiCad/README.md](KiCad/README.md) | 回路図・基板の作業メモ |
 | [LTspice/](LTspice/) | 回路シミュレーションによる検証 |
+| [Hardware_Datasheets/README.md](Hardware_Datasheets/README.md) | 参照しているデータシートの入手元(ファイル自体は追跡しない) |
 | `SimConnect_FSController/tools/` | 機体ごとのSimVarの記録と、LCDまでの再生 |
 
 ## ライセンス
