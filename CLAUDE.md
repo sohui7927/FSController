@@ -36,7 +36,7 @@ idf.py fullclean
 - **LCDの表示を変えたら `uv run FSController/tools/lcd_png.py` で画面を見る。** 実物の
   `display_sim_data.c` をホストで動かし、`tools/lcd_out/` にPNGを書き出す。
 - **`export.ps1` が「ESP-IDF Python virtual environment not found」で失敗する**ことがある。
-  原因と、venv側のpythonを明示する回避策は [README.md](README.md) の2節。
+  原因と、venv側のpythonを明示する回避策は [README.md](README.md) の「ESP-IDF」の節。
   **ターミナルからビルドするときは毎回この手順が要る。**
 
 ### PC側SimConnectクライアント(SimConnect_FSController/)
@@ -136,7 +136,7 @@ LTspiceでの検証結果が回路仕様に影響する場合も、同様に cir
 追記する。**(例: 3D CADのファイルを追跡し始めたとき)
 なお `FSController/tools/` は `firmware:` に含める。
 
-**この対応は `tools/git-hooks/commit-msg` が見る**(有効化は [README.md](README.md) の1節)。
+**この対応は `tools/git-hooks/commit-msg` が見る**(有効化は [README.md](README.md) の「gitフック」の節)。
 **判断は縛らない作りにしてある。** 複数の領域にまたがるとき「どれを主とするか」は
 判断なので、**触れた領域のいずれかに一致していれば通る**。指摘するのは
 「どの領域とも無関係な接頭辞」のときだけ。**警告のみでコミットは止めない**ので、
