@@ -29,7 +29,7 @@ SURVEY = os.path.join(HERE, '..', 'aircraft_survey')
 CLIENT = os.path.join(HERE, '..', '..', 'SimConnect_FSController', 'RequestSimVar.cpp')
 FW_TOOLS = os.path.join(ROOT, 'FSController', 'tools')
 OUT = os.path.join(HERE, 'out')
-# 分かっている挙動。直したら減らす(TODO.md「機体ごとのデータ収集と、ホストでの検証環境」の2)
+# 分かっている挙動。直したら減らす
 KNOWN_IDLE_CHANGES = {'A320neo_V2_air': 3,  # 機体が自分でNAVの周波数とAPのVSを変える
                       'A330-300_RR_air': 2}  # 機体が自分でNAVの周波数を変える
 QUIET = ('idle', 'takeoff', 'power')  # 左側に出る操作をしない場面(前方一致)。画面が変わったら、機体に奪われている
