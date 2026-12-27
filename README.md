@@ -3,6 +3,8 @@
 Microsoft Flight Simulator 2024 用の自作ワイヤレス(BLE)コントローラー。
 ツマミとボタンでシムを操作し、手元の小さなLCDに無線の周波数やトリム、オートパイロットの状態を表示する。
 
+![FSControllerの実機。左に2本のスライドボリューム、中央に4つのロータリーエンコーダ、右上に6つのタクトスイッチ、右下にLCD](docs/fscontroller.jpg)
+
 *A handmade Bluetooth LE controller for MSFS 2024: knobs and buttons appear as a standard gamepad,
 and a small LCD shows radio frequencies, trim, flaps and autopilot state read via SimConnect.
 Documents are in Japanese.*
